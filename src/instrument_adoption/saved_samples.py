@@ -19,7 +19,7 @@ from pathlib import Path
 
 from lstools_common.config import ConfigError, env
 
-from .europepmc import ARTICLE_URL, EuropePMC, source_info
+from .europepmc import ARTICLE_URL, METHOD_VERSION, EuropePMC, source_info
 from .registry import Product
 from .sampling import SampledPaper, SampleResult, load_paper
 
@@ -54,6 +54,8 @@ def to_record(result: SampleResult, *, date: dt.date, note: str | None = None) -
         "n_requested": result.n_requested,
         "notes": list(result.notes),
         **source_info(),
+        "method_version": result.method_version,  # version the sample was drawn under
+        "registry": result.registry,
     }
     if note:
         rec["notes"].append(note)
@@ -92,6 +94,8 @@ def read_sample(path: str | Path) -> SampleResult:
         years_searched=rec.get("years_searched"), seed=rec["seed"], query=rec.get("query"),
         population=rec["set_size"], n_requested=rec.get("n_requested", len(rec["papers"])),
         notes=[*rec.get("notes", []), f"saved sample from {rec['date']}, loaded by ID"],
+        registry=rec.get("registry"),
+        method_version=rec.get("method_version", "unknown"),
     )
     for p in rec["papers"]:
         result.papers.append(SampledPaper(
@@ -110,4 +114,7 @@ def show_sample(path: str | Path, product: Product, *, epmc: EuropePMC,
         raise ValueError(f"{path} is a sample of {result.product!r}, not {product.name!r}")
     result.papers = [load_paper(epmc, product, p, max_sentences=max_sentences)
                      for p in result.papers]
+    if result.method_version != METHOD_VERSION:
+        result.notes.append(f"sample was drawn under method {result.method_version}; "
+                            f"current method is {METHOD_VERSION}, so its set may differ")
     return result

@@ -77,7 +77,7 @@ def test_coverage_per_year_queries_share_and_wording():
     assert res.labels["full_text"] == LABEL_FULL_TEXT == "papers whose full text Europe PMC holds"
     text = json.dumps(res.to_dict()).lower()
     assert "all papers" not in text
-    assert res.provenance["method_version"] == "1.0"
+    assert res.provenance["method_version"] == "1.1"
 
 
 def test_coverage_not_reported_when_field_check_fails():

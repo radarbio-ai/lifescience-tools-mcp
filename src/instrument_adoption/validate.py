@@ -5,7 +5,8 @@ from __future__ import annotations
 import re
 from itertools import combinations
 
-from .queries import build_clauses
+from .europepmc import QUERY_CHAR_LIMIT
+from .queries import build_clauses, for_year
 from .registry import Product
 
 
@@ -33,7 +34,17 @@ def validate(products: list[Product]) -> list[str]:
                 f"{_label(p)}: Ambiguous = Y but 'Must appear with' is empty; "
                 "bare names are dropped, BROAD = STRICT"
             )
-        if p.ambiguous and build_clauses(p).strict is None:
+        clauses = build_clauses(p)
+        for kind, clause in (("STRICT", clauses.strict), ("BROAD", clauses.broad)):
+            if clause and clause != (clauses.strict if kind == "BROAD" else None):
+                n = len(for_year(clause, 2000))  # every year has 4 digits: same length
+                if n > QUERY_CHAR_LIMIT:
+                    warnings.append(
+                        f"{_label(p)}: {kind} would be {n} characters (limit "
+                        f"{QUERY_CHAR_LIMIT}); it will be rejected (local check). "
+                        "Shorten the name or variants"
+                    )
+        if p.ambiguous and clauses.strict is None:
             warnings.append(
                 f"{_label(p)}: Ambiguous = Y and every name is bare; STRICT has no terms"
             )

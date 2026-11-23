@@ -23,8 +23,8 @@ from dataclasses import asdict, dataclass, field
 from typing import Literal
 
 from . import queries
-from .counts import year_range
-from .europepmc import ARTICLE_URL, DOI_URL, EuropePMC, PopulationTooLarge
+from .counts import registry_provenance, year_range
+from .europepmc import ARTICLE_URL, DOI_URL, METHOD_VERSION, EuropePMC, PopulationTooLarge
 from .fulltext import extract_sentences
 from .registry import Product
 from lstools_common.http import Result
@@ -63,6 +63,8 @@ class SampleResult:
     n_requested: int
     papers: list[SampledPaper] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
+    registry: dict | None = None    # registry_provenance(product): file name, rows, Ready
+    method_version: str = METHOD_VERSION
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -149,7 +151,8 @@ def select(
     clause, years, notes = _clause_and_years(product, which, year, today(), clauses)
     query = queries.with_years(clause, years) if clause else None
     result = SampleResult(product=product.name, which=which, year=year, years_searched=years,
-                          seed=seed, query=query, population=None, n_requested=n, notes=notes)
+                          seed=seed, query=query, population=None, n_requested=n, notes=notes,
+                          registry=registry_provenance(product))
     if query is None:
         result.population = 0
         return result

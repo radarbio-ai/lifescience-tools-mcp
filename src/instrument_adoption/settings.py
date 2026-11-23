@@ -14,6 +14,14 @@ DEFAULT_EARLIEST_YEAR = 2015
 DEFAULT_PRELAUNCH_LOOKBACK = 3
 DEFAULT_PARTIAL_CUTOFF = (7, 1)  # (month, day): previous year partial until 1 July
 
+# Display labels and notes keyed by Registry product name (the sheet is not changed).
+# "Cytek Aurora" also matches "Cytek Aurora CS", so the Aurora row counts the family.
+DISPLAY_LABELS = {"Aurora": "Aurora family (analyzer + CS)"}
+PRODUCT_NOTES = {
+    "Aurora": ("Counts include Aurora CS papers (\"Cytek Aurora\" also matches \"Cytek Aurora CS\"). "
+               "Aurora CS is also counted on its own row; never add the two."),
+}
+
 TTL_COMPLETE_YEAR = 7 * 24 * 3600
 TTL_PARTIAL_YEAR = 24 * 3600
 

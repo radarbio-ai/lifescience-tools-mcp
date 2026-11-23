@@ -16,10 +16,20 @@ The MCP wrapper isn't built yet. Only the wrapper package will import `mcp`.
 ```sh
 uv sync            # Python 3.12, pinned in .python-version / pyproject
 uv run pytest      # offline tests (network is blocked in tests)
+uv run --env-file .env python <script>   # load .env (uv's own option; no extra package)
 ```
 
+`export UV_ENV_FILE=.env` makes `--env-file .env` the default for every
+`uv run`. Tests clear the project's variables, so `.env` does not leak into
+them, with one exception: if `.env` sets `LSTOOLS_LIVE_TESTS=1`, the live
+smoke test runs. Every result states which Registry it used (file name only,
+product rows, Ready rows); when `INSTRUMENT_REGISTRY_CSV` is unset, the
+runners use `data/registry_sample.csv` and label it "sample Registry".
+
 Copy `.env.example` to `.env` and fill in the values. The code has no defaults
-for paths, emails or keys.
+for paths, emails or keys. The one exception is `load_registry_or_sample()`,
+which falls back to the bundled `data/registry_sample.csv` and always labels
+its results "sample Registry".
 
 | Variable | Required | Meaning |
 |---|---|---|
@@ -37,6 +47,13 @@ for paths, emails or keys.
 - Search runs on the Methods section only, one call per year
   (`PUB_YEAR:YYYY`), with preprints excluded (`NOT SRC:PPR`).
 - **STRICT** uses the product name and all variants, except bare ambiguous names.
+  Method 1.1: each multi-word STRICT term is also searched with ™ and with ®
+  after each word but the last ("Cytek® Aurora"), because Europe PMC indexes
+  the symbol as a separate word and the plain phrase misses those papers.
+  Queries over 1,500 characters are refused ("rejected (local check)") and
+  `validate()` warns about them in advance.
+- **Aurora** is labelled "Aurora family (analyzer + CS)": "Cytek Aurora" also
+  matches "Cytek Aurora CS", which has its own row. Never add the two.
 - **BROAD** is STRICT OR (bare ambiguous name AND a "Must appear with" term).
   In a row with `Ambiguous = Y`, the product name and every one-word variant
   are bare. STRICT and BROAD are separate numbers and are **never added together**.

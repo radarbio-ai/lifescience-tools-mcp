@@ -35,6 +35,7 @@ class YearCount:
 @dataclass
 class AdoptionResult:
     product: str
+    label: str
     company: str
     launch_year: int | None
     baseline_term: str
@@ -51,6 +52,17 @@ class AdoptionResult:
 
     def to_dict(self) -> dict:
         return asdict(self)
+
+
+def registry_provenance(product: Product) -> dict:
+    """Registry file (name only, row / Ready counts) plus this row's check fields."""
+    info = product.registry
+    return {
+        **(info.to_dict() if info else {"file": None, "label": "Registry not recorded "
+                                        "(product not loaded from a Registry file)"}),
+        "row": product.row_number, "checked_by": product.checked_by,
+        "as_of_date": product.as_of_date,
+    }
 
 
 def year_range(
@@ -97,6 +109,7 @@ def count_adoption(
 
     result = AdoptionResult(
         product=product.name,
+        label=settings.DISPLAY_LABELS.get(product.name, product.name),
         company=product.company,
         launch_year=product.launch_year,
         baseline_term=term,
@@ -108,10 +121,11 @@ def count_adoption(
         provenance={
             **source_info(),
             "run_started_at": epmc.now(),
-            "registry": {"row": product.row_number, "checked_by": product.checked_by,
-                         "as_of_date": product.as_of_date},
+            "registry": registry_provenance(product),
         },
     )
+    if product.name in settings.PRODUCT_NOTES:
+        result.notes.append(settings.PRODUCT_NOTES[product.name])
     if clauses.strict_equals_broad:
         result.notes.append("STRICT and BROAD are the same query for this product.")
     if clauses.strict is None:

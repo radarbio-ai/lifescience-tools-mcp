@@ -157,9 +157,13 @@ def test_count_result_carries_provenance_and_exact_queries():
     res = count_adoption(p, epmc, today=lambda: dt.date(2026, 11, 23),
                          start_year=2023, end_year=2023)
     prov = res.provenance
-    assert prov["method_version"] == METHOD_VERSION == "1.0"
+    assert prov["method_version"] == METHOD_VERSION == "1.1"
     assert prov["source"] == "Europe PMC" and prov["endpoint"] == SEARCH_URL
-    assert prov["registry"] == {"row": 3, "checked_by": "SP", "as_of_date": "2026-11-20"}
+    assert {k: prov["registry"][k] for k in ("row", "checked_by", "as_of_date")} == {
+        "row": 3, "checked_by": "SP", "as_of_date": "2026-11-20"}
+    # hand-built Product (not from a Registry file): says so instead of guessing a file
+    assert prov["registry"]["file"] is None
+    assert prov["registry"]["label"].startswith("Registry not recorded")
     assert prov["run_started_at"] == "2026-11-23T10:15:00Z"
     y = res.years[0]
     assert [y.outcomes[k]["query"] for k in ("strict", "broad", "baseline")] == fake.queries
@@ -172,7 +176,7 @@ def test_count_result_notes_say_rejected_vs_unavailable(aurora):
     def count_for(q):
         if q.startswith('METHODS:"flow'):
             return httpx.Response(200, json={"errCode": 1, "errMsg": "nope"})
-        if q.startswith("(METHODS"):
+        if "AND METHODS:\"Cytek\")" in q:  # BROAD only (STRICT also starts with "(" in 1.1)
             return httpx.Response(500)
         return 0
     epmc, _ = epmc_for(count_for, max_retries=0)

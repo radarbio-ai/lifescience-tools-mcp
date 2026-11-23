@@ -5,6 +5,13 @@ BROAD  = STRICT OR (bare ambiguous name AND a "Must appear with" term).
 Bare (only when Ambiguous = Y): the product name itself and any one-word
 variant. Every term carries its own METHODS: prefix.
 STRICT and BROAD are separate numbers and must never be added together.
+
+Trademark forms (method 1.1): Europe PMC indexes ™ and ® as separate words,
+so "Cytek® Aurora" does not match the phrase "Cytek Aurora". Each STRICT term
+of n words is also searched with ™, and with ®, after each of words 1..n-1.
+A symbol after the last word does not break the phrase, so it is not added;
+one-word terms, bare names and "Must appear with" terms get no forms.
+Measured for Aurora 2023-2025: +12/+8/+13 papers (™) and +37/+46/+76 (®).
 """
 
 from __future__ import annotations
@@ -14,6 +21,17 @@ from dataclasses import dataclass
 from .registry import Product
 
 EXCLUDE_PREPRINTS = "NOT SRC:PPR"
+TRADEMARK_SYMBOLS = ("™", "®")
+
+
+def symbol_forms(term: str) -> list[str]:
+    """term, then term with each symbol after each word except the last."""
+    words = term.split()
+    forms = [term]
+    for sym in TRADEMARK_SYMBOLS:
+        for i in range(len(words) - 1):
+            forms.append(" ".join(w + sym if j == i else w for j, w in enumerate(words)))
+    return list(dict.fromkeys(forms))
 
 
 def quote(term: str) -> str:
@@ -38,8 +56,9 @@ def is_bare(product: Product, term: str) -> bool:
 class ProductClauses:
     strict: str | None  # None when the row has no strict terms
     broad: str | None   # None when nothing at all is queryable
-    strict_terms: tuple[str, ...]
+    strict_terms: tuple[str, ...]   # as in the Registry (no symbols)
     bare_terms: tuple[str, ...]
+    strict_forms: tuple[str, ...] = ()  # strict_terms plus their ™/® forms (what is searched)
 
     @property
     def strict_equals_broad(self) -> bool:
@@ -50,7 +69,8 @@ def build_clauses(product: Product) -> ProductClauses:
     strict_terms = [t for t in product.all_names if not is_bare(product, t)]
     bare_terms = [t for t in product.all_names if is_bare(product, t)]
 
-    strict_parts = [methods(t) for t in strict_terms]
+    strict_forms = [f for t in strict_terms for f in symbol_forms(t)]
+    strict_parts = [methods(f) for f in strict_forms]
     strict = _or(strict_parts) if strict_parts else None
 
     broad_parts = list(strict_parts)
@@ -62,7 +82,8 @@ def build_clauses(product: Product) -> ProductClauses:
     # entirely (never searched alone), so BROAD falls back to STRICT.
     broad = _or(broad_parts) if broad_parts else None
 
-    return ProductClauses(strict, broad, tuple(strict_terms), tuple(bare_terms))
+    return ProductClauses(strict, broad, tuple(strict_terms), tuple(bare_terms),
+                          tuple(strict_forms))
 
 
 def baseline_clause(term: str) -> str:

@@ -5,6 +5,7 @@ from __future__ import annotations
 import html
 import re
 
+from .fulltext import mentions
 from .sampling import SampledPaper, SampleResult
 
 # Real tags only (<i>, </sub>, <span class="x">, <br/>), so a literal
@@ -69,8 +70,7 @@ def flag_mentions(sentences: list[str], term: str) -> str:
     """'Y' if any sentence contains term, 'N' if not, '' if there is no quote."""
     if not sentences:
         return ""
-    pattern = re.compile(r"(?<!\w)" + re.escape(term) + r"(?!\w)", re.IGNORECASE)
-    return "Y" if any(pattern.search(s) for s in sentences) else "N"
+    return "Y" if any(mentions(s, term) for s in sentences) else "N"
 
 
 def to_markdown(
@@ -91,6 +91,11 @@ def header_lines(
 ) -> list[str]:
     """Title, per-set summary and the table header (no rows)."""
     lines = [f"# {title}", ""]
+    regs = {(r.registry or {}).get("label") for r in results}
+    for label in sorted(x for x in regs if x):
+        lines.append(f"Registry: {label}")
+    versions = sorted({r.method_version for r in results})
+    lines += [f"Method version: {', '.join(versions)}", ""]
     for r in results:
         lines.append(
             f"- **{r.which}**: population {r.population if r.population is not None else 'unavailable'}, "

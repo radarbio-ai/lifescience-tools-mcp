@@ -7,13 +7,18 @@
   include_not_ready=True (used by the name lookup); those rows carry ready=False.
 - "Checked by" and "As-of date" are optional columns, copied as written.
 - (TM) and (R) symbols are stripped from all text.
+- Every load records which file was read (RegistryInfo: file name only,
+  product rows, Ready rows); each Product carries it so every result can
+  state its Registry. load_registry_or_sample() falls back to the bundled
+  sample file when INSTRUMENT_REGISTRY_CSV is unset and labels it
+  "sample Registry".
 """
 
 from __future__ import annotations
 
 import csv
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from lstools_common.config import ConfigError, env
@@ -40,6 +45,7 @@ REQUIRED_COLUMNS = (
 )
 
 INSTRUCTION_MARKERS = ("you fill in", "do not edit")
+SAMPLE_REGISTRY = Path(__file__).resolve().parents[2] / "data" / "registry_sample.csv"
 
 _QUOTED = re.compile(r'["“”]([^"“”]*)["“”]')
 _OR = re.compile(r"\bOR\b", re.IGNORECASE)
@@ -47,6 +53,26 @@ _OR = re.compile(r"\bOR\b", re.IGNORECASE)
 
 class RegistryError(RuntimeError):
     pass
+
+
+@dataclass(frozen=True)
+class RegistryInfo:
+    """Which Registry a result came from (file name only, never the full path)."""
+
+    file: str
+    is_sample: bool
+    product_rows: int  # rows with a product name (instruction row excluded)
+    ready_rows: int    # of those, Ready = Y
+
+    @property
+    def label(self) -> str:
+        if self.is_sample:
+            return f"sample Registry ({self.file}): {self.product_rows} rows, {self.ready_rows} Ready"
+        return f"{self.file}: {self.product_rows} rows, {self.ready_rows} Ready"
+
+    def to_dict(self) -> dict:
+        return {"file": self.file, "is_sample": self.is_sample, "product_rows": self.product_rows,
+                "ready_rows": self.ready_rows, "label": self.label}
 
 
 @dataclass(frozen=True)
@@ -64,6 +90,7 @@ class Product:
     checked_by: str = ""
     as_of_date: str = ""
     ready: bool = True
+    registry: RegistryInfo | None = field(default=None, compare=False)  # set by the loader
 
     @property
     def all_names(self) -> tuple[str, ...]:
@@ -82,6 +109,7 @@ class Product:
 class RegistryLoad:
     products: list[Product] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
+    info: RegistryInfo | None = None
 
 
 def clean_text(value: str | None) -> str:
@@ -148,9 +176,11 @@ def resolve_registry_path(path: str | Path | None = None) -> Path:
 
 
 def load_registry(
-    path: str | Path | None = None, *, include_not_ready: bool = False
+    path: str | Path | None = None, *, include_not_ready: bool = False,
+    _is_sample: bool | None = None,
 ) -> RegistryLoad:
     csv_path = resolve_registry_path(path)
+    is_sample = _is_sample if _is_sample is not None else _same_file(csv_path, SAMPLE_REGISTRY)
     if not csv_path.is_file():
         raise RegistryError(f"Registry CSV not found at the path in {ENV_REGISTRY_CSV}.")
 
@@ -174,6 +204,7 @@ def load_registry(
             i = idx.get(col)
             return row[i] if i is not None and i < len(row) else ""
 
+        product_rows = ready_rows = 0
         for line_no, row in enumerate(reader, start=2):
             if not any(c.strip() for c in row):
                 continue
@@ -186,6 +217,9 @@ def load_registry(
                 )
 
             ready = _is_yes(cell(row, COL_READY))
+            if clean_text(cell(row, COL_NAME)):
+                product_rows += 1
+                ready_rows += ready
             if not ready and not include_not_ready:
                 continue
 
@@ -229,4 +263,25 @@ def load_registry(
                     ready=ready,
                 )
             )
+    info = RegistryInfo(csv_path.name, is_sample, product_rows, ready_rows)
+    result.info = info
+    result.products = [replace(p, registry=info) for p in result.products]
     return result
+
+
+def _same_file(a: Path, b: Path) -> bool:
+    try:
+        return a.resolve() == b.resolve()
+    except OSError:
+        return False
+
+
+def load_registry_or_sample(*, include_not_ready: bool = False) -> RegistryLoad:
+    """The Registry in INSTRUMENT_REGISTRY_CSV, or the bundled sample when it is
+    unset. Results then say "sample Registry" (RegistryInfo.is_sample)."""
+    if env(ENV_REGISTRY_CSV) is not None:
+        return load_registry(include_not_ready=include_not_ready)
+    load = load_registry(SAMPLE_REGISTRY, include_not_ready=include_not_ready, _is_sample=True)
+    load.warnings.insert(0, f"{ENV_REGISTRY_CSV} is not set: using the sample Registry "
+                            f"({SAMPLE_REGISTRY.name})")
+    return load

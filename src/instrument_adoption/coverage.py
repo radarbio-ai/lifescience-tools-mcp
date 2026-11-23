@@ -23,6 +23,8 @@ from . import settings
 from .europepmc import CountOutcome, EuropePMC, source_info
 from .queries import EXCLUDE_PREPRINTS
 
+REGISTRY_NOT_USED = {"file": None, "label": "Registry: not used (coverage does not read the Registry)"}
+
 LABEL_TOTAL = "records in Europe PMC (preprints excluded)"
 LABEL_FULL_TEXT = "papers whose full text Europe PMC holds"
 LABEL_OA = "open-access papers among those whose full text Europe PMC holds"
@@ -104,7 +106,8 @@ def coverage_by_year(
     """Per-year coverage. Nothing is reported unless the field check passes."""
     check = verify_fields(epmc, check_year)
     result = CoverageResult(field_check=check,
-                            provenance={**source_info(), "run_started_at": epmc.now()})
+                            provenance={**source_info(), "run_started_at": epmc.now(),
+                                        "registry": REGISTRY_NOT_USED})
     if not check.ok:
         result.notes.append("Coverage not reported: " + "; ".join(check.problems))
         return result

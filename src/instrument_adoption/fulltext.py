@@ -1,6 +1,8 @@
 """Pull the sentence(s) naming a product out of a JATS full-text XML.
 
 Only real sentences from the document are returned; nothing is guessed.
+Matching ignores ™ and ® (so "Cytek® Aurora" matches the term "Cytek Aurora"),
+but the sentence is always returned exactly as written.
 Methods sections are searched first; the whole body is used only as a
 labelled fallback when no Methods sentence matches.
 """
@@ -87,8 +89,28 @@ def split_sentences(text: str) -> list[str]:
     return [s.strip() for s in out if s.strip()]
 
 
-def _term_pattern(term: str) -> re.Pattern[str]:
-    return re.compile(r"(?<!\w)" + re.escape(term) + r"(?!\w)", re.IGNORECASE)
+_MARKS = re.compile(r"[™®]")
+
+
+def strip_marks(text: str) -> str:
+    """Text with ™ and ® replaced by a space, for matching only (never for
+    display). A space, not nothing, so "Cytek®Aurora" still reads as two words,
+    as Europe PMC indexes it."""
+    return _MARKS.sub(" ", text)
+
+
+def term_pattern(term: str) -> re.Pattern[str]:
+    """Whole-word, case-insensitive; any run of spaces between words. Use it on
+    strip_marks(text): "Cytek ® Aurora" -> "Cytek  Aurora" still matches."""
+    words = [re.escape(w) for w in strip_marks(term).split()]
+    return re.compile(r"(?<!\w)" + r"\s+".join(words) + r"(?!\w)", re.IGNORECASE)
+
+
+def mentions(text: str, term: str) -> bool:
+    return term_pattern(term).search(strip_marks(text)) is not None
+
+
+_term_pattern = term_pattern  # previous name
 
 
 def _matching(paragraphs: list[str], terms: list[str], max_sentences: int) -> tuple[list[str], int]:
@@ -97,7 +119,8 @@ def _matching(paragraphs: list[str], terms: list[str], max_sentences: int) -> tu
     pos = 0
     for para in paragraphs:
         for sent in split_sentences(para):
-            n = sum(1 for p in patterns if p.search(sent))
+            plain = strip_marks(sent)
+            n = sum(1 for p in patterns if p.search(plain))
             if n:
                 hits.append((-n, pos, sent))
             pos += 1

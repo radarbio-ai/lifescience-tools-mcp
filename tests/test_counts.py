@@ -72,9 +72,10 @@ def test_aurora_queries_sent_and_counts_separate(aurora):
     epmc, fake = epmc_with(count_for)
     res = count_adoption(aurora, epmc, today=fixed(), start_year=2023, end_year=2023)
     assert fake.queries == [
-        'METHODS:"Cytek Aurora" AND PUB_YEAR:2023 AND NOT SRC:PPR',
-        '(METHODS:"Cytek Aurora" OR (METHODS:"Aurora" AND METHODS:"Cytek"))'
+        '(METHODS:"Cytek Aurora" OR METHODS:"Cytek™ Aurora" OR METHODS:"Cytek® Aurora")'
         " AND PUB_YEAR:2023 AND NOT SRC:PPR",
+        '(METHODS:"Cytek Aurora" OR METHODS:"Cytek™ Aurora" OR METHODS:"Cytek® Aurora"'
+        ' OR (METHODS:"Aurora" AND METHODS:"Cytek")) AND PUB_YEAR:2023 AND NOT SRC:PPR',
         'METHODS:"flow cytometry" AND PUB_YEAR:2023 AND NOT SRC:PPR',
     ]
     y = res.years[0]
@@ -123,7 +124,7 @@ def test_baseline_term_from_env(monkeypatch, aurora):
 
 def test_failure_is_none_never_zero(aurora):
     def count_for(q):
-        if "Cytek Aurora\" AND" in q:  # strict only
+        if 'Cytek® Aurora") AND' in q:  # strict only (BROAD has more after the ® form)
             return httpx.Response(503)
         return 0
 

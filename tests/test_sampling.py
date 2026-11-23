@@ -89,22 +89,25 @@ def run(product, which, n, year=None, api=None, seed=1, **kw):
 def test_broad_only_query_exact(aurora):
     res, api = run(aurora, "broad_only", 3)
     assert res.query == (
-        '(METHODS:"Cytek Aurora" OR (METHODS:"Aurora" AND METHODS:"Cytek")) '
-        'AND NOT METHODS:"Cytek Aurora" AND NOT SRC:PPR'
+        '(METHODS:"Cytek Aurora" OR METHODS:"Cytek™ Aurora" OR METHODS:"Cytek® Aurora" '
+        'OR (METHODS:"Aurora" AND METHODS:"Cytek")) AND NOT (METHODS:"Cytek Aurora" OR '
+        'METHODS:"Cytek™ Aurora" OR METHODS:"Cytek® Aurora") AND NOT SRC:PPR'
     )
     assert api.search_queries[0] == res.query
 
 
 def test_strict_query_with_year(aurora):
     res, _ = run(aurora, "strict", 3, year=2023)
-    assert res.query == 'METHODS:"Cytek Aurora" AND PUB_YEAR:2023 AND NOT SRC:PPR'
+    assert res.query == ('(METHODS:"Cytek Aurora" OR METHODS:"Cytek™ Aurora" OR '
+                         'METHODS:"Cytek® Aurora") AND PUB_YEAR:2023 AND NOT SRC:PPR')
 
 
 def test_pre_launch_default_years(aurora):  # launch 2017 -> window 2015, 2016
     res, _ = run(aurora, "pre_launch", 3)
     assert res.years_searched == [2015, 2016]
     assert res.query == (
-        '(METHODS:"Cytek Aurora" OR (METHODS:"Aurora" AND METHODS:"Cytek")) '
+        '(METHODS:"Cytek Aurora" OR METHODS:"Cytek™ Aurora" OR METHODS:"Cytek® Aurora" '
+        'OR (METHODS:"Aurora" AND METHODS:"Cytek")) '
         "AND (PUB_YEAR:2015 OR PUB_YEAR:2016) AND NOT SRC:PPR"
     )
 

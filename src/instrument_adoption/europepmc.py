@@ -25,7 +25,7 @@ SEARCH_URL = f"{REST_BASE}/search"
 ARTICLE_URL = "https://europepmc.org/article/{source}/{id}"
 DOI_URL = "https://doi.org/{doi}"
 
-METHOD_VERSION = "1.0"
+METHOD_VERSION = "1.1"  # 1.1: ™/® forms in STRICT (queries.symbol_forms)
 SOURCE_NAME = "Europe PMC"
 # Local limit, agreed for safety. Europe PMC's own errMsg mentions 1,500
 # characters, but live it accepted 6,000-character queries (slowly).
