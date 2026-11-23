@@ -3,7 +3,9 @@
 - Columns are read BY HEADER NAME (whitespace / BOM tolerant).
 - Row 2 of the export (first data row) is an instruction row and is skipped
   when it looks like one; otherwise it is kept and a warning is raised.
-- Only rows with "Ready for server 1? - formula" = Y are used.
+- Only rows with "Ready for server 1? - formula" = Y are used, unless
+  include_not_ready=True (used by the name lookup); those rows carry ready=False.
+- "Checked by" and "As-of date" are optional columns, copied as written.
 - (TM) and (R) symbols are stripped from all text.
 """
 
@@ -28,6 +30,9 @@ COL_MUST_APPEAR = "Must appear with (for ambiguous names)"
 COL_LAUNCH_YEAR = "Launch year"
 COL_PRIORITY = "Priority (1-3)"
 COL_READY = "Ready for server 1? - formula"
+COL_CHECKED_BY = "Checked by"
+COL_AS_OF = "As-of date"
+OPTIONAL_COLUMNS = (COL_CHECKED_BY, COL_AS_OF)
 
 REQUIRED_COLUMNS = (
     COL_NAME, COL_COMPANY, *COL_VARIANTS, COL_AMBIGUOUS,
@@ -56,6 +61,9 @@ class Product:
     launch_year: int | None = None
     priority: str = ""
     row_number: int = 0  # 1-based spreadsheet row (header = row 1)
+    checked_by: str = ""
+    as_of_date: str = ""
+    ready: bool = True
 
     @property
     def all_names(self) -> tuple[str, ...]:
@@ -139,7 +147,9 @@ def resolve_registry_path(path: str | Path | None = None) -> Path:
     return Path(raw).expanduser()
 
 
-def load_registry(path: str | Path | None = None) -> RegistryLoad:
+def load_registry(
+    path: str | Path | None = None, *, include_not_ready: bool = False
+) -> RegistryLoad:
     csv_path = resolve_registry_path(path)
     if not csv_path.is_file():
         raise RegistryError(f"Registry CSV not found at the path in {ENV_REGISTRY_CSV}.")
@@ -156,6 +166,9 @@ def load_registry(path: str | Path | None = None) -> RegistryLoad:
         if missing:
             raise RegistryError(f"Registry CSV is missing columns: {missing}")
         idx = {name: header.index(name) for name in header if name}
+        for col in OPTIONAL_COLUMNS:
+            if col not in header:
+                result.warnings.append(f"column {col!r} not found; it will be empty in results")
 
         def cell(row: list[str], col: str) -> str:
             i = idx.get(col)
@@ -172,25 +185,31 @@ def load_registry(path: str | Path | None = None) -> RegistryLoad:
                     "row 2 does not look like the instruction row; it was kept as data"
                 )
 
-            if not _is_yes(cell(row, COL_READY)):
+            ready = _is_yes(cell(row, COL_READY))
+            if not ready and not include_not_ready:
                 continue
 
             name = clean_text(cell(row, COL_NAME))
             if not name:
-                result.warnings.append(f"row {line_no}: Ready = Y but product name is empty; skipped")
+                if ready:
+                    result.warnings.append(
+                        f"row {line_no}: Ready = Y but product name is empty; skipped")
                 continue
 
+            # Warnings are only raised for rows that will be counted.
             must, must_warn = parse_must_appear(cell(row, COL_MUST_APPEAR))
-            result.warnings.extend(f"row {line_no} ({name}): {w}" for w in must_warn)
+            if ready:
+                result.warnings.extend(f"row {line_no} ({name}): {w}" for w in must_warn)
 
             try:
                 launch_year = _parse_year(cell(row, COL_LAUNCH_YEAR))
             except ValueError:
                 launch_year = None
-                result.warnings.append(
-                    f"row {line_no} ({name}): Launch year {cell(row, COL_LAUNCH_YEAR)!r} "
-                    "is not a 4-digit year; ignored"
-                )
+                if ready:
+                    result.warnings.append(
+                        f"row {line_no} ({name}): Launch year {cell(row, COL_LAUNCH_YEAR)!r} "
+                        "is not a 4-digit year; ignored"
+                    )
 
             variants = tuple(v for v in (clean_text(cell(row, c)) for c in COL_VARIANTS) if v)
             result.products.append(
@@ -205,6 +224,9 @@ def load_registry(path: str | Path | None = None) -> RegistryLoad:
                     launch_year=launch_year,
                     priority=clean_text(cell(row, COL_PRIORITY)),
                     row_number=line_no,
+                    checked_by=clean_text(cell(row, COL_CHECKED_BY)),
+                    as_of_date=clean_text(cell(row, COL_AS_OF)),
+                    ready=ready,
                 )
             )
     return result

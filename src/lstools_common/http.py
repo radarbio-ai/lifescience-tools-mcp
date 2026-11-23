@@ -7,9 +7,11 @@ fake empty value. Callers must treat None as unknown, not as zero.
 from __future__ import annotations
 
 import logging
+import ssl
 import threading
 import time
 from collections.abc import Callable
+from dataclasses import dataclass
 from typing import Any
 
 import httpx
@@ -100,25 +102,31 @@ class HttpClient:
         return min(self.backoff_base * (2**attempt), self.backoff_max)
 
     def _get(
-        self, url: str, params: dict[str, Any] | None, accept: str
-    ) -> httpx.Response | None:
-        """GET with rate limit and retries. Returns the 200 response or None."""
-        attempts = self.max_retries + 1
+        self, url: str, params: dict[str, Any] | None, accept: str,
+        max_retries: int | None = None,
+    ) -> Fetched:
+        """GET with rate limit and retries. Returns the 200 response, or the
+        reason the last attempt failed."""
+        retries = self.max_retries if max_retries is None else max_retries
+        attempts = retries + 1
+        reason = "no attempt made"
         for attempt in range(attempts):
             last = attempt == attempts - 1
             self.limiter.wait()
             try:
                 resp = self._client.get(url, params=params, headers={"Accept": accept})
             except httpx.TransportError as exc:  # includes timeouts
+                reason = failure_reason(exc)
                 log.warning("HTTP error on attempt %d/%d: %s", attempt + 1, attempts, exc)
                 if last:
-                    return None
+                    return Fetched(None, reason, attempt + 1)
                 self._sleep(self._backoff(attempt, None))
                 continue
 
             if resp.status_code == 200:
-                return resp
+                return Fetched(resp, None, attempt + 1)
 
+            reason = f"http {resp.status_code}"
             if resp.status_code in RETRYABLE_STATUS and not last:
                 log.warning(
                     "HTTP %d on attempt %d/%d; retrying.",
@@ -128,23 +136,73 @@ class HttpClient:
                 continue
 
             log.warning("HTTP %d; giving up.", resp.status_code)
-            return None
-        return None
+            return Fetched(None, reason, attempt + 1, resp.text[:2000])
+        return Fetched(None, reason, attempts)
+
+    def get_json_result(
+        self, url: str, params: dict[str, Any] | None = None, *, max_retries: int | None = None
+    ) -> Result:
+        """GET and decode JSON; on failure value is None and reason says why."""
+        f = self._get(url, params, "application/json", max_retries)
+        if f.response is None:
+            return Result(None, f.reason, f.attempts, f.error_body)
+        try:
+            return Result(f.response.json(), None, f.attempts)
+        except ValueError:
+            log.warning("Response was not valid JSON (status 200).")
+            return Result(None, "invalid JSON in 200 response", f.attempts)
+
+    def get_text_result(
+        self, url: str, params: dict[str, Any] | None = None, *,
+        accept: str = "application/xml", max_retries: int | None = None,
+    ) -> Result:
+        """GET the body as text; on failure value is None and reason says why."""
+        f = self._get(url, params, accept, max_retries)
+        if f.response is None:
+            return Result(None, f.reason, f.attempts, f.error_body)
+        return Result(f.response.text, None, f.attempts)
 
     def get_json(self, url: str, params: dict[str, Any] | None = None) -> Any | None:
         """GET and decode JSON. Returns None if the call ultimately fails."""
-        resp = self._get(url, params, "application/json")
-        if resp is None:
-            return None
-        try:
-            return resp.json()
-        except ValueError:
-            log.warning("Response was not valid JSON (status 200).")
-            return None
+        return self.get_json_result(url, params).value
 
     def get_text(
         self, url: str, params: dict[str, Any] | None = None, *, accept: str = "application/xml"
     ) -> str | None:
         """GET and return the body as text. Returns None if the call ultimately fails."""
-        resp = self._get(url, params, accept)
-        return None if resp is None else resp.text
+        return self.get_text_result(url, params, accept=accept).value
+
+
+@dataclass
+class Fetched:
+    response: httpx.Response | None
+    reason: str | None
+    attempts: int
+    error_body: str | None = None  # body of the last non-200 response
+
+
+@dataclass
+class Result:
+    """value is None exactly when the call failed; reason then says why
+    ("timeout", "ssl", "connect", "http 500", ...)."""
+
+    value: Any | None
+    reason: str | None
+    attempts: int
+    error_body: str | None = None  # body of the last non-200 response, if any
+
+
+def failure_reason(exc: BaseException) -> str:
+    """Short, stable label for a transport failure."""
+    if isinstance(exc, httpx.TimeoutException):
+        return "timeout"
+    chain: list[BaseException] = []
+    cur: BaseException | None = exc
+    while cur is not None and cur not in chain:
+        chain.append(cur)
+        cur = cur.__cause__ or cur.__context__
+    if any(isinstance(e, ssl.SSLError) for e in chain) or "ssl" in str(exc).lower():
+        return "ssl"
+    if isinstance(exc, httpx.ConnectError):
+        return "connect"
+    return f"transport error ({type(exc).__name__})"

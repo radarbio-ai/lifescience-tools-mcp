@@ -29,6 +29,7 @@ for paths, emails or keys.
 | `LSTOOLS_RATE_LIMIT` | no | Requests/second (default 3) |
 | `INSTRUMENT_BASELINE_TERM` | no | Baseline Methods term (default `flow cytometry`) |
 | `INSTRUMENT_PARTIAL_CUTOFF` | no | `MM-DD` until which last year is "partial" (default `07-01`) |
+| `INSTRUMENT_SAMPLES_DIR` | for saving samples | Folder for saved sample JSON (e.g. `local/samples`) |
 | `LSTOOLS_LIVE_TESTS` | no | `1` to run the single live smoke test |
 
 ## Counting rules (server 1)
@@ -44,10 +45,27 @@ for paths, emails or keys.
   year. Any hit before the Launch year sets `pre_launch_hits`.
 - **Partial years:** the current year always counts as partial. The previous
   year also counts as partial until 1 July.
-- A failed call gives `None` ("unavailable"), never 0.
-- **Coverage:** Methods search only sees full-text articles in Europe PMC,
-  mostly open access, so raw counts are a lower bound. Read them alongside
-  the baseline.
+- Every count has one of three outcomes: **counted** (a number; 0 = nothing
+  found), **unavailable** (`None` + the reason: timeout, http 500, ssl, ...)
+  or **rejected** (`None` + the message: a local check refuses unbalanced
+  quotes/brackets and queries over 1,500 characters before sending, and
+  Europe PMC's `errCode`/`errMsg` is honoured even inside a 200). Never 0
+  for a failure.
+- Every count result carries `method_version` ("1.0"), source name and
+  endpoint, the exact query and UTC `fetched_at` per count, and the Registry
+  row's "Checked by" and "As-of date".
+- **Coverage:** Methods search only sees papers whose full text Europe PMC
+  holds (`HAS_FT:Y`), so raw counts are a lower bound. `coverage.py` reports,
+  per year, total records, papers whose full text Europe PMC holds, and the
+  open-access share of those, after checking the fields live.
+- **Lookup by name** (`lookup.py`): exact match on name or variant only;
+  "not in Registry", "in Registry, not yet checked" (Ready = N), or several
+  rows listed without choosing.
+- **Saved samples** (`saved_samples.py`): the sampled paper IDs are saved as
+  JSON, and a saved sample is shown by loading those IDs (a seed alone does
+  not reproduce a sample, because the result set grows).
+- **Full text that is not open access:** Europe PMC usually times out or
+  returns 500 for it, so it gets one try and is labelled "not open access".
 
 `data/registry_sample.csv` is a 5-row sample with the real sheet headers.
 Fields that aren't needed for counting are left blank.

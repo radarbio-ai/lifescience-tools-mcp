@@ -1,7 +1,12 @@
 """Per-year STRICT / BROAD / baseline counts for one product.
 
-A count of None means "unavailable" (the call failed). It is never 0.
+A count of None means "unavailable" (the call failed) or "rejected" (the
+query was refused); outcomes[...] says which and why. It is never 0.
 STRICT and BROAD are reported side by side and are never added together.
+
+Every result carries provenance: method_version, source name and endpoint,
+the Registry row's "Checked by" and "As-of date", and, per count, the exact
+query sent and the UTC time Europe PMC answered (fetched_at).
 """
 
 from __future__ import annotations
@@ -11,7 +16,7 @@ from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 
 from . import queries, settings
-from .europepmc import EuropePMC
+from .europepmc import CountOutcome, EuropePMC, source_info
 from .registry import Product
 
 
@@ -22,6 +27,9 @@ class YearCount:
     broad: int | None
     baseline: int | None
     partial: bool
+    # "strict" / "broad" / "baseline" -> CountOutcome.to_dict(): status,
+    # count, exact query, reason, fetched_at (UTC), from_cache
+    outcomes: dict[str, dict] = field(default_factory=dict)
 
 
 @dataclass
@@ -39,6 +47,7 @@ class AdoptionResult:
     pre_launch_hits: bool = False
     pre_launch_years: list[int] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
+    provenance: dict = field(default_factory=dict)
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -96,6 +105,12 @@ def count_adoption(
         strict_clause=clauses.strict,
         broad_clause=clauses.broad,
         baseline_clause=base_clause,
+        provenance={
+            **source_info(),
+            "run_started_at": epmc.now(),
+            "registry": {"row": product.row_number, "checked_by": product.checked_by,
+                         "as_of_date": product.as_of_date},
+        },
     )
     if clauses.strict_equals_broad:
         result.notes.append("STRICT and BROAD are the same query for this product.")
@@ -108,15 +123,21 @@ def count_adoption(
         partial = is_partial(year, now, cutoff)
         ttl = settings.TTL_PARTIAL_YEAR if partial else settings.TTL_COMPLETE_YEAR
 
-        def fetch(clause: str | None) -> int | None:
+        def fetch(clause: str | None) -> CountOutcome | None:
             if clause is None:
                 return None
-            return epmc.hit_count(queries.for_year(clause, year), ttl_seconds=ttl)
+            return epmc.count(queries.for_year(clause, year), ttl_seconds=ttl)
 
         strict = fetch(clauses.strict)
         broad = strict if clauses.strict_equals_broad else fetch(clauses.broad)
         baseline = fetch(base_clause)
-        result.years.append(YearCount(year, strict, broad, baseline, partial))
+        cells = {"strict": strict, "broad": broad, "baseline": baseline}
+        yc = YearCount(year, *(o.count if o else None for o in cells.values()), partial,
+                       outcomes={k: o.to_dict() for k, o in cells.items() if o is not None})
+        result.years.append(yc)
+        for k, o in cells.items():
+            if o is not None and o.status != "counted":
+                result.notes.append(f"{year} {k}: {o.status} ({o.reason})")
 
     if product.launch_year is not None:
         result.pre_launch_years = [

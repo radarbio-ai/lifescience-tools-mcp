@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import datetime as dt
 import random
+import time
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from typing import Literal
@@ -26,6 +27,7 @@ from .counts import year_range
 from .europepmc import ARTICLE_URL, DOI_URL, EuropePMC, PopulationTooLarge
 from .fulltext import extract_sentences
 from .registry import Product
+from lstools_common.http import Result
 
 Which = Literal["strict", "broad_only", "pre_launch"]
 QUOTE_UNAVAILABLE = "quote unavailable"
@@ -45,6 +47,8 @@ class SampledPaper:
     sentences: list[str] = field(default_factory=list)
     quote: str = QUOTE_UNAVAILABLE
     quote_note: str = ""
+    open_access: bool | None = None  # from Europe PMC isOpenAccess; None = unknown
+    calls: list[dict] = field(default_factory=list)  # one entry per HTTP call made
 
 
 @dataclass
@@ -182,11 +186,13 @@ def select(
 
 
 def load_paper(
-    epmc: EuropePMC, product: Product, selected: SampledPaper, *, max_sentences: int = 4
+    epmc: EuropePMC, product: Product, selected: SampledPaper, *, max_sentences: int = 4,
+    non_oa_retries: int = 0,
 ) -> SampledPaper:
     """Phase 2: fetch metadata and Methods sentences for one selected paper.
 
-    Never raises for network problems; missing parts are reported in quote_note.
+    Never raises for network problems; missing parts are reported in
+    quote_note, and every call (with its failure reason) in paper.calls.
     """
     terms = _terms_for(product, selected.set, queries.build_clauses(product))
     paper = SampledPaper(set=selected.set, source=selected.source, id=selected.id,
@@ -194,9 +200,18 @@ def load_paper(
     source, ext_id = selected.source, selected.id
     notes: list[str] = []
 
-    meta = epmc.article_meta(source, ext_id)
+    def call(name: str, fn: Callable[[], Result]) -> Result:
+        t0 = time.monotonic()
+        r = fn()
+        paper.calls.append({"call": name, "ok": r.value is not None, "reason": r.reason,
+                            "attempts": r.attempts,
+                            "seconds": round(time.monotonic() - t0, 1)})
+        return r
+
+    meta_r = call("metadata", lambda: epmc.article_meta_result(source, ext_id))
+    meta = meta_r.value
     if meta is None:
-        notes.append("metadata unavailable")
+        notes.append(f"metadata unavailable ({meta_r.reason})")
     else:
         paper.title = meta.get("title")
         paper.journal = meta.get("journalTitle")
@@ -205,13 +220,21 @@ def load_paper(
         if meta.get("doi"):
             paper.doi_url = DOI_URL.format(doi=meta["doi"])
         paper.pmcid = paper.pmcid or meta.get("pmcid")
+        oa = meta.get("isOpenAccess")
+        paper.open_access = True if oa == "Y" else False if oa == "N" else None
 
     if not paper.pmcid:
         notes.append("no PMCID, so no full text")
     else:
-        xml_text = epmc.full_text_xml(paper.pmcid)
+        # Europe PMC often times out or returns 500 for papers that are not
+        # open access: one try only, so they cannot use up the time budget.
+        retries = non_oa_retries if paper.open_access is False else None
+        ft = call("fulltext", lambda: epmc.full_text_xml_result(paper.pmcid,
+                                                                max_retries=retries))
+        xml_text = ft.value
         if xml_text is None:
-            notes.append("full text unavailable (Europe PMC call failed)")
+            prefix = "not open access; " if paper.open_access is False else ""
+            notes.append(f"{prefix}full text unavailable (Europe PMC: {ft.reason})")
         else:
             ext = extract_sentences(xml_text, terms, max_sentences=max_sentences)
             if ext.error:
