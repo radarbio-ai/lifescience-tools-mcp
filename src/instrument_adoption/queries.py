@@ -71,3 +71,22 @@ def baseline_clause(term: str) -> str:
 
 def for_year(clause: str, year: int) -> str:
     return f"{clause} AND PUB_YEAR:{year} AND {EXCLUDE_PREPRINTS}"
+
+
+def with_years(clause: str, years: list[int] | None) -> str:
+    """clause + optional year filter + preprint exclusion. None = any year."""
+    if not years:
+        return f"{clause} AND {EXCLUDE_PREPRINTS}"
+    if len(years) == 1:
+        return for_year(clause, years[0])
+    year_part = "(" + " OR ".join(f"PUB_YEAR:{y}" for y in years) + ")"
+    return f"{clause} AND {year_part} AND {EXCLUDE_PREPRINTS}"
+
+
+def broad_only_clause(c: ProductClauses) -> str | None:
+    """BROAD minus STRICT. None when the two are identical (empty set)."""
+    if c.broad is None or c.strict_equals_broad:
+        return None
+    if c.strict is None:
+        return c.broad
+    return f"{c.broad} AND NOT {c.strict}"

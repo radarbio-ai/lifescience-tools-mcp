@@ -79,7 +79,7 @@ class HttpClient:
         self._client = httpx.Client(
             timeout=timeout,
             transport=transport,
-            headers={"User-Agent": ua, "Accept": "application/json"},
+            headers={"User-Agent": ua},
         )
 
     def close(self) -> None:
@@ -99,14 +99,16 @@ class HttpClient:
                 pass  # HTTP-date form: fall back to exponential backoff
         return min(self.backoff_base * (2**attempt), self.backoff_max)
 
-    def get_json(self, url: str, params: dict[str, Any] | None = None) -> Any | None:
-        """GET and decode JSON. Returns None if the call ultimately fails."""
+    def _get(
+        self, url: str, params: dict[str, Any] | None, accept: str
+    ) -> httpx.Response | None:
+        """GET with rate limit and retries. Returns the 200 response or None."""
         attempts = self.max_retries + 1
         for attempt in range(attempts):
             last = attempt == attempts - 1
             self.limiter.wait()
             try:
-                resp = self._client.get(url, params=params)
+                resp = self._client.get(url, params=params, headers={"Accept": accept})
             except httpx.TransportError as exc:  # includes timeouts
                 log.warning("HTTP error on attempt %d/%d: %s", attempt + 1, attempts, exc)
                 if last:
@@ -115,11 +117,7 @@ class HttpClient:
                 continue
 
             if resp.status_code == 200:
-                try:
-                    return resp.json()
-                except ValueError:
-                    log.warning("Response was not valid JSON (status 200).")
-                    return None
+                return resp
 
             if resp.status_code in RETRYABLE_STATUS and not last:
                 log.warning(
@@ -132,3 +130,21 @@ class HttpClient:
             log.warning("HTTP %d; giving up.", resp.status_code)
             return None
         return None
+
+    def get_json(self, url: str, params: dict[str, Any] | None = None) -> Any | None:
+        """GET and decode JSON. Returns None if the call ultimately fails."""
+        resp = self._get(url, params, "application/json")
+        if resp is None:
+            return None
+        try:
+            return resp.json()
+        except ValueError:
+            log.warning("Response was not valid JSON (status 200).")
+            return None
+
+    def get_text(
+        self, url: str, params: dict[str, Any] | None = None, *, accept: str = "application/xml"
+    ) -> str | None:
+        """GET and return the body as text. Returns None if the call ultimately fails."""
+        resp = self._get(url, params, accept)
+        return None if resp is None else resp.text
