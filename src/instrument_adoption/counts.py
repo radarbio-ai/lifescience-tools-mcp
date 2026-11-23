@@ -1,0 +1,137 @@
+"""Per-year STRICT / BROAD / baseline counts for one product.
+
+A count of None means "unavailable" (the call failed). It is never 0.
+STRICT and BROAD are reported side by side and are never added together.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+from collections.abc import Callable
+from dataclasses import asdict, dataclass, field
+
+from . import queries, settings
+from .europepmc import EuropePMC
+from .registry import Product
+
+
+@dataclass
+class YearCount:
+    year: int
+    strict: int | None
+    broad: int | None
+    baseline: int | None
+    partial: bool
+
+
+@dataclass
+class AdoptionResult:
+    product: str
+    company: str
+    launch_year: int | None
+    baseline_term: str
+    strict_defined: bool
+    strict_equals_broad: bool
+    strict_clause: str | None
+    broad_clause: str | None
+    baseline_clause: str
+    years: list[YearCount] = field(default_factory=list)
+    pre_launch_hits: bool = False
+    pre_launch_years: list[int] = field(default_factory=list)
+    notes: list[str] = field(default_factory=list)
+
+    def to_dict(self) -> dict:
+        return asdict(self)
+
+
+def year_range(
+    launch_year: int | None,
+    current_year: int,
+    *,
+    earliest: int = settings.DEFAULT_EARLIEST_YEAR,
+    lookback: int = settings.DEFAULT_PRELAUNCH_LOOKBACK,
+) -> range:
+    start = earliest if launch_year is None else max(earliest, launch_year - lookback)
+    start = min(start, current_year)
+    return range(start, current_year + 1)
+
+
+def is_partial(year: int, today: dt.date, cutoff: tuple[int, int]) -> bool:
+    if year >= today.year:
+        return True
+    if year == today.year - 1:
+        month, day = cutoff
+        return today < dt.date(today.year, month, day)
+    return False
+
+
+def count_adoption(
+    product: Product,
+    epmc: EuropePMC,
+    *,
+    baseline_term: str | None = None,
+    today: Callable[[], dt.date] = dt.date.today,
+    partial_cutoff: tuple[int, int] | None = None,
+    start_year: int | None = None,
+    end_year: int | None = None,
+) -> AdoptionResult:
+    term = settings.resolve_baseline_term(baseline_term)
+    cutoff = settings.resolve_partial_cutoff(partial_cutoff)
+    now = today()
+
+    clauses = queries.build_clauses(product)
+    base_clause = queries.baseline_clause(term)
+
+    years = year_range(product.launch_year, now.year)
+    if start_year is not None or end_year is not None:
+        years = range(start_year or years.start, (end_year or years.stop - 1) + 1)
+
+    result = AdoptionResult(
+        product=product.name,
+        company=product.company,
+        launch_year=product.launch_year,
+        baseline_term=term,
+        strict_defined=clauses.strict is not None,
+        strict_equals_broad=clauses.strict_equals_broad,
+        strict_clause=clauses.strict,
+        broad_clause=clauses.broad,
+        baseline_clause=base_clause,
+    )
+    if clauses.strict_equals_broad:
+        result.notes.append("STRICT and BROAD are the same query for this product.")
+    if clauses.strict is None:
+        result.notes.append("No STRICT terms (every name is bare); STRICT is not defined.")
+    if product.ambiguous and not product.must_appear_with:
+        result.notes.append("Ambiguous row with no 'Must appear with'; bare names not searched.")
+
+    for year in years:
+        partial = is_partial(year, now, cutoff)
+        ttl = settings.TTL_PARTIAL_YEAR if partial else settings.TTL_COMPLETE_YEAR
+
+        def fetch(clause: str | None) -> int | None:
+            if clause is None:
+                return None
+            return epmc.hit_count(queries.for_year(clause, year), ttl_seconds=ttl)
+
+        strict = fetch(clauses.strict)
+        broad = strict if clauses.strict_equals_broad else fetch(clauses.broad)
+        baseline = fetch(base_clause)
+        result.years.append(YearCount(year, strict, broad, baseline, partial))
+
+    if product.launch_year is not None:
+        result.pre_launch_years = [
+            yc.year
+            for yc in result.years
+            if yc.year < product.launch_year
+            and any(c is not None and c > 0 for c in (yc.strict, yc.broad))
+        ]
+        result.pre_launch_hits = bool(result.pre_launch_years)
+        if result.pre_launch_hits:
+            result.notes.append(
+                "pre-launch hits: papers found before the launch year "
+                f"({result.pre_launch_years}); terms may match something else."
+            )
+    else:
+        result.notes.append("Launch year empty; pre-launch check skipped.")
+
+    return result

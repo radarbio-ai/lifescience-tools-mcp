@@ -1,0 +1,210 @@
+"""Load the instrument registry CSV (Google Sheet "Registry" tab export).
+
+- Columns are read BY HEADER NAME (whitespace / BOM tolerant).
+- Row 2 of the export (first data row) is an instruction row and is skipped
+  when it looks like one; otherwise it is kept and a warning is raised.
+- Only rows with "Ready for server 1? - formula" = Y are used.
+- (TM) and (R) symbols are stripped from all text.
+"""
+
+from __future__ import annotations
+
+import csv
+import re
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from lstools_common.config import ConfigError, env
+
+from .settings import ENV_REGISTRY_CSV
+
+COL_NAME = "Platform / product name"
+COL_COMPANY = "Company (owner today)"
+COL_SUBCATEGORY = "Subcategory"
+COL_TECHNOLOGY = "Technology type"
+COL_VARIANTS = ("Name variant 1", "Name variant 2", "Name variant 3", "Name variant 4")
+COL_AMBIGUOUS = "Ambiguous name? (Y/N)"
+COL_MUST_APPEAR = "Must appear with (for ambiguous names)"
+COL_LAUNCH_YEAR = "Launch year"
+COL_PRIORITY = "Priority (1-3)"
+COL_READY = "Ready for server 1? - formula"
+
+REQUIRED_COLUMNS = (
+    COL_NAME, COL_COMPANY, *COL_VARIANTS, COL_AMBIGUOUS,
+    COL_MUST_APPEAR, COL_LAUNCH_YEAR, COL_READY,
+)
+
+INSTRUCTION_MARKERS = ("you fill in", "do not edit")
+
+_QUOTED = re.compile(r'["“”]([^"“”]*)["“”]')
+_OR = re.compile(r"\bOR\b", re.IGNORECASE)
+
+
+class RegistryError(RuntimeError):
+    pass
+
+
+@dataclass(frozen=True)
+class Product:
+    name: str
+    company: str
+    subcategory: str = ""
+    technology_type: str = ""
+    variants: tuple[str, ...] = ()
+    ambiguous: bool = False
+    must_appear_with: tuple[str, ...] = ()
+    launch_year: int | None = None
+    priority: str = ""
+    row_number: int = 0  # 1-based spreadsheet row (header = row 1)
+
+    @property
+    def all_names(self) -> tuple[str, ...]:
+        """Product name followed by variants, de-duplicated case-insensitively."""
+        seen: set[str] = set()
+        out: list[str] = []
+        for term in (self.name, *self.variants):
+            key = term.casefold()
+            if term and key not in seen:
+                seen.add(key)
+                out.append(term)
+        return tuple(out)
+
+
+@dataclass
+class RegistryLoad:
+    products: list[Product] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)
+
+
+def clean_text(value: str | None) -> str:
+    if not value:
+        return ""
+    value = value.replace("™", "").replace("®", "").replace(" ", " ")
+    return re.sub(r"\s+", " ", value).strip()
+
+
+def _norm_header(h: str) -> str:
+    return re.sub(r"\s+", " ", h.replace("﻿", "")).strip()
+
+
+def _is_yes(value: str) -> bool:
+    return clean_text(value).upper() in {"Y", "YES"}
+
+
+def parse_must_appear(cell: str) -> tuple[list[str], list[str]]:
+    """Parse '"Cytek"' or '"Agilent" OR "ACEA Biosciences"' or 'Cytek'.
+
+    Returns (terms, warnings).
+    """
+    cell = clean_text(cell)
+    if not cell:
+        return [], []
+    warnings: list[str] = []
+    quoted = [clean_text(t) for t in _QUOTED.findall(cell)]
+    quoted = [t for t in quoted if t]
+    if quoted:
+        leftover = _OR.sub(" ", _QUOTED.sub(" ", cell)).strip()
+        if leftover:
+            warnings.append(f"unexpected text {leftover!r} ignored in Must appear with {cell!r}")
+        return quoted, warnings
+    if '"' in cell or "“" in cell or "”" in cell:
+        warnings.append(f"unbalanced quotes in Must appear with {cell!r}; treated as plain text")
+        cell = clean_text(re.sub(r'["“”]', "", cell))
+    parts = [clean_text(p) for p in _OR.split(cell)]
+    parts = [p for p in parts if p]
+    if len(parts) > 1:
+        warnings.append(
+            f"unquoted terms joined by OR in Must appear with {cell!r}; "
+            "split into separate terms (quote them in the sheet to be explicit)"
+        )
+    return parts, warnings
+
+
+def _parse_year(raw: str) -> int | None:
+    raw = clean_text(raw)
+    if not raw:
+        return None
+    m = re.fullmatch(r"(\d{4})(?:\.0+)?", raw)
+    if not m:
+        raise ValueError(raw)
+    return int(m.group(1))
+
+
+def resolve_registry_path(path: str | Path | None = None) -> Path:
+    if path is not None:
+        return Path(path).expanduser()
+    raw = env(ENV_REGISTRY_CSV)
+    if raw is None:
+        raise ConfigError(f"Environment variable {ENV_REGISTRY_CSV} is not set.")
+    return Path(raw).expanduser()
+
+
+def load_registry(path: str | Path | None = None) -> RegistryLoad:
+    csv_path = resolve_registry_path(path)
+    if not csv_path.is_file():
+        raise RegistryError(f"Registry CSV not found at the path in {ENV_REGISTRY_CSV}.")
+
+    result = RegistryLoad()
+    with csv_path.open(newline="", encoding="utf-8-sig") as fh:
+        reader = csv.reader(fh)
+        try:
+            raw_header = next(reader)
+        except StopIteration as exc:
+            raise RegistryError("Registry CSV is empty.") from exc
+        header = [_norm_header(h) for h in raw_header]
+        missing = [c for c in REQUIRED_COLUMNS if c not in header]
+        if missing:
+            raise RegistryError(f"Registry CSV is missing columns: {missing}")
+        idx = {name: header.index(name) for name in header if name}
+
+        def cell(row: list[str], col: str) -> str:
+            i = idx.get(col)
+            return row[i] if i is not None and i < len(row) else ""
+
+        for line_no, row in enumerate(reader, start=2):
+            if not any(c.strip() for c in row):
+                continue
+            if line_no == 2:
+                joined = " ".join(row).lower()
+                if any(m in joined for m in INSTRUCTION_MARKERS):
+                    continue
+                result.warnings.append(
+                    "row 2 does not look like the instruction row; it was kept as data"
+                )
+
+            if not _is_yes(cell(row, COL_READY)):
+                continue
+
+            name = clean_text(cell(row, COL_NAME))
+            if not name:
+                result.warnings.append(f"row {line_no}: Ready = Y but product name is empty; skipped")
+                continue
+
+            must, must_warn = parse_must_appear(cell(row, COL_MUST_APPEAR))
+            result.warnings.extend(f"row {line_no} ({name}): {w}" for w in must_warn)
+
+            try:
+                launch_year = _parse_year(cell(row, COL_LAUNCH_YEAR))
+            except ValueError:
+                launch_year = None
+                result.warnings.append(
+                    f"row {line_no} ({name}): Launch year {cell(row, COL_LAUNCH_YEAR)!r} "
+                    "is not a 4-digit year; ignored"
+                )
+
+            variants = tuple(v for v in (clean_text(cell(row, c)) for c in COL_VARIANTS) if v)
+            result.products.append(
+                Product(
+                    name=name,
+                    company=clean_text(cell(row, COL_COMPANY)),
+                    subcategory=clean_text(cell(row, COL_SUBCATEGORY)),
+                    technology_type=clean_text(cell(row, COL_TECHNOLOGY)),
+                    variants=variants,
+                    ambiguous=_is_yes(cell(row, COL_AMBIGUOUS)),
+                    must_appear_with=tuple(must),
+                    launch_year=launch_year,
+                    priority=clean_text(cell(row, COL_PRIORITY)),
+                    row_number=line_no,
+                )
+            )
+    return result
