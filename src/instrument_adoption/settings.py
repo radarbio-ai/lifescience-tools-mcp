@@ -8,6 +8,7 @@ from lstools_common.config import ConfigError, env
 ENV_REGISTRY_CSV = "INSTRUMENT_REGISTRY_CSV"
 ENV_BASELINE_TERM = "INSTRUMENT_BASELINE_TERM"
 ENV_PARTIAL_CUTOFF = "INSTRUMENT_PARTIAL_CUTOFF"
+ENV_VERDICTS_DIR = "INSTRUMENT_VERDICTS_DIR"
 
 DEFAULT_BASELINE_TERM = "flow cytometry"
 DEFAULT_EARLIEST_YEAR = 2015
@@ -20,7 +21,14 @@ DISPLAY_LABELS = {"Aurora": "Aurora family (analyzer + CS)"}
 PRODUCT_NOTES = {
     "Aurora": ("Counts include Aurora CS papers (\"Cytek Aurora\" also matches \"Cytek Aurora CS\"). "
                "Aurora CS is also counted on its own row; never add the two."),
+    "Aurora CS": ("Aurora CS papers are also counted in the Aurora family row "
+                  "(\"Aurora family (analyzer + CS)\"); never add the two."),
 }
+# Family row -> member rows whose papers it already counts. Never add them.
+FAMILY_MEMBERS = {"Aurora": ("Aurora CS",)}
+# Hand-check verdict labels meaning "real use of a family member", per family row:
+# counted as real for that row and shown as "(incl. N Aurora CS)".
+FAMILY_MEMBER_VERDICTS = {"Aurora": {"CS": "Aurora CS"}}
 
 TTL_COMPLETE_YEAR = 7 * 24 * 3600
 TTL_PARTIAL_YEAR = 24 * 3600

@@ -1,0 +1,68 @@
+"""What the tools need, built once when the server starts.
+
+The server refuses to start without INSTRUMENT_REGISTRY_CSV (no fallback to
+the bundled sample Registry). Paths come only from environment variables and
+may point anywhere; a relative path would depend on the folder the MCP client
+starts the server in, so it is resolved once at start-up and logged.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import logging
+import time
+from collections.abc import Callable
+from dataclasses import dataclass
+from pathlib import Path
+
+from instrument_adoption import settings
+from instrument_adoption.europepmc import EuropePMC
+from instrument_adoption.registry import load_registry
+from instrument_adoption.saved_samples import ENV_SAMPLES_DIR
+from lstools_common.cache import Cache
+from lstools_common.config import ENV_CACHE_DB, ConfigError, env
+from lstools_common.http import HttpClient
+
+log = logging.getLogger(__name__)
+
+
+@dataclass
+class Deps:
+    epmc: EuropePMC
+    registry_path: Path
+    samples_dir: Path | None = None
+    verdicts_dir: Path | None = None
+    today: Callable[[], dt.date] = dt.date.today
+    monotonic: Callable[[], float] = time.monotonic
+    cache_is_persistent: bool = False
+
+
+def _path_from_env(name: str) -> Path | None:
+    raw = env(name)
+    if raw is None:
+        return None
+    path = Path(raw).expanduser()
+    if not path.is_absolute():
+        log.warning("%s is a relative path; it was resolved against the folder the server "
+                    "started in: %s", name, path.resolve())
+    return path.resolve()
+
+
+def from_env() -> Deps:
+    """Deps from environment variables. Raises ConfigError / RegistryError."""
+    registry_path = _path_from_env(settings.ENV_REGISTRY_CSV)
+    if registry_path is None:
+        raise ConfigError(f"{settings.ENV_REGISTRY_CSV} is not set; the server needs the "
+                          "Registry CSV and does not fall back to the sample Registry.")
+    load_registry(registry_path)  # fail now, with the loader's own message, if unreadable
+    cache_path = _path_from_env(ENV_CACHE_DB)
+    if cache_path is None:
+        log.warning("%s is not set: counts are cached in memory only and are lost when the "
+                    "server stops.", ENV_CACHE_DB)
+    return Deps(
+        epmc=EuropePMC(HttpClient(), Cache(str(cache_path) if cache_path else None)),
+        registry_path=registry_path,
+        samples_dir=_path_from_env(ENV_SAMPLES_DIR),
+        verdicts_dir=_path_from_env(settings.ENV_VERDICTS_DIR),
+        cache_is_persistent=cache_path is not None,
+    )

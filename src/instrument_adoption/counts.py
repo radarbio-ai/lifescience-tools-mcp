@@ -16,7 +16,7 @@ from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 
 from . import queries, settings
-from .europepmc import CountOutcome, EuropePMC, source_info
+from .europepmc import BeforeCall, CountOutcome, EuropePMC, source_info
 from .registry import Product
 
 
@@ -77,6 +77,20 @@ def year_range(
     return range(start, current_year + 1)
 
 
+EARLIEST_ALLOWED_YEAR = 1900
+
+
+def check_years(first: int, last: int, current_year: int) -> None:
+    """Raise ValueError with a specific message for a year range that must not be sent."""
+    if first > last:
+        raise ValueError(f"start year {first} is after end year {last}")
+    if last > current_year:
+        raise ValueError(f"end year {last} is after the current year {current_year}; "
+                         "Europe PMC would answer 0 for it, which is not a count")
+    if first < EARLIEST_ALLOWED_YEAR:
+        raise ValueError(f"start year {first} is before {EARLIEST_ALLOWED_YEAR}")
+
+
 def is_partial(year: int, today: dt.date, cutoff: tuple[int, int]) -> bool:
     if year >= today.year:
         return True
@@ -95,7 +109,12 @@ def count_adoption(
     partial_cutoff: tuple[int, int] | None = None,
     start_year: int | None = None,
     end_year: int | None = None,
+    before_call: BeforeCall | None = None,
 ) -> AdoptionResult:
+    """before_call: see EuropePMC.count (used for time limits and progress).
+
+    Raises ValueError for a year after the current year (Europe PMC would
+    answer 0, which would look like "nothing found") or start > end."""
     term = settings.resolve_baseline_term(baseline_term)
     cutoff = settings.resolve_partial_cutoff(partial_cutoff)
     now = today()
@@ -105,7 +124,10 @@ def count_adoption(
 
     years = year_range(product.launch_year, now.year)
     if start_year is not None or end_year is not None:
-        years = range(start_year or years.start, (end_year or years.stop - 1) + 1)
+        first = years.start if start_year is None else start_year
+        last = years.stop - 1 if end_year is None else end_year
+        check_years(first, last, now.year)
+        years = range(first, last + 1)
 
     result = AdoptionResult(
         product=product.name,
@@ -140,7 +162,8 @@ def count_adoption(
         def fetch(clause: str | None) -> CountOutcome | None:
             if clause is None:
                 return None
-            return epmc.count(queries.for_year(clause, year), ttl_seconds=ttl)
+            return epmc.count(queries.for_year(clause, year), ttl_seconds=ttl,
+                              before_call=before_call)
 
         strict = fetch(clauses.strict)
         broad = strict if clauses.strict_equals_broad else fetch(clauses.broad)

@@ -8,8 +8,8 @@ MCP servers for life-science tools market evidence. This repo currently has:
 - `src/instrument_adoption/`: the counting core for server 1, which counts
   papers that name an instrument in their Methods section, per year, using
   Europe PMC.
-
-The MCP wrapper isn't built yet. Only the wrapper package will import `mcp`.
+- `src/adoption_mcp/`: the MCP server (stdio) for server 1. It is the only
+  package that imports `mcp` (`mcp==2.3.0`), and only in `server.py`.
 
 ## Setup
 
@@ -39,8 +39,15 @@ its results "sample Registry".
 | `LSTOOLS_RATE_LIMIT` | no | Requests/second (default 3) |
 | `INSTRUMENT_BASELINE_TERM` | no | Baseline Methods term (default `flow cytometry`) |
 | `INSTRUMENT_PARTIAL_CUTOFF` | no | `MM-DD` until which last year is "partial" (default `07-01`) |
-| `INSTRUMENT_SAMPLES_DIR` | for saving samples | Folder for saved sample JSON (e.g. `local/samples`) |
+| `INSTRUMENT_SAMPLES_DIR` | for samples and accuracy | Folder for saved sample JSON |
+| `INSTRUMENT_VERDICTS_DIR` | for accuracy | Folder holding hand-check verdict files (`*_verdicts_YYYY-MM-DD.csv`) |
 | `LSTOOLS_LIVE_TESTS` | no | `1` to run the single live smoke test |
+
+Use full paths in `.env`. An MCP client starts the server in a folder you
+don't choose, so a relative path would point somewhere else; the server
+logs a warning (on stderr) for any relative path. Set `LSTOOLS_CACHE_DB`
+for the server: without it, counts are cached only in memory and are lost
+whenever the client restarts the server.
 
 ## Counting rules (server 1)
 
@@ -68,7 +75,7 @@ its results "sample Registry".
   quotes/brackets and queries over 1,500 characters before sending, and
   Europe PMC's `errCode`/`errMsg` is honoured even inside a 200). Never 0
   for a failure.
-- Every count result carries `method_version` ("1.0"), source name and
+- Every count result carries `method_version` ("1.1"), source name and
   endpoint, the exact query and UTC `fetched_at` per count, and the Registry
   row's "Checked by" and "As-of date".
 - **Coverage:** Methods search only sees papers whose full text Europe PMC
@@ -86,3 +93,76 @@ its results "sample Registry".
 
 `data/registry_sample.csv` is a 5-row sample with the real sheet headers.
 Fields that aren't needed for counting are left blank.
+
+## MCP server (server 1)
+
+```sh
+uv run --directory /full/path/to/repo --env-file /full/path/to/repo/.env adoption-mcp
+```
+
+Local stdio transport. The server refuses to start (exit code 2, reason on
+stderr) without `INSTRUMENT_REGISTRY_CSV`; it never falls back to the sample
+Registry. Every tool is read-only (`readOnlyHint: true`).
+
+| Tool | What it returns |
+|---|---|
+| `lookup_registry_product` | "not in Registry", "in Registry, not yet checked", the product, or every row when more than one matches. Exact name or variant only. Lists the product's saved sample IDs. |
+| `count_platform_adoption` | Per year: STRICT, BROAD and baseline side by side (never added), each counted / unavailable (`None` + reason) / rejected (`None` + message); coverage ("papers whose full text Europe PMC holds"); the queries (once, as templates; `detail: true` adds the exact query per count); `method_version`; `fetched_at`; Registry label; hand-check accuracy. |
+| `get_adoption_evidence` | A saved sample by ID (file name without `.json`), 10 papers per call by default (`offset`, `limit` up to 25): links, and the sentence from Europe PMC's full text or "quote unavailable" with the reason. |
+| `compare_platforms` | 2-4 products in the order given, each with its own counts, method, coverage, labels and accuracy. No totals, ranking or trend wording. Notes when a family row and its member row are both shown. |
+
+**Time limit.** `count_platform_adoption`, `compare_platforms` and
+`get_adoption_evidence` take `time_limit_seconds` (default 45, 5-600). No
+new Europe PMC request starts after it; every count not fetched is
+unavailable with "not attempted: time limit of N s reached" (never 0), the
+result says `complete: false`, and calling again with the same arguments
+fetches only what is missing, since counts already fetched come back from the
+cache. A request already running is not interrupted (one count can take up to
+about two minutes with retries). Requests are made one at a time. Progress is
+reported after each request.
+
+**Accuracy** (`instrument_adoption/accuracy.py`). It is read from the verdict
+files in `INSTRUMENT_VERDICTS_DIR`. Only the `id` and `verdict` columns are
+read; the sentence column is never read into results. Seed, method, set size,
+years and the date drawn come from the saved sample in
+`INSTRUMENT_SAMPLES_DIR` that the verdict file covers in full. The judged date
+comes from the file name. Each check is shown per set as "N of M checked were
+real uses (K unclear excluded), seed, method, set size, years, drawn, judged":
+- STRICT shows the strict set.
+- BROAD shows the strict and broad_only sets separately (broad_only is BROAD
+  minus STRICT, so there is no single BROAD figure).
+- Checks are never pooled.
+- A check drawn under method 1.0 says so.
+
+Labels: `Y`/`y` real, `N`/`n` not real, `?` unclear (excluded). `CS` is a
+real use for the Aurora family row, shown as "(incl. N Aurora CS)". Any other
+label, an empty verdict or two verdicts for one ID rejects the file, and the
+rejection is shown in place of the result. A set without a verdict file shows
+"not hand-checked".
+
+### Trying it in MCP Inspector
+
+Needs Node.js (`npx`). From the repo folder:
+
+```sh
+npx @modelcontextprotocol/inspector uv run --directory "$PWD" --env-file "$PWD/.env" adoption-mcp
+```
+
+1. Open the URL it prints. Transport is STDIO and the command is already filled in. Click **Connect**.
+2. **Tools → List Tools**: four tools, each with a title and read-only hint.
+3. `lookup_registry_product` with `name` = `Aurora`, then `Aurora C` ("not in
+   Registry") and a row whose Ready is N ("in Registry, not yet checked").
+4. `count_platform_adoption` with `product` = `Aurora`, `start_year` = 2024,
+   `end_year` = 2025. Check that the label reads "Aurora family (analyzer + CS)",
+   that the never-add note and accuracy lines are there, and that STRICT and
+   BROAD are not summed.
+5. Run it again without years and with `time_limit_seconds` = 10. Expect
+   `complete: false` and "not attempted" cells holding `null`, not 0. Repeat
+   until `complete: true`; cells already fetched show `from_cache`.
+6. `get_adoption_evidence` with a sample ID from step 3, then again with
+   `offset` = `next_offset`.
+7. `compare_platforms` with `["Aurora", "Aurora CS"]`. Expect the family note
+   and no totals.
+
+If a long call times out in Inspector, raise its request timeout under
+**Configuration**, or use a smaller `time_limit_seconds`.

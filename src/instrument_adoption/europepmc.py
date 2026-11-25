@@ -31,6 +31,10 @@ SOURCE_NAME = "Europe PMC"
 # characters, but live it accepted 6,000-character queries (slowly).
 QUERY_CHAR_LIMIT = 1500
 
+# Called with the query just before a request is sent; returns None to go
+# ahead, or the reason the call is not made (e.g. "not attempted: time limit").
+BeforeCall = Callable[[str], "str | None"]
+
 
 def source_info() -> dict:
     """Provenance block carried by every count result."""
@@ -110,9 +114,15 @@ class EuropePMC:
         """The count, or None when it is unavailable or rejected."""
         return self.count(query, ttl_seconds=ttl_seconds).count
 
-    def count(self, query: str, *, ttl_seconds: float) -> CountOutcome:
+    def count(self, query: str, *, ttl_seconds: float,
+              before_call: BeforeCall | None = None) -> CountOutcome:
         """hitCount for a query as a CountOutcome. Only counted results are
-        cached, together with the UTC time Europe PMC answered."""
+        cached, together with the UTC time Europe PMC answered.
+
+        before_call(query) runs only when a request is about to be sent
+        (after the local check and a cache miss). If it returns a reason,
+        nothing is sent and the outcome is "unavailable" with that reason
+        (e.g. a time limit); it is never 0 and never cached."""
         problem = check_query(query)
         if problem is not None:
             return CountOutcome("rejected", None, query, f"rejected (local check): {problem}")
@@ -124,6 +134,11 @@ class EuropePMC:
             if isinstance(cached, dict) and isinstance(cached.get("count"), int):
                 return CountOutcome("counted", cached["count"], query,
                                     fetched_at=cached.get("fetched_at"), from_cache=True)
+
+        if before_call is not None:
+            stop = before_call(query)
+            if stop is not None:
+                return CountOutcome("unavailable", None, query, stop)
 
         r = self.http.get_json_result(
             SEARCH_URL,

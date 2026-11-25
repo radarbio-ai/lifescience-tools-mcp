@@ -20,7 +20,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass, field
 
 from . import settings
-from .europepmc import CountOutcome, EuropePMC, source_info
+from .europepmc import BeforeCall, CountOutcome, EuropePMC, source_info
 from .queries import EXCLUDE_PREPRINTS
 
 REGISTRY_NOT_USED = {"file": None, "label": "Registry: not used (coverage does not read the Registry)"}
@@ -49,13 +49,14 @@ class FieldCheck:
     outcomes: list[dict] = field(default_factory=list)
 
 
-def verify_fields(epmc: EuropePMC, year: int, *, ttl_seconds: float = settings.TTL_COMPLETE_YEAR
-                  ) -> FieldCheck:
+def verify_fields(epmc: EuropePMC, year: int, *, ttl_seconds: float = settings.TTL_COMPLETE_YEAR,
+                  before_call: BeforeCall | None = None) -> FieldCheck:
     names = {
         "total": "", "has_ft_y": "HAS_FT:Y", "has_ft_n": "HAS_FT:N",
         "oa_y": "OPEN_ACCESS:Y", "oa_n": "OPEN_ACCESS:N", "ft_and_oa": OPEN_ACCESS,
     }
-    outs = {k: epmc.count(year_query(year, v), ttl_seconds=ttl_seconds) for k, v in names.items()}
+    outs = {k: epmc.count(year_query(year, v), ttl_seconds=ttl_seconds, before_call=before_call)
+            for k, v in names.items()}
     c = {k: o.count for k, o in outs.items()}
     check = FieldCheck(ok=False, year=year, counts=c, outcomes=[o.to_dict() for o in outs.values()])
     bad = [f"{k}: {o.status} ({o.reason})" for k, o in outs.items() if o.status != "counted"]
@@ -101,10 +102,11 @@ class CoverageResult:
 
 def coverage_by_year(
     epmc: EuropePMC, years: list[int] | range, *, check_year: int,
-    partial_years: set[int] = frozenset(),
+    partial_years: set[int] = frozenset(), before_call: BeforeCall | None = None,
 ) -> CoverageResult:
-    """Per-year coverage. Nothing is reported unless the field check passes."""
-    check = verify_fields(epmc, check_year)
+    """Per-year coverage. Nothing is reported unless the field check passes.
+    before_call: see EuropePMC.count."""
+    check = verify_fields(epmc, check_year, before_call=before_call)
     result = CoverageResult(field_check=check,
                             provenance={**source_info(), "run_started_at": epmc.now(),
                                         "registry": REGISTRY_NOT_USED})
@@ -115,9 +117,11 @@ def coverage_by_year(
         partial = y in partial_years
         ttl = settings.TTL_PARTIAL_YEAR if partial else settings.TTL_COMPLETE_YEAR
         outs: dict[str, CountOutcome] = {
-            "total": epmc.count(year_query(y), ttl_seconds=ttl),
-            "full_text": epmc.count(year_query(y, FULL_TEXT), ttl_seconds=ttl),
-            "open_access": epmc.count(year_query(y, OPEN_ACCESS), ttl_seconds=ttl),
+            "total": epmc.count(year_query(y), ttl_seconds=ttl, before_call=before_call),
+            "full_text": epmc.count(year_query(y, FULL_TEXT), ttl_seconds=ttl,
+                                    before_call=before_call),
+            "open_access": epmc.count(year_query(y, OPEN_ACCESS), ttl_seconds=ttl,
+                                      before_call=before_call),
         }
         t, ft, oa = (outs[k].count for k in ("total", "full_text", "open_access"))
         share = round(oa / ft, 4) if ft and oa is not None else None

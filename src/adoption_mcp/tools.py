@@ -1,0 +1,378 @@
+"""The four tools as plain functions (no mcp import), returning JSON-ready dicts.
+
+Rejected input raises InputError with a specific message; server.py turns it
+into an MCP tool error. Count failures are not errors: each count is
+counted (a number; 0 = nothing found), unavailable (None + reason) or
+rejected (None + message), as in the core.
+
+Nothing here adds STRICT to BROAD, adds a family row to a member row, sums
+products, ranks them or describes a trend.
+"""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+from instrument_adoption import accuracy, settings
+from instrument_adoption.counts import check_years, count_adoption, is_partial
+from instrument_adoption.coverage import LABEL_FULL_TEXT, CoverageResult, coverage_by_year
+from instrument_adoption.europepmc import METHOD_VERSION
+from instrument_adoption.handcheck import plain_title
+from instrument_adoption.lookup import lookup_product
+from instrument_adoption.registry import Product, RegistryLoad, load_registry
+from instrument_adoption.sampling import load_paper
+from instrument_adoption.saved_samples import ENV_SAMPLES_DIR, read_sample
+
+from .budget import Budget
+from .deps import Deps
+
+NEVER_ADD = "STRICT and BROAD are separate numbers; never add them together."
+COVERAGE_WORDING = (f"Counts are out of {LABEL_FULL_TEXT} (the Methods search sees only "
+                    "those), so they are a lower bound, not a share of all papers.")
+NEVER_COMBINE = ("Each product's numbers stand alone, with its own method, coverage and "
+                 "labels. Never sum them, rank them or read a trend from them; the order is "
+                 "the order requested.")
+ACCURACY_NOTE = ("Hand-checked samples, per set. BROAD has no single accuracy figure: the "
+                 "broad_only set is BROAD minus STRICT, not all of BROAD. Separate checks are "
+                 "listed separately and never pooled.")
+MAX_COMPARE = 4
+_SAMPLE_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,200}")
+_PER_CELL_NOTE = re.compile(r"^\d{4} \w+: unavailable \(not attempted: ")
+
+
+class InputError(ValueError):
+    """The request was rejected before any Europe PMC call; message says why."""
+
+
+# ---- Registry ---------------------------------------------------------------------------
+
+def _load(deps: Deps) -> RegistryLoad:
+    return load_registry(deps.registry_path, include_not_ready=True)
+
+
+def _product_dict(p: Product) -> dict:
+    return {
+        "name": p.name, "label": settings.DISPLAY_LABELS.get(p.name, p.name),
+        "company": p.company, "subcategory": p.subcategory,
+        "technology_type": p.technology_type, "variants": list(p.variants),
+        "ambiguous": p.ambiguous, "must_appear_with": list(p.must_appear_with),
+        "launch_year": p.launch_year, "registry_row": p.row_number,
+        "checked_by": p.checked_by, "as_of_date": p.as_of_date,
+        "notes": [settings.PRODUCT_NOTES[p.name]] if p.name in settings.PRODUCT_NOTES else [],
+    }
+
+
+def resolve_ready(load: RegistryLoad, name: str) -> Product:
+    """The Ready product with exactly this name or variant, or InputError."""
+    if not name or not name.strip():
+        raise InputError("product name is empty")
+    r = lookup_product(name, load.products)
+    if r.status == "ready" and r.product is not None:
+        return r.product
+    where = load.info.label if load.info else "Registry"
+    if r.status == "not_in_registry":
+        raise InputError(f"{name!r}: not in Registry ({where}). Names must match a product "
+                         "name or variant exactly.")
+    if r.status == "not_yet_checked":
+        row = r.matches[0]["row"]
+        raise InputError(f"{name!r}: in Registry, not yet checked (row {row}: Ready for "
+                         "server 1 is not Y); not counted.")
+    rows = ", ".join(f"row {m['row']} ({m['name']}, matched on {m['matched_on']})"
+                     for m in r.matches)
+    raise InputError(f"{name!r}: in Registry more than once ({rows}); not choosing one.")
+
+
+def _sample_ids(deps: Deps, product: str) -> list[str] | None:
+    if deps.samples_dir is None or not deps.samples_dir.is_dir():
+        return None
+    samples, _ = accuracy.list_samples(deps.samples_dir)
+    return [s.sample_id for s in samples if s.product.casefold() == product.casefold()]
+
+
+def lookup_registry_product(deps: Deps, name: str) -> dict:
+    if not name or not name.strip():
+        raise InputError("name is empty")
+    load = _load(deps)
+    r = lookup_product(name, load.products)
+    out = {
+        "query": name, "status": r.status, "message": r.message,
+        "registry": load.info.to_dict() if load.info else None,
+        "product": _product_dict(r.product) if r.product else None,
+        "matches": r.matches,
+    }
+    if r.product is not None:
+        ids = _sample_ids(deps, r.product.name)
+        out["saved_sample_ids"] = ids if ids is not None else (
+            f"not available: {ENV_SAMPLES_DIR} is not set or its folder does not exist")
+    if load.warnings:
+        out["registry_warnings"] = load.warnings
+    return out
+
+
+# ---- counts -----------------------------------------------------------------------------
+
+def _cell(o: dict | None, *, detail: bool, undefined_reason: str | None = None) -> dict:
+    if o is None:
+        return {"count": None, "status": "not_defined", "reason": undefined_reason}
+    cell = {"count": o["count"], "status": o["status"]}
+    if o["status"] != "counted":
+        cell["reason"] = o["reason"]
+    if o.get("fetched_at"):
+        cell["fetched_at"] = o["fetched_at"]
+    if o.get("from_cache"):
+        cell["from_cache"] = True
+    if detail:
+        cell["query"] = o["query"]
+    return cell
+
+
+def _template(clause: str | None) -> str | None:
+    return None if clause is None else f"{clause} AND PUB_YEAR:{{year}} AND NOT SRC:PPR"
+
+
+def _last_complete_year(deps: Deps) -> int:
+    today = deps.today()
+    cutoff = settings.resolve_partial_cutoff()
+    year = today.year - 1
+    return year if not is_partial(year, today, cutoff) else year - 1
+
+
+def _check_years(deps: Deps, start_year: int | None, end_year: int | None) -> None:
+    if start_year is None and end_year is None:
+        return
+    current = deps.today().year
+    try:
+        check_years(start_year if start_year is not None else 1900,
+                    end_year if end_year is not None else current, current)
+    except ValueError as exc:
+        raise InputError(str(exc)) from exc
+
+
+def _accuracy_block(deps: Deps, product: str) -> tuple[dict, list[str]]:
+    report = accuracy.hand_checks(product, deps.samples_dir, deps.verdicts_dir)
+    return {
+        "STRICT": report.for_set("strict"),
+        "BROAD": report.for_set("strict") + report.for_set("broad_only"),
+        "pre_launch": report.for_set("pre_launch"),
+        "note": ACCURACY_NOTE,
+    }, report.problems
+
+
+def _count_one(deps: Deps, product: Product, load: RegistryLoad, start_year: int | None,
+               end_year: int | None, budget: Budget, detail: bool) -> dict:
+    skipped_before = budget.calls_skipped
+    res = count_adoption(product, deps.epmc, today=deps.today, start_year=start_year,
+                         end_year=end_year, before_call=budget.before_call)
+    years = [yc.year for yc in res.years]
+    cov: CoverageResult = coverage_by_year(
+        deps.epmc, years, check_year=_last_complete_year(deps),
+        partial_years={yc.year for yc in res.years if yc.partial},
+        before_call=budget.before_call)
+    cov_by_year = {c.year: c for c in cov.years}
+    acc, acc_problems = _accuracy_block(deps, product.name)
+
+    rows = []
+    for yc in res.years:
+        o = yc.outcomes
+        row = {
+            "year": yc.year, "partial": yc.partial,
+            "pre_launch": product.launch_year is not None and yc.year < product.launch_year,
+            "strict": _cell(o.get("strict"), detail=detail,
+                            undefined_reason="no STRICT terms (every name is bare)"),
+            "broad": _cell(o.get("broad"), detail=detail,
+                           undefined_reason="nothing queryable for BROAD"),
+            "baseline": _cell(o.get("baseline"), detail=detail),
+        }
+        c = cov_by_year.get(yc.year)
+        if c is None:
+            reason = ("coverage not reported: field check did not pass ("
+                      + "; ".join(cov.field_check.problems) + ")")
+            row["coverage"] = {"status": "unavailable", "reason": reason}
+        else:
+            row["coverage"] = {
+                "papers_whose_full_text_europe_pmc_holds": _cell(
+                    c.outcomes.get("full_text"), detail=detail),
+                "records_in_europe_pmc": _cell(c.outcomes.get("total"), detail=detail),
+                "open_access_share_of_full_text": c.open_access_share,
+            }
+        rows.append(row)
+
+    skipped = budget.calls_skipped - skipped_before
+    notes = [n for n in [*res.notes, *cov.notes] if not _PER_CELL_NOTE.match(n)]
+    if skipped:
+        notes.insert(0, f"{skipped} Europe PMC call(s) not attempted: {budget.reason}. "
+                        "Those counts are unavailable (None), not 0.")
+    notes.extend(f"hand-check: {p}" for p in acc_problems)
+    notes.extend(f"Registry: {w}" for w in load.warnings)
+    out = {
+        "product": res.product, "label": res.label, "company": res.company,
+        "launch_year": res.launch_year,
+        "complete": skipped == 0,
+        "never_add": NEVER_ADD,
+        "coverage_wording": COVERAGE_WORDING,
+        "baseline_term": res.baseline_term,
+        "method_version": res.provenance["method_version"],
+        "source": res.provenance["source"], "endpoint": res.provenance["endpoint"],
+        "run_started_at": res.provenance["run_started_at"],
+        "registry": res.provenance["registry"],
+        "queries": {
+            "strict": _template(res.strict_clause), "broad": _template(res.broad_clause),
+            "baseline": _template(res.baseline_clause),
+            "full_text": "PUB_YEAR:{year} AND NOT SRC:PPR AND HAS_FT:Y",
+            "records": "PUB_YEAR:{year} AND NOT SRC:PPR",
+            "open_access": "PUB_YEAR:{year} AND NOT SRC:PPR AND HAS_FT:Y AND OPEN_ACCESS:Y",
+        },
+        "pre_launch_years_with_hits": res.pre_launch_years,
+        "years": rows,
+        "coverage_field_check": {"ok": cov.field_check.ok, "year": cov.field_check.year,
+                                 "problems": cov.field_check.problems},
+        "accuracy": acc,
+        "notes": list(dict.fromkeys(notes)),
+    }
+    if res.strict_equals_broad:
+        out["strict_equals_broad"] = True
+    return out
+
+
+def _incomplete_hint(deps: Deps) -> str:
+    where = ("in the cache file" if deps.cache_is_persistent
+             else "in memory while this server runs")
+    return (f"Call again with the same arguments: counts already fetched are kept {where} "
+            "and come back without a new request.")
+
+
+def count_platform_adoption(deps: Deps, product: str, start_year: int | None,
+                            end_year: int | None, budget: Budget, detail: bool = False) -> dict:
+    _check_years(deps, start_year, end_year)
+    load = _load(deps)
+    p = resolve_ready(load, product)
+    out = _count_one(deps, p, load, start_year, end_year, budget, detail)
+    out["time_limit_seconds"] = budget.seconds
+    if not out["complete"]:
+        out["next_step"] = _incomplete_hint(deps)
+    return out
+
+
+def compare_platforms(deps: Deps, products: list[str], start_year: int | None,
+                      end_year: int | None, budget: Budget, detail: bool = False) -> dict:
+    if not 2 <= len(products) <= MAX_COMPARE:
+        raise InputError(f"give 2 to {MAX_COMPARE} products; got {len(products)}")
+    _check_years(deps, start_year, end_year)
+    load = _load(deps)
+    resolved: list[Product] = []
+    errors: list[str] = []
+    for name in products:
+        try:
+            resolved.append(resolve_ready(load, name))
+        except InputError as exc:
+            errors.append(str(exc))
+    if errors:
+        raise InputError("; ".join(errors))
+    rows = [p.row_number for p in resolved]
+    dupes = sorted({p.name for p in resolved if rows.count(p.row_number) > 1})
+    if dupes:
+        raise InputError(f"the same Registry row was asked for twice: {dupes}")
+
+    notes: list[str] = []
+    names = {p.name for p in resolved}
+    for family, members in settings.FAMILY_MEMBERS.items():
+        for member in members:
+            if family in names and member in names:
+                label = settings.DISPLAY_LABELS.get(family, family)
+                notes.append(f"{label} already includes {member} papers; never add the "
+                             f"{family} and {member} rows.")
+    results = [_count_one(deps, p, load, start_year, end_year, budget, detail)
+               for p in resolved]
+    out = {
+        "never_combine": NEVER_COMBINE,
+        "never_add": NEVER_ADD,
+        "complete": all(r["complete"] for r in results),
+        "time_limit_seconds": budget.seconds,
+        "notes": notes,
+        "products": results,
+    }
+    if not out["complete"]:
+        out["next_step"] = _incomplete_hint(deps)
+    return out
+
+
+# ---- evidence ---------------------------------------------------------------------------
+
+def _sample_path(deps: Deps, sample_id: str) -> Path:
+    if deps.samples_dir is None:
+        raise InputError(f"{ENV_SAMPLES_DIR} is not set, so saved samples cannot be read")
+    if not deps.samples_dir.is_dir():
+        raise InputError(f"the {ENV_SAMPLES_DIR} folder does not exist")
+    if not _SAMPLE_ID.fullmatch(sample_id or "") or ".." in sample_id:
+        raise InputError(f"{sample_id!r} is not a sample ID (letters, digits, '.', '_', '-'; "
+                         "the saved sample's file name without .json)")
+    known = {p.stem: p for p in deps.samples_dir.glob("*.json")}
+    if sample_id not in known:
+        shown = sorted(known)[:20]
+        raise InputError(f"no saved sample with ID {sample_id!r}; saved samples: {shown}")
+    return known[sample_id]
+
+
+def get_adoption_evidence(deps: Deps, sample_id: str, offset: int, limit: int,
+                          budget: Budget) -> dict:
+    path = _sample_path(deps, sample_id)
+    try:
+        saved = read_sample(path)
+    except (ValueError, KeyError, TypeError) as exc:
+        raise InputError(f"saved sample {sample_id!r} cannot be read: {exc}") from exc
+    if offset >= len(saved.papers) and saved.papers:
+        raise InputError(f"offset {offset} is past the end; the sample has "
+                         f"{len(saved.papers)} papers (offsets 0-{len(saved.papers) - 1})")
+    load = _load(deps)
+    r = lookup_product(saved.product, load.products)
+    if r.status not in ("ready", "not_yet_checked") or len(r.matches) != 1:
+        raise InputError(f"saved sample {sample_id!r} is of {saved.product!r}, which is "
+                         f"{r.message} ({load.info.label if load.info else 'Registry'}); "
+                         "its sentences cannot be searched")
+    product = next(p for p in load.products if p.row_number == r.matches[0]["row"])
+
+    page = saved.papers[offset:offset + limit]
+    papers = []
+    for i, selected in enumerate(page, start=offset):
+        stop = budget.before_call(selected.id)
+        if stop is not None:
+            p = selected
+            p.quote_note = f"not loaded: {stop}; call again with offset={i}"
+        else:
+            p = load_paper(deps.epmc, product, selected)
+        papers.append({
+            "index": i, "source": p.source, "id": p.id, "pmcid": p.pmcid,
+            "title": plain_title(p.title), "year": p.year, "journal": p.journal,
+            "europepmc_url": p.europepmc_url, "doi_url": p.doi_url,
+            "open_access": p.open_access, "quote": p.quote,
+            "quote_note": p.quote_note or None,
+        })
+    end = offset + len(page)
+    notes = list(saved.notes)
+    if saved.method_version != METHOD_VERSION:
+        notes.append(f"sample was drawn under method {saved.method_version}; counts now use "
+                     f"method {METHOD_VERSION}, so the set it was drawn from may differ")
+    check = accuracy.hand_checks(saved.product, deps.samples_dir, deps.verdicts_dir)
+    mine = [e.text for e in check.by_set.get(saved.which, []) if e.sample_id == sample_id]
+    out = {
+        "sample_id": sample_id, "product": saved.product,
+        "label": settings.DISPLAY_LABELS.get(saved.product, saved.product),
+        "set": saved.which, "measures": accuracy.SET_MEANING.get(saved.which, saved.which),
+        "seed": saved.seed, "method_version": saved.method_version,
+        "set_size": saved.population, "years_searched": saved.years_searched,
+        "query": saved.query, "papers_in_sample": len(saved.papers),
+        "offset": offset, "returned": len(papers),
+        "next_offset": end if end < len(saved.papers) else None,
+        "complete": budget.complete,
+        "hand_check": mine or [accuracy.NOT_HAND_CHECKED],
+        "quote_source": ("Sentences come from Europe PMC's full text, fetched now; "
+                         "\"quote unavailable\" when it cannot be fetched or has no "
+                         "matching sentence."),
+        "notes": notes,
+        "papers": papers,
+    }
+    if not budget.complete:
+        out["time_limit_seconds"] = budget.seconds
+    return out
+

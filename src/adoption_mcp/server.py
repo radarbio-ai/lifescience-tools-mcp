@@ -1,0 +1,154 @@
+"""MCP server (stdio) for the instrument-adoption tools. The only module that imports mcp.
+
+Run:  uv run --env-file /path/to/.env adoption-mcp
+"""
+
+from __future__ import annotations
+
+import logging
+import sys
+from collections.abc import Callable
+from typing import Annotated, Any
+
+import anyio
+import anyio.from_thread
+import anyio.to_thread
+from mcp.server import MCPServer
+from mcp.server.mcpserver import Context
+from mcp.server.mcpserver.exceptions import ToolError
+from mcp.types import ToolAnnotations
+from pydantic import Field
+
+from instrument_adoption.registry import RegistryError
+from lstools_common.config import ConfigError
+
+from . import tools
+from .budget import Budget
+from .deps import Deps, from_env
+
+log = logging.getLogger(__name__)
+
+DEFAULT_TIME_LIMIT = 45
+MAX_TIME_LIMIT = 600
+
+# Lookup reads only the local Registry; the others ask Europe PMC.
+LOCAL = ToolAnnotations(read_only_hint=True, open_world_hint=False)
+REMOTE = ToolAnnotations(read_only_hint=True, open_world_hint=True)
+
+Product = Annotated[str, Field(min_length=1, max_length=200,
+                               description="Registry product name or name variant (exact)")]
+Year = Annotated[int | None, Field(ge=1900, le=2100, description="Publication year")]
+TimeLimit = Annotated[int, Field(ge=5, le=MAX_TIME_LIMIT,
+                                 description="Seconds after which no new Europe PMC request "
+                                             "starts")]
+Detail = Annotated[bool, Field(description="Include the exact query for every count")]
+
+
+def _rejected(exc: Exception) -> ToolError:
+    return ToolError(str(exc))
+
+
+def build_server(deps: Deps) -> MCPServer:
+    server = MCPServer(
+        "instrument-adoption",
+        title="Instrument adoption (Europe PMC Methods counts)",
+        instructions=("Counts of papers naming a Registry instrument in their Methods "
+                      "section, per year, from Europe PMC, with coverage and hand-check "
+                      "accuracy."),
+    )
+
+    async def run(ctx: Context, seconds: int, work: Callable[[Budget], dict]) -> dict:
+        def on_call(n: int) -> None:
+            anyio.from_thread.run(ctx.report_progress, n, None, f"Europe PMC request {n}")
+
+        budget = Budget(seconds, clock=deps.monotonic, on_call=on_call,
+                        check_cancelled=anyio.from_thread.check_cancelled)
+        try:
+            return await anyio.to_thread.run_sync(work, budget)
+        except (tools.InputError, ConfigError, RegistryError) as exc:
+            raise _rejected(exc) from exc
+        except Exception as exc:  # never a bare "Error executing tool"
+            log.exception("tool failed")
+            raise ToolError(f"internal error ({type(exc).__name__}): {exc}") from exc
+
+    @server.tool(
+        name="lookup_registry_product", title="Look up a Registry product",
+        description=("Finds a product in the instrument Registry by exact name or name "
+                     "variant (case and TM/R symbols ignored). Returns 'not in Registry', "
+                     "'in Registry, not yet checked', the product, or every matching row "
+                     "when more than one matches."),
+        annotations=LOCAL,
+    )
+    def lookup_registry_product(name: Product) -> dict[str, Any]:
+        try:
+            return tools.lookup_registry_product(deps, name)
+        except (tools.InputError, ConfigError, RegistryError) as exc:
+            raise _rejected(exc) from exc
+
+    @server.tool(
+        name="count_platform_adoption", title="Count platform adoption per year",
+        description=("Counts, per year, papers whose Methods section names a Ready Registry "
+                     "product (STRICT and BROAD, side by side) and a technology baseline, "
+                     "with coverage (papers whose full text Europe PMC holds), the queries, "
+                     "method version, fetch times, Registry label and hand-check accuracy. "
+                     "Counts not fetched within the time limit are returned as unavailable."),
+        annotations=REMOTE,
+    )
+    async def count_platform_adoption(
+        ctx: Context, product: Product, start_year: Year = None, end_year: Year = None,
+        time_limit_seconds: TimeLimit = DEFAULT_TIME_LIMIT, detail: Detail = False,
+    ) -> dict[str, Any]:
+        return await run(ctx, time_limit_seconds, lambda b: tools.count_platform_adoption(
+            deps, product, start_year, end_year, b, detail))
+
+    @server.tool(
+        name="get_adoption_evidence", title="Show a saved hand-check sample",
+        description=("Shows the papers of a saved sample by its ID: links, and the sentence "
+                     "naming the product from Europe PMC's full text or 'quote unavailable' "
+                     "with the reason. Pages through the sample with offset and limit."),
+        annotations=REMOTE,
+    )
+    async def get_adoption_evidence(
+        ctx: Context,
+        sample_id: Annotated[str, Field(min_length=1, max_length=200,
+                                        description="Saved sample ID (file name without "
+                                                    ".json)")],
+        offset: Annotated[int, Field(ge=0, description="First paper (0-based)")] = 0,
+        limit: Annotated[int, Field(ge=1, le=25, description="Papers to return")] = 10,
+        time_limit_seconds: TimeLimit = DEFAULT_TIME_LIMIT,
+    ) -> dict[str, Any]:
+        return await run(ctx, time_limit_seconds, lambda b: tools.get_adoption_evidence(
+            deps, sample_id, offset, limit, b))
+
+    @server.tool(
+        name="compare_platforms", title="Compare platforms side by side",
+        description=(f"Shows 2 to {tools.MAX_COMPARE} Ready Registry products side by side, "
+                     "in the order given, each with its own per-year counts, method, "
+                     "coverage, labels and hand-check accuracy. No totals or ranking."),
+        annotations=REMOTE,
+    )
+    async def compare_platforms(
+        ctx: Context,
+        products: Annotated[list[Product], Field(min_length=2, max_length=tools.MAX_COMPARE)],
+        start_year: Year = None, end_year: Year = None,
+        time_limit_seconds: TimeLimit = DEFAULT_TIME_LIMIT, detail: Detail = False,
+    ) -> dict[str, Any]:
+        return await run(ctx, time_limit_seconds, lambda b: tools.compare_platforms(
+            deps, products, start_year, end_year, b, detail))
+
+    return server
+
+
+def main() -> None:
+    logging.basicConfig(level=logging.INFO, stream=sys.stderr,
+                        format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    try:
+        deps = from_env()
+    except (ConfigError, RegistryError) as exc:
+        print(f"adoption-mcp: cannot start: {exc}", file=sys.stderr)
+        sys.exit(2)
+    build_server(deps).run()  # stdio
+
+
+if __name__ == "__main__":
+    main()
