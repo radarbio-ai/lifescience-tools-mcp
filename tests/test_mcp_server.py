@@ -389,6 +389,110 @@ async def test_evidence_rejections(env_dirs):
     assert r.is_error and "INSTRUMENT_SAMPLES_DIR is not set" in text(r)
 
 
+PMID_URL = "https://europepmc.org/article/MED/27895316"
+MAC_HOME = "/" + "Users/"  # macOS home prefix, built so this file never contains it
+LEAKY_NOTES = ["IDs recovered from local/handcheck_aurora.prev.md",
+               "copied from /home/someone/local/samples/old.json.",
+               "see ~/notes/aurora.csv and draft_v2.md",
+               f"source: {PMID_URL}"]
+
+
+def leaky_dirs(env_dirs):
+    """Samples and verdicts whose notes, file names and faults could leak into output."""
+    reg, samples, verdicts = env_dirs
+    save_sample_json(samples, "Aurora_strict_seed5_2026-11-23", "Aurora", "strict", 5,
+                     ["s1", "s2"])
+    rec = json.loads((samples / "Aurora_strict_seed5_2026-11-23.json").read_text())
+    rec["notes"] = LEAKY_NOTES
+    (samples / "Aurora_strict_seed5_2026-11-23.json").write_text(json.dumps(rec))
+    (samples / "broken.json").write_text("{}")             # not a saved sample
+    (samples / "garbled.json").write_text("{not json")     # not readable as JSON
+    save_sample_json(samples, "Aurora_broad_only_seed6_2026-11-23", "Aurora", "broad_only", 6,
+                     ["r1", "r2"])
+    write_verdicts(verdicts / "rej_secret_verdicts_2026-11-25.csv",     # used, rejected
+                   [("r1", "maybe"), ("r2", "Y")])
+    write_verdicts(verdicts / "unused_secret_verdicts_2026-11-26_2.csv",  # not used, faulty
+                   [("zz1", ""), ("", "Y")])
+    write_verdicts(verdicts / "nodate_secret_verdicts_.csv", [("zz2", "Y")])
+    return env_dirs
+
+
+async def test_no_local_file_names_in_tool_output(env_dirs):
+    reg, samples, verdicts = leaky_dirs(env_dirs)
+    deps = make_deps(env_dirs)
+    calls = [
+        ("lookup_registry_product", {"name": "Aurora"}),
+        ("count_platform_adoption", {"product": "Aurora", "start_year": 2024, "end_year": 2025}),
+        ("compare_platforms", {"products": ["Aurora", "Aurora CS"], "start_year": 2024,
+                               "end_year": 2025}),
+        ("get_adoption_evidence", {"sample_id": "Aurora_strict_seed5_2026-11-23", "limit": 1}),
+        ("get_adoption_evidence", {"sample_id": "broken"}),
+    ]
+    outputs = {}
+    for tool, args in calls:
+        r = await call(deps, tool, args)
+        outputs[(tool, json.dumps(args))] = (
+            r.is_error, text(r) + " " + json.dumps(r.structured_content))
+    banned = [str(env_dirs[0].parent), MAC_HOME, "/home/", "local/", ".prev.md", "~/", "old.json",
+              "aurora.csv", "draft_v2.md", "_secret_", "_verdicts_2026", "broken.json",
+              "garbled.json", "Aurora_strict_seed5_2026-11-23.json", "verdict_file"]
+    for key, (_, out) in outputs.items():
+        found = [b for b in banned if b in out]
+        assert not found, f"{key} leaks {found}"
+    # the faults are still reported, by date or in neutral words
+    count_out = outputs[("count_platform_adoption", json.dumps(calls[1][1]))][1]
+    assert "verdict file judged 2026-11-25 (id r1): unknown verdict 'maybe'" in count_out
+    assert "verdict file not used: verdict file judged 2026-11-26 (#2) line 2" in count_out
+    assert "a verdict file: no _verdicts_YYYY-MM-DD date in the file name" in count_out
+    assert "a saved sample file is not readable as JSON" in count_out
+    assert "a saved sample file is not a saved sample (missing" in count_out
+    is_error, broken_out = outputs[("get_adoption_evidence", json.dumps(calls[4][1]))]
+    assert is_error and "saved sample 'broken' cannot be read: not a saved sample" in broken_out
+
+
+async def test_saved_notes_scrubbed_but_urls_ids_and_links_kept(env_dirs):
+    leaky_dirs(env_dirs)
+    r = await call(make_deps(env_dirs), "get_adoption_evidence",
+                   {"sample_id": "Aurora_strict_seed5_2026-11-23", "limit": 1})
+    assert not r.is_error, text(r)
+    out = r.structured_content
+    assert out["notes"][:4] == ["IDs recovered from a local file",
+                                "copied from a local file.",
+                                "see a local file and a local file",
+                                f"source: {PMID_URL}"]
+    assert out["sample_id"] == "Aurora_strict_seed5_2026-11-23"
+    p = out["papers"][0]
+    assert p["id"] == "s1" and p["europepmc_url"].endswith("/MED/s1")
+    assert p["doi_url"].endswith("10.1/s1")
+    assert p["quote"] == "Cells were acquired on a Cytek Aurora spectral analyzer."
+
+
+def test_scrub_paths_keeps_urls_intact():
+    from adoption_mcp.tools import _scrub_paths
+    for url in (PMID_URL, "https://www.ebi.ac.uk/europepmc/webservices/rest/search?format=json",
+                "https://example.org/files/handcheck.csv"):
+        assert _scrub_paths(f"see {url} and local/x.md") == f"see {url} and a local file"
+    assert _scrub_paths("method 1.0; STRICT/BROAD; 3 of 4; e.g. Aurora CS") == (
+        "method 1.0; STRICT/BROAD; 3 of 4; e.g. Aurora CS")
+
+
+async def test_internal_error_never_shows_a_path(env_dirs, monkeypatch):
+    from adoption_mcp import tools as tools_mod
+
+    def boom(*a, **k):
+        raise FileNotFoundError(2, "No such file or directory", "/home/someone/local/x.json")
+    monkeypatch.setattr(tools_mod, "lookup_registry_product", boom)
+    monkeypatch.setattr(tools_mod, "count_platform_adoption", boom)
+    deps = make_deps(env_dirs)
+    for tool, args in (("lookup_registry_product", {"name": "Aurora"}),
+                       ("count_platform_adoption", {"product": "Aurora"})):
+        r = await call(deps, tool, args)
+        assert r.is_error, tool
+        # the SDK may prefix "Error executing tool <name>: "
+        assert text(r).endswith("internal error (FileNotFoundError): No such file or directory")
+        assert MAC_HOME not in text(r) and "/home/" not in text(r) and "x.json" not in text(r)
+
+
 async def test_evidence_time_limit_marks_unloaded_papers(env_dirs):
     clock = FakeClock()
     deps = make_deps(env_dirs, Fake(clock=clock, step=10.0), clock=clock)

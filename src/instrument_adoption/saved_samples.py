@@ -88,7 +88,7 @@ def read_sample(path: str | Path) -> SampleResult:
     rec = json.loads(Path(path).read_text(encoding="utf-8"))
     missing = [k for k in ("product", "set", "seed", "date", "set_size", "papers") if k not in rec]
     if missing:
-        raise ValueError(f"{path}: not a saved sample (missing {missing})")
+        raise ValueError(f"not a saved sample (missing {missing})")  # never the path
     result = SampleResult(
         product=rec["product"], which=rec["set"], year=None,
         years_searched=rec.get("years_searched"), seed=rec["seed"], query=rec.get("query"),
@@ -111,7 +111,7 @@ def show_sample(path: str | Path, product: Product, *, epmc: EuropePMC,
     """Load a saved sample's papers BY ID (no search, no re-sampling)."""
     result = read_sample(path)
     if result.product.casefold() != product.name.casefold():
-        raise ValueError(f"{path} is a sample of {result.product!r}, not {product.name!r}")
+        raise ValueError(f"saved sample is of {result.product!r}, not {product.name!r}")
     result.papers = [load_paper(epmc, product, p, max_sentences=max_sentences)
                      for p in result.papers]
     if result.method_version != METHOD_VERSION:

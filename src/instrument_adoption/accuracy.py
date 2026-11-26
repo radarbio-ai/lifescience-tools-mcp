@@ -46,7 +46,7 @@ SET_MEANING = {
 NOT_HAND_CHECKED = "not hand-checked"
 BASE_LABELS = {"Y": "real", "y": "real", "N": "not_real", "n": "not_real", "?": "unclear"}
 VERDICT_FILE_GLOB = "*_verdicts_*.csv"
-_JUDGED = re.compile(r"_verdicts_(\d{4}-\d{2}-\d{2})(?:_\d+)?\.csv$")
+_JUDGED = re.compile(r"_verdicts_(\d{4}-\d{2}-\d{2})(?:_(\d+))?\.csv$")
 _MAX_LABEL_SHOWN = 20
 
 
@@ -67,8 +67,9 @@ def resolve_verdicts_dir(directory: str | Path | None = None) -> Path:
 
 @dataclass
 class VerdictFile:
-    name: str                      # file name only
+    name: str                      # file name only; internal, never in tool output
     judged: str | None             # date from the file name
+    label: str = "a verdict file"  # how output text names it: by date, never by file name
     verdicts: dict[str, str] = field(default_factory=dict)  # paper id -> raw label
     problems: list[str] = field(default_factory=list)       # any problem rejects the file
 
@@ -78,32 +79,34 @@ def read_verdict_file(path: Path) -> VerdictFile:
     m = _JUDGED.search(path.name)
     vf = VerdictFile(path.name, m.group(1) if m else None)
     if vf.judged is None:
-        vf.problems.append(f"{path.name}: no _verdicts_YYYY-MM-DD date in the file name")
+        vf.problems.append(f"{vf.label}: no _verdicts_YYYY-MM-DD date in the file name")
+    else:
+        vf.label = f"verdict file judged {vf.judged}" + (f" (#{m.group(2)})" if m.group(2) else "")
     try:
         with path.open(newline="", encoding="utf-8-sig") as fh:
             reader = csv.DictReader(fh)
             names = reader.fieldnames or []
             missing = [c for c in ("id", "verdict") if c not in names]
             if missing:
-                vf.problems.append(f"{path.name}: missing column(s) {missing}")
+                vf.problems.append(f"{vf.label}: missing column(s) {missing}")
                 return vf
             for line_no, row in enumerate(reader, start=2):
                 paper_id = (row.get("id") or "").strip()
                 label = (row.get("verdict") or "").strip()
                 row.clear()  # nothing but id and verdict leaves this loop
                 if not paper_id:
-                    vf.problems.append(f"{path.name} line {line_no}: id is empty")
+                    vf.problems.append(f"{vf.label} line {line_no}: id is empty")
                     continue
                 if not label:  # kept, so the file still links to its sample and is rejected
-                    vf.problems.append(f"{path.name} line {line_no} (id {paper_id}): "
+                    vf.problems.append(f"{vf.label} line {line_no} (id {paper_id}): "
                                        "verdict is empty")
                 old = vf.verdicts.get(paper_id)
                 if old is not None and old != label:
-                    vf.problems.append(f"{path.name}: id {paper_id} has two verdicts "
+                    vf.problems.append(f"{vf.label}: id {paper_id} has two verdicts "
                                        f"({_show_label(old)} and {_show_label(label)})")
                 vf.verdicts[paper_id] = label
     except (OSError, UnicodeDecodeError, csv.Error) as exc:
-        vf.problems.append(f"{path.name}: could not be read ({type(exc).__name__})")
+        vf.problems.append(f"{vf.label}: could not be read ({type(exc).__name__})")
     return vf
 
 
@@ -125,12 +128,12 @@ def read_sample_info(path: Path) -> SampleInfo:
     try:
         rec = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
-        raise ValueError(f"{path.name}: not readable as JSON ({type(exc).__name__})") from exc
+        raise ValueError(f"a saved sample file is not readable as JSON ({type(exc).__name__})") from exc
     if not isinstance(rec, dict):
-        raise ValueError(f"{path.name}: not a saved sample (not a JSON object)")
+        raise ValueError("a saved sample file is not a saved sample (not a JSON object)")
     missing = [k for k in ("product", "set", "seed", "date", "set_size", "papers") if k not in rec]
     if missing:
-        raise ValueError(f"{path.name}: not a saved sample (missing {missing})")
+        raise ValueError(f"a saved sample file is not a saved sample (missing {missing})")
     years = rec.get("years_searched")
     return SampleInfo(
         sample_id=path.stem, product=str(rec["product"]), set=str(rec["set"]),
@@ -173,7 +176,9 @@ class CheckEntry:
     years_searched: list[int] | None = None
 
     def to_dict(self) -> dict:
-        return {k: v for k, v in asdict(self).items() if v is not None and v != {}}
+        """For tool output: verdict_file (a file name) is left out."""
+        return {k: v for k, v in asdict(self).items()
+                if v is not None and v != {} and k != "verdict_file"}
 
 
 @dataclass
@@ -228,11 +233,11 @@ def _entry(s: SampleInfo, vf: VerdictFile, product: str, current_method: str) ->
             members[family[label]] = members.get(family[label], 0) + 1
         elif label in every_family_label:
             allowed = [f for f, labs in settings.FAMILY_MEMBER_VERDICTS.items() if label in labs]
-            problems.append(f"{vf.name} (id {paper_id}): verdict {_show_label(label)} is only "
+            problems.append(f"{vf.label} (id {paper_id}): verdict {_show_label(label)} is only "
                             f"allowed for the {', '.join(allowed)} family row, and this sample "
                             f"is of {product!r}")
         else:
-            problems.append(f"{vf.name} (id {paper_id}): unknown verdict {_show_label(label)} "
+            problems.append(f"{vf.label} (id {paper_id}): unknown verdict {_show_label(label)} "
                             "(allowed: Y, y, N, n, ?"
                             + "".join(f", {lab}" for lab in family) + ")")
     if problems:
@@ -263,7 +268,7 @@ def hand_checks(
                         (samples_dir, "INSTRUMENT_SAMPLES_DIR")):
         if not folder.is_dir():
             report.not_checked_text = f"{NOT_HAND_CHECKED} (the {var} folder does not exist)"
-            report.problems.append(f"{var} folder {folder.name!r} does not exist")
+            report.problems.append(f"the {var} folder does not exist")
             return report
 
     samples, sample_problems = list_samples(samples_dir)

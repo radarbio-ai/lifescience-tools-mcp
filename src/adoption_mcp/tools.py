@@ -39,10 +39,39 @@ ACCURACY_NOTE = ("Hand-checked samples, per set. BROAD has no single accuracy fi
 MAX_COMPARE = 4
 _SAMPLE_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,200}")
 _PER_CELL_NOTE = re.compile(r"^\d{4} \w+: unavailable \(not attempted: ")
+LOCAL_FILE = "a local file"
+_URL = re.compile(r"https?://\S+")
+_FILE_EXT = r"(?:md|csv|tsv|json|txt|prev|bak|log|xlsx?|py|env)"
+_LOCAL_PATH = re.compile(
+    r"(?<![\w.:/~-])/[\w.~-]+(?:/[\w.~-]*)+"                # /abs/path (2+ parts)
+    r"|(?<![\w/])(?:~|\.\.?)/[\w.~/-]*"                       # ~/x, ./x, ../x
+    r"|\blocal/[\w.~/-]*"                                     # local/...
+    rf"|(?<![\w/.-])[\w~-][\w.~-]*(?:/[\w.~-]+)*\.{_FILE_EXT}\b"  # name.ext, dir/name.ext
+)
 
 
 class InputError(ValueError):
     """The request was rejected before any Europe PMC call; message says why."""
+
+
+def _scrub_paths(text: str) -> str:
+    """Note or error text with every file path or file name replaced by "a local file".
+
+    For free text only (saved-sample notes, internal error text): never apply it to
+    links, URLs, quotes or IDs. URLs inside the text are kept as they are.
+    """
+    def scrub(part: str) -> str:
+        def repl(m: re.Match) -> str:
+            tail = m.group(0)[len(m.group(0).rstrip(".")):]  # keep a sentence's full stop
+            return LOCAL_FILE + tail
+        return _LOCAL_PATH.sub(repl, part)
+
+    out, pos = [], 0
+    for m in _URL.finditer(text):
+        out += [scrub(text[pos:m.start()]), m.group(0)]
+        pos = m.end()
+    out.append(scrub(text[pos:]))
+    return "".join(out)
 
 
 # ---- Registry ---------------------------------------------------------------------------
@@ -349,7 +378,7 @@ def get_adoption_evidence(deps: Deps, sample_id: str, offset: int, limit: int,
             "quote_note": p.quote_note or None,
         })
     end = offset + len(page)
-    notes = list(saved.notes)
+    notes = [_scrub_paths(n) for n in saved.notes]  # free text written at save time
     if saved.method_version != METHOD_VERSION:
         notes.append(f"sample was drawn under method {saved.method_version}; counts now use "
                      f"method {METHOD_VERSION}, so the set it was drawn from may differ")

@@ -48,6 +48,17 @@ def _rejected(exc: Exception) -> ToolError:
     return ToolError(str(exc))
 
 
+def _internal(exc: Exception) -> ToolError:
+    """An unexpected failure, never a bare "Error executing tool" and never a file path
+    (an OSError's text holds the full path, so only its strerror is kept)."""
+    log.exception("tool failed")
+    if isinstance(exc, OSError):
+        detail = exc.strerror or "operating system error"
+    else:
+        detail = tools._scrub_paths(str(exc))
+    return ToolError(f"internal error ({type(exc).__name__}): {detail}")
+
+
 def build_server(deps: Deps) -> MCPServer:
     server = MCPServer(
         "instrument-adoption",
@@ -68,8 +79,7 @@ def build_server(deps: Deps) -> MCPServer:
         except (tools.InputError, ConfigError, RegistryError) as exc:
             raise _rejected(exc) from exc
         except Exception as exc:  # never a bare "Error executing tool"
-            log.exception("tool failed")
-            raise ToolError(f"internal error ({type(exc).__name__}): {exc}") from exc
+            raise _internal(exc) from exc
 
     @server.tool(
         name="lookup_registry_product", title="Look up a Registry product",
@@ -84,6 +94,8 @@ def build_server(deps: Deps) -> MCPServer:
             return tools.lookup_registry_product(deps, name)
         except (tools.InputError, ConfigError, RegistryError) as exc:
             raise _rejected(exc) from exc
+        except Exception as exc:
+            raise _internal(exc) from exc
 
     @server.tool(
         name="count_platform_adoption", title="Count platform adoption per year",
@@ -124,12 +136,16 @@ def build_server(deps: Deps) -> MCPServer:
         name="compare_platforms", title="Compare platforms side by side",
         description=(f"Shows 2 to {tools.MAX_COMPARE} Ready Registry products side by side, "
                      "in the order given, each with its own per-year counts, method, "
-                     "coverage, labels and hand-check accuracy. No totals or ranking."),
+                     "coverage, labels and hand-check accuracy. No totals or ranking. "
+                     "\"products\" is a JSON list of names, e.g. [\"Aurora\", \"Aurora CS\"]."),
         annotations=REMOTE,
     )
     async def compare_platforms(
         ctx: Context,
-        products: Annotated[list[Product], Field(min_length=2, max_length=tools.MAX_COMPARE)],
+        products: Annotated[list[Product], Field(
+            min_length=2, max_length=tools.MAX_COMPARE,
+            description=(f"JSON list of 2 to {tools.MAX_COMPARE} Registry product names, "
+                         "e.g. [\"Aurora\", \"Aurora CS\"]"))],
         start_year: Year = None, end_year: Year = None,
         time_limit_seconds: TimeLimit = DEFAULT_TIME_LIMIT, detail: Detail = False,
     ) -> dict[str, Any]:

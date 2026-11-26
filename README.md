@@ -142,10 +142,11 @@ rejection is shown in place of the result. A set without a verdict file shows
 
 ### Trying it in MCP Inspector
 
-Needs Node.js (`npx`). From the repo folder:
+Needs Node.js (`npx`); Node 22 or later is recommended (Node 20 works but
+prints a warning). From the repo folder:
 
 ```sh
-npx @modelcontextprotocol/inspector uv run --directory "$PWD" --env-file "$PWD/.env" adoption-mcp
+npx @modelcontextprotocol/inspector@latest uv run --directory "$PWD" --env-file "$PWD/.env" adoption-mcp
 ```
 
 1. Open the URL it prints. Transport is STDIO and the command is already filled in. Click **Connect**.
