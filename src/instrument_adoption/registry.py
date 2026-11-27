@@ -6,6 +6,9 @@
 - Only rows with "Ready for server 1? - formula" = Y are used, unless
   include_not_ready=True (used by the name lookup); those rows carry ready=False.
 - "Checked by" and "As-of date" are optional columns, copied as written.
+- "Product Type" (exact header) is read silently into Product.product_type for
+  price evidence; RegistryLoad.has_product_type says whether the column exists.
+  It is not an optional column: a file without it raises no warning.
 - (TM) and (R) symbols are stripped from all text.
 - Every load records which file was read (RegistryInfo: file name only,
   product rows, Ready rows); each Product carries it so every result can
@@ -37,6 +40,7 @@ COL_PRIORITY = "Priority (1-3)"
 COL_READY = "Ready for server 1? - formula"
 COL_CHECKED_BY = "Checked by"
 COL_AS_OF = "As-of date"
+COL_PRODUCT_TYPE = "Product Type"  # exact header; read only by price evidence
 OPTIONAL_COLUMNS = (COL_CHECKED_BY, COL_AS_OF)
 
 REQUIRED_COLUMNS = (
@@ -90,6 +94,7 @@ class Product:
     checked_by: str = ""
     as_of_date: str = ""
     ready: bool = True
+    product_type: str = ""  # "Product Type" column; "" when empty or absent
     registry: RegistryInfo | None = field(default=None, compare=False)  # set by the loader
 
     @property
@@ -110,6 +115,7 @@ class RegistryLoad:
     products: list[Product] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
     info: RegistryInfo | None = None
+    has_product_type: bool = False  # the file has a "Product Type" column
 
 
 def clean_text(value: str | None) -> str:
@@ -196,6 +202,7 @@ def load_registry(
         if missing:
             raise RegistryError(f"Registry CSV is missing columns: {missing}")
         idx = {name: header.index(name) for name in header if name}
+        result.has_product_type = COL_PRODUCT_TYPE in idx
         for col in OPTIONAL_COLUMNS:
             if col not in header:
                 result.warnings.append(f"column {col!r} not found; it will be empty in results")
@@ -261,6 +268,7 @@ def load_registry(
                     checked_by=clean_text(cell(row, COL_CHECKED_BY)),
                     as_of_date=clean_text(cell(row, COL_AS_OF)),
                     ready=ready,
+                    product_type=clean_text(cell(row, COL_PRODUCT_TYPE)),
                 )
             )
     info = RegistryInfo(csv_path.name, is_sample, product_rows, ready_rows)

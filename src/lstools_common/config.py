@@ -36,14 +36,16 @@ def require_env(name: str) -> str:
     return value
 
 
-def rate_limit_from_env() -> float:
-    raw = env(ENV_RATE_LIMIT)
+def rate_limit_from_env(name: str = ENV_RATE_LIMIT,
+                        default: float = DEFAULT_RATE_LIMIT_PER_SEC) -> float:
+    """Requests per second from the env var `name` (default: the shared setting)."""
+    raw = env(name)
     if raw is None:
-        return DEFAULT_RATE_LIMIT_PER_SEC
+        return default
     try:
         rate = float(raw)
     except ValueError as exc:
-        raise ConfigError(f"{ENV_RATE_LIMIT} must be a number, got {raw!r}.") from exc
+        raise ConfigError(f"{name} must be a number, got {raw!r}.") from exc
     if rate <= 0:
-        raise ConfigError(f"{ENV_RATE_LIMIT} must be > 0, got {rate}.")
+        raise ConfigError(f"{name} must be > 0, got {rate}.")
     return rate

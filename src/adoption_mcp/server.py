@@ -1,4 +1,5 @@
-"""MCP server (stdio) for the instrument-adoption tools. The only module that imports mcp.
+"""MCP server (stdio) for the instrument-adoption and price-evidence tools. The only
+module that imports mcp.
 
 Run:  uv run --env-file /path/to/.env adoption-mcp
 """
@@ -22,7 +23,7 @@ from pydantic import Field
 from instrument_adoption.registry import RegistryError
 from lstools_common.config import ConfigError
 
-from . import tools
+from . import price_tools, tools
 from .budget import Budget
 from .deps import Deps, from_env
 
@@ -42,6 +43,9 @@ TimeLimit = Annotated[int, Field(ge=5, le=MAX_TIME_LIMIT,
                                  description="Seconds after which no new Europe PMC request "
                                              "starts")]
 Detail = Annotated[bool, Field(description="Include the exact query for every count")]
+PriceTimeLimit = Annotated[int, Field(ge=5, le=MAX_TIME_LIMIT,
+                                      description="Seconds after which no new USAspending "
+                                                  "request starts")]
 
 
 def _rejected(exc: Exception) -> ToolError:
@@ -62,15 +66,17 @@ def _internal(exc: Exception) -> ToolError:
 def build_server(deps: Deps) -> MCPServer:
     server = MCPServer(
         "instrument-adoption",
-        title="Instrument adoption (Europe PMC Methods counts)",
+        title="Instrument adoption (Europe PMC Methods counts) and price evidence (USAspending)",
         instructions=("Counts of papers naming a Registry instrument in their Methods "
                       "section, per year, from Europe PMC, with coverage and hand-check "
-                      "accuracy."),
+                      "accuracy; and USAspending.gov award records naming a Registry "
+                      "instrument, with award totals (total obligation), never prices."),
     )
 
-    async def run(ctx: Context, seconds: int, work: Callable[[Budget], dict]) -> dict:
+    async def run(ctx: Context, seconds: int, work: Callable[[Budget], dict],
+                  label: str = "Europe PMC request") -> dict:
         def on_call(n: int) -> None:
-            anyio.from_thread.run(ctx.report_progress, n, None, f"Europe PMC request {n}")
+            anyio.from_thread.run(ctx.report_progress, n, None, f"{label} {n}")
 
         budget = Budget(seconds, clock=deps.monotonic, on_call=on_call,
                         check_cancelled=anyio.from_thread.check_cancelled)
@@ -151,6 +157,26 @@ def build_server(deps: Deps) -> MCPServer:
     ) -> dict[str, Any]:
         return await run(ctx, time_limit_seconds, lambda b: tools.compare_platforms(
             deps, products, start_year, end_year, b, detail))
+
+    @server.tool(
+        name="get_price_evidence", title="Show USAspending award records for an instrument",
+        description=("Lists USAspending.gov contract and grant awards (FY2019 to now, by date "
+                     "signed) whose description names a Registry row with Product Type = "
+                     "Instrument: link, signed date, recipient, agency, the description quoted "
+                     "exactly, an automatic class (instrument only / bundled / service / "
+                     "accessory / consumable / unclear), laser configuration when stated, "
+                     "flags, and the award total (total obligation) for non-service records. "
+                     "Award totals are not prices; nothing is summed, averaged or ranked. "
+                     "Sibling models are excluded and counted. Lists not fetched within the "
+                     "time limit are unavailable, never 0."),
+        annotations=REMOTE,
+    )
+    async def get_price_evidence(
+        ctx: Context, product: Product,
+        time_limit_seconds: PriceTimeLimit = DEFAULT_TIME_LIMIT,
+    ) -> dict[str, Any]:
+        return await run(ctx, time_limit_seconds, lambda b: price_tools.get_price_evidence(
+            deps, product, b), label="USAspending request")
 
     return server
 

@@ -20,8 +20,10 @@ from instrument_adoption.europepmc import EuropePMC
 from instrument_adoption.registry import load_registry
 from instrument_adoption.saved_samples import ENV_SAMPLES_DIR
 from lstools_common.cache import Cache
-from lstools_common.config import ENV_CACHE_DB, ConfigError, env
+from lstools_common.config import ENV_CACHE_DB, ConfigError, env, rate_limit_from_env
 from lstools_common.http import HttpClient
+from price_evidence import settings as price_settings
+from price_evidence.usaspending import USAspending
 
 log = logging.getLogger(__name__)
 
@@ -35,6 +37,7 @@ class Deps:
     today: Callable[[], dt.date] = dt.date.today
     monotonic: Callable[[], float] = time.monotonic
     cache_is_persistent: bool = False
+    usaspending: USAspending | None = None  # price evidence; its own rate limit
 
 
 def _path_from_env(name: str) -> Path | None:
@@ -59,8 +62,11 @@ def from_env() -> Deps:
     if cache_path is None:
         log.warning("%s is not set: counts are cached in memory only and are lost when the "
                     "server stops.", ENV_CACHE_DB)
+    cache = Cache(str(cache_path) if cache_path else None)
+    usa_rate = rate_limit_from_env(price_settings.ENV_RATE_LIMIT, price_settings.DEFAULT_RATE_LIMIT)
     return Deps(
-        epmc=EuropePMC(HttpClient(), Cache(str(cache_path) if cache_path else None)),
+        epmc=EuropePMC(HttpClient(), cache),
+        usaspending=USAspending(HttpClient(rate_per_sec=usa_rate), cache),
         registry_path=registry_path,
         samples_dir=_path_from_env(ENV_SAMPLES_DIR),
         verdicts_dir=_path_from_env(settings.ENV_VERDICTS_DIR),

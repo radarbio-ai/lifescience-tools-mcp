@@ -8,8 +8,12 @@ MCP servers for life-science tools market evidence. This repo currently has:
 - `src/instrument_adoption/`: the counting core for server 1, which counts
   papers that name an instrument in their Methods section, per year, using
   Europe PMC.
-- `src/adoption_mcp/`: the MCP server (stdio) for server 1. It is the only
-  package that imports `mcp` (`mcp==2.3.0`), and only in `server.py`.
+- `src/price_evidence/`: price evidence from USAspending.gov: award records
+  whose description names a Registry instrument, with award totals (total
+  obligation), never prices.
+- `src/adoption_mcp/`: the MCP server (stdio) for server 1 and price evidence.
+  It is the only package that imports `mcp` (`mcp==2.3.0`), and only in
+  `server.py`.
 
 ## Setup
 
@@ -35,13 +39,14 @@ its results "sample Registry".
 |---|---|---|
 | `INSTRUMENT_REGISTRY_CSV` | yes | Path to the "Registry" tab CSV export |
 | `LSTOOLS_CACHE_DB` | no | sqlite cache file; unset = in-memory |
-| `LSTOOLS_CONTACT_EMAIL` | no | Added to the User-Agent sent to Europe PMC |
-| `LSTOOLS_RATE_LIMIT` | no | Requests/second (default 3) |
+| `LSTOOLS_CONTACT_EMAIL` | no | Added to the User-Agent sent to Europe PMC and USAspending |
+| `LSTOOLS_RATE_LIMIT` | no | Requests/second to Europe PMC (default 3) |
+| `USASPENDING_RATE_LIMIT` | no | Requests/second to USAspending.gov (default 1) |
 | `INSTRUMENT_BASELINE_TERM` | no | Baseline Methods term (default `flow cytometry`) |
 | `INSTRUMENT_PARTIAL_CUTOFF` | no | `MM-DD` until which last year is "partial" (default `07-01`) |
 | `INSTRUMENT_SAMPLES_DIR` | for samples and accuracy | Folder for saved sample JSON |
 | `INSTRUMENT_VERDICTS_DIR` | for accuracy | Folder holding hand-check verdict files (`*_verdicts_YYYY-MM-DD.csv`) |
-| `LSTOOLS_LIVE_TESTS` | no | `1` to run the single live smoke test |
+| `LSTOOLS_LIVE_TESTS` | no | `1` to run the live smoke tests (one Europe PMC, one USAspending) |
 
 Use full paths in `.env`. An MCP client starts the server in a folder you
 don't choose, so a relative path would point somewhere else; the server
@@ -110,9 +115,10 @@ Registry. Every tool is read-only (`readOnlyHint: true`).
 | `count_platform_adoption` | Per year: STRICT, BROAD and baseline side by side (never added), each counted / unavailable (`None` + reason) / rejected (`None` + message); coverage ("papers whose full text Europe PMC holds"); the queries (once, as templates; `detail: true` adds the exact query per count); `method_version`; `fetched_at`; Registry label; hand-check accuracy. |
 | `get_adoption_evidence` | A saved sample by ID (file name without `.json`), 10 papers per call by default (`offset`, `limit` up to 25): links, and the sentence from Europe PMC's full text or "quote unavailable" with the reason. |
 | `compare_platforms` | 2-4 products in the order given, each with its own counts, method, coverage, labels and accuracy. No totals, ranking or trend wording. Notes when a family row and its member row are both shown. |
+| `get_price_evidence` | USAspending.gov contract and grant awards naming one Registry instrument: each record with link, signed date, recipient, agency, the description quoted exactly, an automatic class, laser configuration, flags and the award total (total obligation). See "Price evidence rules". |
 
-**Time limit.** `count_platform_adoption`, `compare_platforms` and
-`get_adoption_evidence` take `time_limit_seconds` (default 45, 5-600). No
+**Time limit.** `count_platform_adoption`, `compare_platforms`,
+`get_adoption_evidence` and `get_price_evidence` take `time_limit_seconds` (default 45, 5-600). No
 new Europe PMC request starts after it; every count not fetched is
 unavailable with "not attempted: time limit of N s reached" (never 0), the
 result says `complete: false`, and calling again with the same arguments
@@ -150,7 +156,7 @@ npx @modelcontextprotocol/inspector@latest uv run --directory "$PWD" --env-file 
 ```
 
 1. Open the URL it prints. Transport is STDIO and the command is already filled in. Click **Connect**.
-2. **Tools → List Tools**: four tools, each with a title and read-only hint.
+2. **Tools → List Tools**: five tools, each with a title and read-only hint.
 3. `lookup_registry_product` with `name` = `Aurora`, then `Aurora C` ("not in
    Registry") and a row whose Ready is N ("in Registry, not yet checked").
 4. `count_platform_adoption` with `product` = `Aurora`, `start_year` = 2024,
@@ -165,5 +171,53 @@ npx @modelcontextprotocol/inspector@latest uv run --directory "$PWD" --env-file 
 7. `compare_platforms` with `["Aurora", "Aurora CS"]`. Expect the family note
    and no totals.
 
+8. `get_price_evidence` with `product` = `Aurora`. Expect `names checked`,
+   contracts and grants as separate lists, `IDVs not searched`, sibling
+   records (Aurora CS) excluded and counted, and no sum, range or ranking.
+   `Cytek Reagents` is refused (Product Type is not Instrument).
+
 If a long call times out in Inspector, raise its request timeout under
 **Configuration**, or use a smaller `time_limit_seconds`.
+
+## Price evidence rules (`get_price_evidence`, method "price 1.0")
+
+- **Rows:** any Registry row with `Product Type` = `Instrument` (exact header,
+  capital T). Ready = Y rows say "names checked"; Ready = N rows say "names not
+  yet checked". Other types, an empty type, a Registry without the column (such
+  as the 5-row sample), unknown names and names on several rows are refused
+  before any request.
+- **Search:** `spending_by_award`, `description` filter, FY2019 (2018-10-01) to
+  today, `date_type` = `date_signed`. Contracts (A-D) and grants (02-05) are
+  separate calls and separate lists; IDVs are not searched. One count call per
+  term comes first: 0 gives "nothing found" with no search, and more than 1,000
+  awards (10 pages of 100) makes the list incomplete with no records.
+- **Terms:** the row's name and variants (TM/R symbols already removed). For
+  `Ambiguous = Y` rows only multi-word terms are sent, as in STRICT; bare names
+  are listed under `terms_not_sent`. A term that contains a shorter term of the
+  same row is not sent (`terms_covered`, with `covered_by`).
+- **Local checks:** USAspending matches the last word as a prefix, so each
+  record must contain a searched term as whole words, in order, or it is
+  excluded as `prefix_only`. Ambiguous rows also need a "Must appear with"
+  term. Records naming a **sibling** (another Registry row whose name contains
+  this row's name, e.g. Aurora CS for Aurora) are excluded as `sibling_model`.
+  Every exclusion is counted with its award IDs.
+- **Class** (automatic, rules, not hand-checked): instrument only / bundled /
+  service / accessory / consumable / unclear, with the reasons and the laser
+  configuration when the description states it.
+- **Amount:** `total_obligation` from the award detail endpoint, labelled
+  "award total (total obligation)", fetched for every record that is not
+  service. Never "price"; the search's "Award Amount" and "base and all options"
+  are not used. Nothing is summed, averaged, given as a range or ranked.
+- **Flags** (records are never dropped): DLA text "cut off by source" (exactly
+  40 characters after the 10-digit + "!" prefix); grants ("award total of the
+  whole grant, not a purchase"); signed-date mismatch with the award detail;
+  zero or negative obligation; under $5,000 for a non-service, non-accessory
+  record; outlier (more than 2x, or less than half, the typical award total of
+  comparable instrument-only records: same laser count when 4 or more such
+  records exist, otherwise the whole list; fewer than 4 says the check is not
+  possible).
+- **Outcomes per list:** found / nothing found / unavailable (the reason, never
+  0) / rejected (USAspending's own message: `message` or `detail`). 503s are
+  retried by the shared client. Every request is listed with its exact body,
+  `fetched_at` and `from_cache`. Complete answers are cached by request body
+  (counts and lists 24 h, award details 7 days).

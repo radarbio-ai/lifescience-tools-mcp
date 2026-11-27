@@ -1,0 +1,364 @@
+"""One Registry row end to end: terms, checks, siblings, classes, amounts, flags."""
+
+import datetime as dt
+import json
+
+import httpx
+
+from lstools_common.cache import Cache
+from price_evidence import settings
+from price_evidence.evidence import price_evidence
+from price_evidence.usaspending import USAspending
+
+from .conftest import (
+    FakeClock,
+    FakeUSAspending,
+    detail_body,
+    make_http,
+    price_products,
+    search_row,
+)
+
+NOW = dt.datetime(2026, 11, 27, 10, 0, tzinfo=dt.timezone.utc)
+TODAY = dt.date(2026, 11, 27)
+PRODUCTS = price_products()
+ROW = {p.row_number: p for p in PRODUCTS}
+TIME_LIMIT = "not attempted: time limit of 5 s reached"
+
+
+def gid(award_id, grant=False):
+    return search_row(award_id, "", grant=grant)["generated_internal_id"]
+
+
+def run(row, awards, details=None, *, before_call=None, retries=0, override=None):
+    fake = FakeUSAspending(awards, details, override=override)
+    f = USAspending(make_http(fake, FakeClock(), max_retries=retries), Cache(None),
+                    clock=lambda: NOW)
+    out = price_evidence(ROW[row], PRODUCTS, f, today=TODAY, before_call=before_call)
+    json.dumps(out)  # JSON-ready
+    return out, fake
+
+
+def details_for(rows, total=100000.0):
+    return {r["generated_internal_id"]: detail_body(r["generated_internal_id"], total,
+                                                    signed=r["Base Obligation Date"])
+            for r in rows}
+
+
+def sent_terms(fake):
+    return {b["filters"]["description"] for _, _, b in fake.requests if b}
+
+
+# ---- terms ------------------------------------------------------------------------------
+
+def test_ambiguous_row_sends_only_multi_word_terms():
+    out, fake = run(3, {})
+    assert out["terms_searched"] == ["Cytek Aurora"]
+    assert out["terms_not_sent"] == [{"term": "Aurora", "why": settings.WHY_BARE}]
+    assert sent_terms(fake) == {"Cytek Aurora"}
+
+
+def test_terms_covered_by_a_shorter_term_are_not_sent():
+    out, fake = run(55, {})
+    assert out["terms_searched"] == ["CytoFLEX"]
+    assert out["terms_covered"] == [{"term": "CytoFlex Flow Cytometer", "covered_by": "CytoFLEX"},
+                                    {"term": "Beckman CytoFLEX", "covered_by": "CytoFLEX"}]
+    assert sent_terms(fake) == {"CytoFLEX"}
+
+
+def test_no_searchable_term_is_rejected_locally():
+    out, fake = run(7, {})
+    assert fake.requests == []
+    for g in ("contracts", "grants"):
+        assert out[g]["status"] == "rejected" and out[g]["records"] is None
+        assert out[g]["reason"].startswith("rejected (local check)")
+
+
+# ---- records ----------------------------------------------------------------------------
+
+def test_found_record_has_every_field():
+    row = search_row("75N93023P01165", "CYTEK AURORA 4 LASER FLOW CYTOMETER", amount=1.0)
+    out, _ = run(3, {"Cytek Aurora": {"contracts": [row]}}, details_for([row], 247248.34))
+    c = out["contracts"]
+    assert c["status"] == "found" and c["api_total"] == 1 and c["kept"] == 1 and c["complete"]
+    rec = c["records"][0]
+    assert rec["award_id"] == "75N93023P01165"
+    assert rec["generated_internal_id"] == "CONT_AWD_75N93023P01165_7529_-NONE-_-NONE-"
+    assert rec["link"] == ("https://www.usaspending.gov/award/"
+                           "CONT_AWD_75N93023P01165_7529_-NONE-_-NONE-")
+    assert rec["signed_date"] == "2023-08-29" and rec["signed_date_field"] == "Base Obligation Date"
+    assert rec["recipient"] == "CYTEK BIOSCIENCES, INC."
+    assert rec["awarding_agency"] == ("Department of Health and Human Services / "
+                                      "National Institutes of Health")
+    assert rec["description"] == "CYTEK AURORA 4 LASER FLOW CYTOMETER"
+    assert rec["matched_terms"] == ["Cytek Aurora"]
+    assert rec["class"] == "instrument only"
+    assert rec["class_basis"] == "automatic (rules), not hand-checked"
+    assert rec["configuration"] == "4 LASER" and rec["laser_count"] == 4
+    assert rec["amount"] == {"status": "fetched", "award_total_total_obligation": 247248.34,
+                             "fetched_at": "2026-11-27T10:00:00Z", "from_cache": False}
+    assert out["amount_label"] == "award total (total obligation)"
+
+
+def test_search_award_amount_and_options_are_never_used():
+    row = search_row("L1", "CYTOFLEX LX FLOW CYTOMETER", amount=999.0)
+    g = row["generated_internal_id"]
+    out, _ = run(57, {"CytoFLEX LX": {"contracts": [row]}},
+                 {g: detail_body(g, 207500.0, options=589000.0)})
+    text = json.dumps(out)
+    assert "589000" not in text and "999.0" not in text
+    assert out["contracts"]["records"][0]["amount"]["award_total_total_obligation"] == 207500.0
+
+
+def test_description_is_quoted_exactly_including_the_dla_prefix():
+    d = "4570832745!INVITROGEN ATTUNE NXT FLOW CYTOMETER, BL"
+    row = search_row("SPE2D626F49FF", d, sub="Defense Logistics Agency",
+                     agency="Department of Defense")
+    out, _ = run(67, {"Attune NxT": {"contracts": [row]}}, details_for([row]))
+    rec = out["contracts"]["records"][0]
+    assert rec["description"] == d
+    assert "cut off by source" in rec["flags"]
+    assert rec["class"] == "unclear"
+
+
+def test_records_are_merged_across_terms():
+    row = search_row("M1", "ATTUNE NXT (ATTUNE AFC2) FLOW CYTOMETER")
+    out, _ = run(67, {"Attune NxT": {"contracts": [row]}, "Attune AFC2": {"contracts": [row]}},
+                 details_for([row]))
+    assert out["terms_searched"] == ["Attune NxT", "Attune AFC2"]
+    recs = out["contracts"]["records"]
+    assert len(recs) == 1 and recs[0]["matched_terms"] == ["Attune NxT", "Attune AFC2"]
+
+
+def test_prefix_only_match_is_excluded_and_listed():
+    rows = [search_row("P1", "CYTEK AURORAS FOR THE LAB"),
+            search_row("P2", "CYTEK AURORA FLOW CYTOMETER")]
+    out, _ = run(3, {"Cytek Aurora": {"contracts": rows}}, details_for(rows))
+    c = out["contracts"]
+    assert c["excluded"]["prefix_only"] == {"count": 1, "award_ids": ["P1"]}
+    assert [r["award_id"] for r in c["records"]] == ["P2"] and c["kept"] == 1
+
+
+def test_must_appear_missing_is_excluded_and_listed():
+    rows = [search_row("B1", "BOREALIS CYTOMETER PURCHASE"),
+            search_row("B2", "CYTEK BOREALIS CYTOMETER")]
+    out, _ = run(5, {"Borealis Cytometer": {"contracts": rows[:1]},
+                     "Cytek Borealis": {"contracts": rows[1:]}}, details_for(rows))
+    c = out["contracts"]
+    assert c["excluded"]["must_appear_missing"]["count"] == 1
+    assert c["excluded"]["must_appear_missing"]["award_ids"] == ["B1"]
+    assert c["excluded"]["must_appear_missing"]["must_appear_with"] == ["Cytek"]
+    assert [r["award_id"] for r in c["records"]] == ["B2"]
+
+
+def test_sibling_records_are_excluded_and_counted():
+    rows = [search_row("S1", "6-MOS SVC CYTEK AURORA-CS 5-LASER (B/R/V/YG/UV)"),
+            search_row("S2", "CYTEK AURORA 5 LASER FLOW CYTOMETER")]
+    out, _ = run(3, {"Cytek Aurora": {"contracts": rows}}, details_for(rows))
+    c = out["contracts"]
+    assert c["excluded"]["sibling_model"] == {"count": 1, "award_ids": ["S1"],
+                                              "siblings": ["Aurora CS (row 4)"]}
+    assert c["kept"] == 1 and c["status"] == "found"
+    assert {"row": 4, "name": "Aurora CS", "product_type": "Instrument"} in out["siblings"]
+
+
+def test_all_excluded_is_found_with_none_kept():
+    rows = [search_row("S1", "CYTEK AURORA CS 5 LASER SORTER")]
+    out, _ = run(3, {"Cytek Aurora": {"contracts": rows}})
+    assert out["contracts"]["status"] == "found" and out["contracts"]["kept"] == 0
+    assert out["contracts"]["records"] == []
+
+
+def test_another_registry_product_named_makes_it_bundled():
+    row = search_row("V1", "CELL AND VIRION ANALYSIS EQUIPMENT (CYTOFLEX S AND CYTOFLEX SRT) "
+                           "CELL CYTOMETER AND SORTER SYSTEM")
+    out, _ = run(56, {"CytoFLEX S": {"contracts": [row]}}, details_for([row]))
+    rec = out["contracts"]["records"][0]
+    assert rec["class"] == "bundled" and any("row 60" in r for r in rec["class_reasons"])
+
+
+# ---- amounts ----------------------------------------------------------------------------
+
+def test_service_records_get_no_detail_call_and_no_amount():
+    row = search_row("SV1", "SERVICE AGREEMENT FOR CYTOFLEX S MACHINE")
+    out, fake = run(56, {"CytoFLEX S": {"contracts": [row]}}, details_for([row]))
+    rec = out["contracts"]["records"][0]
+    assert rec["class"] == "service"
+    assert rec["amount"] == {"status": "not fetched: service record"}
+    assert not any("/api/v2/awards/" in path for _, path, _ in fake.requests)
+
+
+def test_detail_failure_is_unavailable_never_zero():
+    row = search_row("F1", "CYTOFLEX LX FLOW CYTOMETER")
+    out, _ = run(57, {"CytoFLEX LX": {"contracts": [row]}},
+                 {row["generated_internal_id"]: httpx.Response(503)})
+    c = out["contracts"]
+    assert c["records"][0]["amount"] == {"status": "unavailable",
+                                         "reason": "http 503 after 1 attempt (body empty)"}
+    assert c["complete"] is False and "award total" in c["incomplete_reason"]
+    assert out["complete"] is False
+
+
+def test_date_signed_mismatch_is_flagged():
+    row = search_row("D1", "CYTOFLEX LX FLOW CYTOMETER", signed="2019-09-20")
+    g = row["generated_internal_id"]
+    out, _ = run(57, {"CytoFLEX LX": {"contracts": [row]}},
+                 {g: detail_body(g, 207500.0, signed="2019-09-21")})
+    flags = out["contracts"]["records"][0]["flags"]
+    assert any(f.startswith("date_signed in award detail (2019-09-21) differs") for f in flags)
+
+
+def test_grant_records_are_kept_and_flagged():
+    row = search_row("G1", "S10 SHARED INSTRUMENT: CYTEK AURORA SPECTRAL FLOW CYTOMETER",
+                     grant=True)
+    out, _ = run(3, {"Cytek Aurora": {"grants": [row]}}, details_for([row]))
+    rec = out["grants"]["records"][0]
+    assert "grant: award total of the whole grant, not a purchase" in rec["flags"]
+    assert rec["amount"]["status"] == "fetched"
+    assert out["contracts"]["status"] == "nothing_found"
+
+
+# ---- outliers ---------------------------------------------------------------------------
+
+def outlier_rows():
+    five = [search_row(f"F{i}", "CYTEK AURORA 5 LASER FLOW CYTOMETER") for i in range(5)]
+    four = [search_row(f"Q{i}", "CYTEK AURORA 4 LASER FLOW CYTOMETER") for i in range(4)]
+    totals = dict(zip([r["generated_internal_id"] for r in five],
+                      [400000.0, 410000.0, 420000.0, 430000.0, 1000000.0]))
+    totals.update(zip([r["generated_internal_id"] for r in four],
+                      [150000.0, 151000.0, 152000.0, 153000.0]))
+    details = {g: detail_body(g, t) for g, t in totals.items()}
+    return five + four, details
+
+
+def flags_by_id(out, group="contracts"):
+    return {r["award_id"]: r["flags"] for r in out[group]["records"]}
+
+
+def test_outlier_high_within_the_same_laser_count():
+    rows, details = outlier_rows()
+    out, _ = run(3, {"Cytek Aurora": {"contracts": rows}}, details)
+    flags = flags_by_id(out)
+    assert any(f.startswith("outlier: more than 2×") for f in flags["F4"])
+    for aid in ("F0", "F1", "F2", "F3", "Q0", "Q1", "Q2", "Q3"):
+        assert not any(f.startswith("outlier") for f in flags[aid]), (aid, flags[aid])
+
+
+def test_outlier_check_not_possible_below_four():
+    rows = [search_row(f"T{i}", "CYTEK AURORA FLOW CYTOMETER") for i in range(3)]
+    out, _ = run(3, {"Cytek Aurora": {"contracts": rows}}, details_for(rows))
+    for f in flags_by_id(out).values():
+        assert "outlier check not possible (fewer than 4 comparable records)" in f
+
+
+def test_zero_and_small_amounts_are_flagged_and_kept():
+    rows = [search_row("Z0", "CYTEK AURORA FLOW CYTOMETER"),
+            search_row("Z1", "CYTEK AURORA 4 LASER FLOW CYTOMETER")]
+    details = {rows[0]["generated_internal_id"]: detail_body(rows[0]["generated_internal_id"], 0.0),
+               rows[1]["generated_internal_id"]: detail_body(rows[1]["generated_internal_id"], 100.0)}
+    out, _ = run(3, {"Cytek Aurora": {"contracts": rows}}, details)
+    flags = flags_by_id(out)
+    assert "zero or negative obligation" in flags["Z0"]
+    assert "too small for an instrument (under $5,000)" in flags["Z1"]
+
+
+def test_consumable_amount_is_not_called_too_small():
+    row = search_row("C1", "4569980312!CYTOFLEX MEMBRANE 12X24MM PK5",
+                     sub="Defense Logistics Agency")
+    out, _ = run(55, {"CytoFLEX": {"contracts": [row]}}, details_for([row], 300.0))
+    rec = out["contracts"]["records"][0]
+    assert rec["class"] == "accessory / consumable"
+    assert not any("too small" in f for f in rec["flags"])
+
+
+# ---- outcomes ---------------------------------------------------------------------------
+
+def test_nothing_found_makes_no_search_call():
+    out, fake = run(99, {})
+    for g in ("contracts", "grants"):
+        assert out[g]["status"] == "nothing_found" and out[g]["records"] == []
+        assert out[g]["api_total"] == 0 and out[g]["complete"] is True
+    assert [p for _, p, _ in fake.requests] == ["/api/v2/search/spending_by_award_count/"]
+
+
+def test_over_the_page_cap_is_incomplete_with_no_records():
+    rows = [search_row(f"A{i:05d}", "ATTUNE NXT FLOW CYTOMETER") for i in range(1271)]
+    out, fake = run(67, {"Attune NxT": {"contracts": rows}})
+    c = out["contracts"]
+    assert c["status"] == "found" and c["records"] is None and c["complete"] is False
+    assert "1,271" in c["incomplete_reason"] and "page cap" in c["incomplete_reason"]
+    assert not any(p.endswith("/spending_by_award/") and b["filters"]["description"] == "Attune NxT"
+                   and b["filters"]["award_type_codes"][0] == "A" for _, p, b in fake.requests)
+    assert out["complete"] is False and "Call again" in out["next_step"]
+
+
+def test_count_unavailable_makes_both_lists_unavailable():
+    fake_override = (lambda r, b: httpx.Response(503)
+                     if r.url.path.endswith("_count/") else None)
+    out, _ = run(57, {}, override=fake_override)
+    for g in ("contracts", "grants"):
+        assert out[g]["status"] == "unavailable" and out[g]["records"] is None
+        assert "CytoFLEX LX: http 503" in out[g]["reason"]
+
+
+def test_time_limit_leaves_amounts_unavailable_and_incomplete():
+    rows = [search_row(f"T{i}", "CYTEK AURORA FLOW CYTOMETER") for i in range(3)]
+    calls = []
+
+    def before_call(what):
+        calls.append(what)
+        return TIME_LIMIT if len(calls) > 3 else None
+    out, _ = run(3, {"Cytek Aurora": {"contracts": rows}}, details_for(rows),
+                 before_call=before_call)
+    amounts = [r["amount"] for r in out["contracts"]["records"]]
+    assert amounts[0]["status"] == "fetched"
+    assert amounts[1:] == [{"status": "unavailable", "reason": TIME_LIMIT}] * 2
+    assert out["contracts"]["complete"] is False and out["complete"] is False
+
+
+# ---- labels and provenance --------------------------------------------------------------
+
+def test_ready_labels():
+    assert run(3, {})[0]["names_status"] == "names checked"
+    assert run(57, {})[0]["names_status"] == "names not yet checked"
+
+
+def test_provenance_and_notes():
+    out, _ = run(3, {})
+    assert out["method_version"] == "price 1.0"
+    assert out["source"] == "USAspending.gov"
+    assert out["endpoint"] == "https://api.usaspending.gov/api/v2/search/spending_by_award/"
+    assert out["run_started_at"] == "2026-11-27T10:00:00Z"
+    assert out["registry"]["row"] == 3 and out["registry"]["checked_by"] == "SMP"
+    assert out["period"] == {"start": "2018-10-01", "end": "2026-11-27", "date_type": "date_signed"}
+    assert out["award_groups"] == {"contracts": ["A", "B", "C", "D"],
+                                   "grants": ["02", "03", "04", "05"]}
+    req = out["count_requests"][0]
+    assert req["body"]["filters"]["description"] == "Cytek Aurora"
+    assert req["fetched_at"] == "2026-11-27T10:00:00Z" and req["from_cache"] is False
+    assert "IDVs not searched" in out["notes"]
+    assert out["product_type"] == "Instrument" and out["registry_row"] == 3
+
+
+BANNED_KEYS = {"range", "average", "mean", "median", "sum", "total_amount", "min", "max",
+               "rank", "price", "unit_price"}
+
+
+def keys(obj):
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            yield k
+            yield from keys(v)
+    elif isinstance(obj, list):
+        for v in obj:
+            yield from keys(v)
+
+
+def test_no_aggregate_or_price_keys_anywhere():
+    rows, details = outlier_rows()
+    out, _ = run(3, {"Cytek Aurora": {"contracts": rows}}, details)
+    found = {k for k in keys(out) if k.lower() in BANNED_KEYS or "price" in k.lower()}
+    assert found == set()
+    text = json.dumps(out).lower()
+    for word in ("average", "median", "mean ", "unit price"):
+        assert word not in text

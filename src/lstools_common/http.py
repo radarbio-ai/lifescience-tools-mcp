@@ -1,4 +1,4 @@
-"""Polite JSON-over-HTTP client: rate limit + retry with backoff.
+"""Polite JSON-over-HTTP client (GET and POST): rate limit + retry with backoff.
 
 A request that ultimately fails returns None ("unavailable"), never a
 fake empty value. Callers must treat None as unknown, not as zero.
@@ -105,8 +105,15 @@ class HttpClient:
         self, url: str, params: dict[str, Any] | None, accept: str,
         max_retries: int | None = None,
     ) -> Fetched:
-        """GET with rate limit and retries. Returns the 200 response, or the
-        reason the last attempt failed."""
+        return self._request("GET", url, params=params, accept=accept, max_retries=max_retries)
+
+    def _request(
+        self, method: str, url: str, *, params: dict[str, Any] | None = None,
+        json_body: Any | None = None, accept: str = "application/json",
+        max_retries: int | None = None,
+    ) -> Fetched:
+        """One request (GET or POST) with rate limit and retries. Returns the 200
+        response, or the reason the last attempt failed."""
         retries = self.max_retries if max_retries is None else max_retries
         attempts = retries + 1
         reason = "no attempt made"
@@ -114,7 +121,8 @@ class HttpClient:
             last = attempt == attempts - 1
             self.limiter.wait()
             try:
-                resp = self._client.get(url, params=params, headers={"Accept": accept})
+                resp = self._client.request(method, url, params=params, json=json_body,
+                                            headers={"Accept": accept})
             except httpx.TransportError as exc:  # includes timeouts
                 reason = failure_reason(exc)
                 log.warning("HTTP error on attempt %d/%d: %s", attempt + 1, attempts, exc)
@@ -124,7 +132,7 @@ class HttpClient:
                 continue
 
             if resp.status_code == 200:
-                return Fetched(resp, None, attempt + 1)
+                return Fetched(resp, None, attempt + 1, status_code=200)
 
             reason = f"http {resp.status_code}"
             if resp.status_code in RETRYABLE_STATUS and not last:
@@ -136,21 +144,32 @@ class HttpClient:
                 continue
 
             log.warning("HTTP %d; giving up.", resp.status_code)
-            return Fetched(None, reason, attempt + 1, resp.text[:2000])
+            return Fetched(None, reason, attempt + 1, resp.text[:2000], resp.status_code)
         return Fetched(None, reason, attempts)
 
     def get_json_result(
         self, url: str, params: dict[str, Any] | None = None, *, max_retries: int | None = None
     ) -> Result:
         """GET and decode JSON; on failure value is None and reason says why."""
-        f = self._get(url, params, "application/json", max_retries)
+        return self._json(self._get(url, params, "application/json", max_retries))
+
+    def post_json_result(
+        self, url: str, body: Any, *, max_retries: int | None = None
+    ) -> Result:
+        """POST a JSON body and decode the JSON answer, with the same rate limit and
+        retries as GET; on failure value is None and reason says why."""
+        return self._json(self._request("POST", url, json_body=body, max_retries=max_retries))
+
+    @staticmethod
+    def _json(f: Fetched) -> Result:
         if f.response is None:
-            return Result(None, f.reason, f.attempts, f.error_body)
+            return Result(None, f.reason, f.attempts, f.error_body, f.status_code)
         try:
-            return Result(f.response.json(), None, f.attempts)
+            return Result(f.response.json(), None, f.attempts, status_code=f.status_code)
         except ValueError:
             log.warning("Response was not valid JSON (status 200).")
-            return Result(None, "invalid JSON in 200 response", f.attempts)
+            return Result(None, "invalid JSON in 200 response", f.attempts,
+                          status_code=f.status_code)
 
     def get_text_result(
         self, url: str, params: dict[str, Any] | None = None, *,
@@ -159,8 +178,8 @@ class HttpClient:
         """GET the body as text; on failure value is None and reason says why."""
         f = self._get(url, params, accept, max_retries)
         if f.response is None:
-            return Result(None, f.reason, f.attempts, f.error_body)
-        return Result(f.response.text, None, f.attempts)
+            return Result(None, f.reason, f.attempts, f.error_body, f.status_code)
+        return Result(f.response.text, None, f.attempts, status_code=f.status_code)
 
     def get_json(self, url: str, params: dict[str, Any] | None = None) -> Any | None:
         """GET and decode JSON. Returns None if the call ultimately fails."""
@@ -179,6 +198,7 @@ class Fetched:
     reason: str | None
     attempts: int
     error_body: str | None = None  # body of the last non-200 response
+    status_code: int | None = None  # HTTP status of the last response (None: no response)
 
 
 @dataclass
@@ -190,6 +210,7 @@ class Result:
     reason: str | None
     attempts: int
     error_body: str | None = None  # body of the last non-200 response, if any
+    status_code: int | None = None  # HTTP status of the last response (None: no response)
 
 
 def failure_reason(exc: BaseException) -> str:
