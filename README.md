@@ -64,14 +64,20 @@ whenever the client restarts the server.
   the symbol as a separate word and the plain phrase misses those papers.
   Queries over 1,500 characters are refused ("rejected (local check)") and
   `validate()` warns about them in advance.
-- **Aurora** is labelled "Aurora family (analyzer + CS)": "Cytek Aurora" also
-  matches "Cytek Aurora CS", which has its own row. Never add the two.
+- **Aurora** is labelled "Aurora family (incl. CS, Evo)": "Cytek Aurora" also
+  matches "Cytek Aurora CS" and "Cytek Aurora Evo", which have their own rows.
+  Never add either of them to the Aurora row. These notes do not depend on the
+  Registry; the Aurora Evo row's own note shows once that row is Ready.
 - **BROAD** is STRICT OR (bare ambiguous name AND a "Must appear with" term).
   In a row with `Ambiguous = Y`, the product name and every one-word variant
   are bare. STRICT and BROAD are separate numbers and are **never added together**.
 - **Baseline** is `METHODS:"<technology term>"` for the same year.
 - Years run from 2015 or (Launch year − 3), whichever is later, to the current
-  year. Any hit before the Launch year sets `pre_launch_hits`.
+  year. `pre_launch_years_with_hits` lists the years before the Launch year with
+  a STRICT or BROAD hit, and `pre_launch_years_not_counted` the years before it
+  whose count is missing (no hit seen). When no such year was looked at, it is
+  a string instead: "not checked: no year before launch was searched" or "not
+  checked: launch year empty". An empty list means searched, counted, no hits.
 - **Partial years:** the current year always counts as partial. The previous
   year also counts as partial until 1 July.
 - Every count has one of three outcomes: **counted** (a number; 0 = nothing
@@ -102,8 +108,11 @@ Fields that aren't needed for counting are left blank.
 ## MCP server (server 1)
 
 ```sh
-uv run --directory /full/path/to/repo --env-file /full/path/to/repo/.env adoption-mcp
+uv run --directory <repo> --env-file <repo>/.env adoption-mcp
 ```
+
+`<repo>` is the full path of this repository's folder (placeholders like this are used
+throughout; put in your own full paths).
 
 Local stdio transport. The server refuses to start (exit code 2, reason on
 stderr) without `INSTRUMENT_REGISTRY_CSV`; it never falls back to the sample
@@ -116,6 +125,20 @@ Registry. Every tool is read-only (`readOnlyHint: true`).
 | `get_adoption_evidence` | A saved sample by ID (file name without `.json`), 10 papers per call by default (`offset`, `limit` up to 25): links, and the sentence from Europe PMC's full text or "quote unavailable" with the reason. |
 | `compare_platforms` | 2-4 products in the order given, each with its own counts, method, coverage, labels and accuracy. No totals, ranking or trend wording. Notes when a family row and its member row are both shown. |
 | `get_price_evidence` | USAspending.gov contract and grant awards naming one Registry instrument: each record with link, signed date, recipient, agency, the description quoted exactly, an automatic class, laser configuration, flags and the award total (total obligation). See "Price evidence rules". |
+
+## Reporting rules
+
+The server never computes a range, minimum or maximum, average, total, growth
+rate, "typical" value or ranking. So that the model reading a result does not
+add them either, the same rules (`REPORTING_RULES` in `adoption_mcp/tools.py`)
+are appended to the server instructions and returned as `reporting_rules` by
+`count_platform_adoption`, `compare_platforms` and `get_price_evidence`: report
+figures one by one as given; counts only as the result states them (per year,
+set or class), never added across them; each award record by its class as
+given, so only "instrument only" and "bundled" records are purchases; asked for
+a range, total or trend, say the tool does not give one and list the figures.
+Tool descriptions say only what each tool does. The rules are text for the
+model; no test can make a model follow them.
 
 **Time limit.** `count_platform_adoption`, `compare_platforms`,
 `get_adoption_evidence` and `get_price_evidence` take `time_limit_seconds` (default 45, 5-600). No
@@ -160,9 +183,10 @@ npx @modelcontextprotocol/inspector@latest uv run --directory "$PWD" --env-file 
 3. `lookup_registry_product` with `name` = `Aurora`, then `Aurora C` ("not in
    Registry") and a row whose Ready is N ("in Registry, not yet checked").
 4. `count_platform_adoption` with `product` = `Aurora`, `start_year` = 2024,
-   `end_year` = 2025. Check that the label reads "Aurora family (analyzer + CS)",
-   that the never-add note and accuracy lines are there, and that STRICT and
-   BROAD are not summed.
+   `end_year` = 2025. Check that the label reads "Aurora family (incl. CS, Evo)",
+   that both never-add notes (CS and Evo), `reporting_rules` and the accuracy
+   lines are there, that `pre_launch_years_with_hits` reads "not checked: no year
+   before launch was searched", and that STRICT and BROAD are not summed.
 5. Run it again without years and with `time_limit_seconds` = 10. Expect
    `complete: false` and "not attempted" cells holding `null`, not 0. Repeat
    until `complete: true`; cells already fetched show `from_cache`.
@@ -172,14 +196,53 @@ npx @modelcontextprotocol/inspector@latest uv run --directory "$PWD" --env-file 
    and no totals.
 
 8. `get_price_evidence` with `product` = `Aurora`. Expect `names checked`,
-   contracts and grants as separate lists, `IDVs not searched`, sibling
-   records (Aurora CS) excluded and counted, and no sum, range or ranking.
-   `Cytek Reagents` is refused (Product Type is not Instrument).
+   contracts and grants as separate lists, each with `kept_by_class`; `IDVs not
+   searched`; sibling records (Aurora CS) excluded and counted; grants named only
+   in their abstract under `named_in_abstract_only`; `reporting_rules`; and no
+   sum, range or ranking. If USAspending's count and search disagree, the list
+   says so and `next_step` says calling again will not help. `Cytek Reagents` is
+   refused (Product Type is not Instrument).
 
 If a long call times out in Inspector, raise its request timeout under
 **Configuration**, or use a smaller `time_limit_seconds`.
 
-## Price evidence rules (`get_price_evidence`, method "price 1.0")
+## Use in Claude Desktop
+
+1. Find the full path to uv: `which uv` in a terminal. Claude Desktop does not
+   use your shell's PATH, so the bare command `uv` may not be found.
+2. Quit Claude Desktop with **Cmd+Q** (closing the window leaves it running,
+   and it can overwrite the file you edit).
+3. Open **Settings → Desktop app → Extensions → Local MCP servers** and edit the
+   config file it opens. Add an `mcpServers` key, or, if one is already there,
+   add the entry inside it. Keep every other key in the file as it is:
+
+   ```json
+   "mcpServers": {
+     "radarbio-adoption": {
+       "command": "<path-to-uv>",
+       "args": ["run", "--directory", "<repo>", "--env-file", "<repo>/.env", "adoption-mcp"]
+     }
+   }
+   ```
+
+   `<path-to-uv>` is the output of `which uv`; `<repo>` is the full path of this
+   repository. The file must stay valid JSON (commas between keys).
+4. Start Claude Desktop again. The five tools should be listed under the
+   server. If it does not start, the server's reason is in its log (it exits
+   with code 2 when `INSTRUMENT_REGISTRY_CSV` is missing).
+
+## Use in Claude Code
+
+```sh
+claude mcp add --scope local radarbio-adoption -- <path-to-uv> run --directory <repo> --env-file <repo>/.env adoption-mcp
+claude mcp list
+```
+
+Use `--scope local` (this project, only for you; kept outside the repo). Never
+use `--scope project`: it writes a `.mcp.json` with your local paths into the
+repository. `.mcp.json` and `.claude/settings.local.json` are in `.gitignore`.
+
+## Price evidence rules (`get_price_evidence`, method "price 1.1")
 
 - **Rows:** any Registry row with `Product Type` = `Instrument` (exact header,
   capital T). Ready = Y rows say "names checked"; Ready = N rows say "names not
@@ -199,25 +262,43 @@ If a long call times out in Inspector, raise its request timeout under
   record must contain a searched term as whole words, in order, or it is
   excluded as `prefix_only`. Ambiguous rows also need a "Must appear with"
   term. Records naming a **sibling** (another Registry row whose name contains
-  this row's name, e.g. Aurora CS for Aurora) are excluded as `sibling_model`.
-  Every exclusion is counted with its award IDs.
+  this row's name, e.g. Aurora CS for Aurora) are excluded as `sibling_model`;
+  for this check only, a word joining letters and digits is split ("AURORA
+  CS5-LASER" names Aurora CS). These checks run on the full description. Then,
+  for **grants** only, every word of one of the row's terms must appear in the
+  title (the text before " - PROJECT SUMMARY/ABSTRACT", " - SUMMARY / ABSTRACT"
+  or " - PROJECT SUMMARY"), in any order; otherwise the grant is excluded as
+  `named_in_abstract_only` (the abstract only mentions the instrument). Every
+  exclusion is counted with its award IDs.
 - **Class** (automatic, rules, not hand-checked): instrument only / bundled /
   service / accessory / consumable / unclear, with the reasons and the laser
-  configuration when the description states it.
+  configuration when the description states it. A service word makes a record
+  "service", whatever the number of units, unless the service is an add-on to
+  an instrument ("... A5 SE WITH A5 SERVICE CONTRACT") or a purchase word comes
+  with an instrument word before it. Grants are classified on their title only.
+  Each list gives `kept_by_class`: the number of kept records per class (records,
+  not amounts).
 - **Amount:** `total_obligation` from the award detail endpoint, labelled
   "award total (total obligation)", fetched for every record that is not
   service. Never "price"; the search's "Award Amount" and "base and all options"
   are not used. Nothing is summed, averaged, given as a range or ranked.
 - **Flags** (records are never dropped): DLA text "cut off by source" (exactly
   40 characters after the 10-digit + "!" prefix); grants ("award total of the
-  whole grant, not a purchase"); signed-date mismatch with the award detail;
-  zero or negative obligation; under $5,000 for a non-service, non-accessory
-  record; outlier (more than 2x, or less than half, the typical award total of
-  comparable instrument-only records: same laser count when 4 or more such
-  records exist, otherwise the whole list; fewer than 4 says the check is not
-  possible).
+  whole grant, not a purchase" and "class judged on the title only");
+  signed-date mismatch with the award detail; zero or negative obligation;
+  under $5,000 for a non-service, non-accessory record; outlier (more than 2x,
+  or less than half, the middle value of comparable records (value not shown):
+  instrument-only records with the same laser count when 4 or more such records
+  exist, otherwise the whole list; fewer than 4 says the check is not possible).
 - **Outcomes per list:** found / nothing found / unavailable (the reason, never
   0) / rejected (USAspending's own message: `message` or `detail`). 503s are
   retried by the shared client. Every request is listed with its exact body,
   `fetched_at` and `from_cache`. Complete answers are cached by request body
   (counts and lists 24 h, award details 7 days).
+- **Count vs search:** when the search returns a different number of awards
+  than the count, the list shows what the search returned, is incomplete with
+  "count N vs fetched M (USAspending's count and its search disagree; calling
+  again will not help)", is never cached, and `next_step` says calling again
+  will not help. A cached list that disagrees with the current count is not
+  reused. Rows without a `generated_internal_id` are counted and their Award IDs
+  listed, never dropped silently.

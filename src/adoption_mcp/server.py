@@ -70,7 +70,8 @@ def build_server(deps: Deps) -> MCPServer:
         instructions=("Counts of papers naming a Registry instrument in their Methods "
                       "section, per year, from Europe PMC, with coverage and hand-check "
                       "accuracy; and USAspending.gov award records naming a Registry "
-                      "instrument, with award totals (total obligation), never prices."),
+                      "instrument, with award totals (total obligation), never prices. "
+                      + tools.REPORTING_RULES),
     )
 
     async def run(ctx: Context, seconds: int, work: Callable[[Budget], dict],

@@ -1,0 +1,43 @@
+"""README and .gitignore: current method wording, client setup with placeholders only,
+no personal paths."""
+
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+README = (ROOT / "README.md").read_text("utf-8")
+
+
+def test_readme_has_no_personal_paths():
+    # written in pieces so that a grep for personal paths does not find this test itself
+    for bad in ("/" + "Users/", "/" + "home/", "/full/path"):
+        assert bad not in README, bad
+
+
+def test_readme_price_section_is_current():
+    assert 'method "price 1.1"' in README and "price 1.0\")" not in README
+    for phrase in ("named_in_abstract_only", "calling again will not help",
+                   "class judged on the title only", "kept_by_class",
+                   "middle value of comparable records"):
+        assert phrase in README, phrase
+    assert "typical award total" not in README
+
+
+def test_readme_has_reporting_rules_and_new_label():
+    assert "## Reporting rules" in README and "reporting_rules" in README
+    assert "Aurora family (incl. CS, Evo)" in README and "analyzer + CS" not in README
+    assert "pre_launch_years_with_hits" in README and "`pre_launch_hits`" not in README
+    assert "not checked: no year before launch was searched" in README
+
+
+def test_readme_client_setup_uses_placeholders():
+    assert "## Use in Claude Desktop" in README and "## Use in Claude Code" in README
+    assert "Settings → Desktop app → Extensions → Local MCP servers" in README
+    assert "<path-to-uv>" in README and "<repo>" in README
+    assert "Cmd+Q" in README
+    assert "claude mcp add --scope local" in README
+    assert "--scope project" in README  # named only to warn against it
+
+
+def test_gitignore_keeps_local_client_files_out():
+    lines = (ROOT / ".gitignore").read_text("utf-8").splitlines()
+    assert ".mcp.json" in lines and ".claude/settings.local.json" in lines

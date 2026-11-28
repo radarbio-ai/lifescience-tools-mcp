@@ -187,7 +187,7 @@ async def test_lookup_statuses(env_dirs, name, status, message):
     assert (out["status"], out["message"]) == (status, message)
     assert out["registry"]["file"] == "registry.csv"
     if status == "ready":
-        assert out["product"]["label"] == "Aurora family (analyzer + CS)"
+        assert out["product"]["label"] == "Aurora family (incl. CS, Evo)"
         assert any("never add" in n for n in out["product"]["notes"])
         assert sorted(out["saved_sample_ids"]) == ["Aurora_broad_only_seed2_2026-11-23",
                                                    "Aurora_strict_seed1_2026-11-23"]
@@ -218,7 +218,7 @@ async def test_count_aurora(env_dirs):
                    {"product": "Aurora", "start_year": 2024, "end_year": 2025})
     assert not r.is_error, text(r)
     out = r.structured_content
-    assert out["label"] == "Aurora family (analyzer + CS)"
+    assert out["label"] == "Aurora family (incl. CS, Evo)"
     assert any("never add the two" in n for n in out["notes"])
     assert out["never_add"].startswith("STRICT and BROAD are separate")
     assert "papers whose full text Europe PMC holds" in out["coverage_wording"]
@@ -513,7 +513,7 @@ async def test_compare_side_by_side(env_dirs):
                       {"products": ["CytoFLEX", "Aurora CS", "Aurora"],
                        "start_year": 2024, "end_year": 2024})).structured_content
     assert [p["product"] for p in out["products"]] == ["CytoFLEX", "Aurora CS", "Aurora"]
-    assert out["notes"] == ["Aurora family (analyzer + CS) already includes Aurora CS papers; "
+    assert out["notes"] == ["Aurora family (incl. CS, Evo) already includes Aurora CS papers; "
                             "never add the Aurora and Aurora CS rows."]
     assert "Never sum them, rank them" in out["never_combine"]
     assert not {"total", "sum", "rank", "trend"} & set(out)

@@ -101,6 +101,16 @@ async def test_found_for_a_ready_instrument(tmp_path):
     assert out["time_limit_seconds"] == 45 and out["complete"] is True
 
 
+async def test_price_tool_output_has_reporting_rules_and_kept_by_class(tmp_path):
+    from adoption_mcp.tools import REPORTING_RULES
+    deps, _ = make_deps(tmp_path)
+    out = (await call(deps, {"product": "Aurora"})).structured_content
+    assert out["reporting_rules"] == REPORTING_RULES
+    assert out["contracts"]["kept_by_class"]["instrument only"] == 1
+    assert out["grants"]["kept_by_class"] == {"instrument only": 0, "bundled": 0, "service": 0,
+                                              "accessory / consumable": 0, "unclear": 0}
+
+
 async def test_ready_n_instrument_is_allowed_and_labelled(tmp_path):
     deps, _ = make_deps(tmp_path)
     out = (await call(deps, {"product": "ID7000"})).structured_content

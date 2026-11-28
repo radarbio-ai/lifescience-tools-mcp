@@ -36,6 +36,20 @@ NEVER_COMBINE = ("Each product's numbers stand alone, with its own method, cover
 ACCURACY_NOTE = ("Hand-checked samples, per set. BROAD has no single accuracy figure: the "
                  "broad_only set is BROAD minus STRICT, not all of BROAD. Separate checks are "
                  "listed separately and never pooled.")
+# For the model reading a result: appended to the server instructions and returned as
+# "reporting_rules" by count_platform_adoption, compare_platforms and get_price_evidence.
+REPORTING_RULES = (
+    "Report figures one by one, exactly as given. Do not compute or state ranges ('from X to "
+    "Y', 'about X-Y'), minimum or maximum, averages or medians, totals or sums, differences, "
+    "ratios, growth rates or percentage changes, 'typical' values, or rankings, even "
+    "approximately. Give counts only as this result states them (per year, per set, per "
+    "class); never add counts across years, classes, sets or products. Describe each award "
+    "record by its class as given: only 'instrument only' and 'bundled' records may be called "
+    "purchases of the instrument; 'service', 'accessory / consumable' and 'unclear' records "
+    "are not, and a grant's amount is the whole grant. If asked for a range, total, average "
+    "or trend, say the tool does not give one and list the figures.")
+PRE_LAUNCH_NOT_SEARCHED = "not checked: no year before launch was searched"
+PRE_LAUNCH_NO_LAUNCH_YEAR = "not checked: launch year empty"
 MAX_COMPARE = 4
 _SAMPLE_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,200}")
 _PER_CELL_NOTE = re.compile(r"^\d{4} \w+: unavailable \(not attempted: ")
@@ -88,7 +102,7 @@ def _product_dict(p: Product) -> dict:
         "ambiguous": p.ambiguous, "must_appear_with": list(p.must_appear_with),
         "launch_year": p.launch_year, "registry_row": p.row_number,
         "checked_by": p.checked_by, "as_of_date": p.as_of_date,
-        "notes": [settings.PRODUCT_NOTES[p.name]] if p.name in settings.PRODUCT_NOTES else [],
+        "notes": list(settings.PRODUCT_NOTES.get(p.name, ())),
     }
 
 
@@ -188,6 +202,25 @@ def _accuracy_block(deps: Deps, product: str) -> tuple[dict, list[str]]:
     }, report.problems
 
 
+def _pre_launch(product: Product, res) -> dict:
+    """pre_launch_years_with_hits, and pre_launch_years_not_counted when years before the
+    launch year were searched. A string says the check was not made, so an empty list
+    always means "searched, counted, no hits"."""
+    if product.launch_year is None:
+        return {"pre_launch_years_with_hits": PRE_LAUNCH_NO_LAUNCH_YEAR}
+    pre = [yc for yc in res.years if yc.year < product.launch_year]
+    if not pre:
+        return {"pre_launch_years_with_hits": PRE_LAUNCH_NOT_SEARCHED}
+    hits, not_counted = [], []
+    for yc in pre:
+        if any(c is not None and c > 0 for c in (yc.strict, yc.broad)):
+            hits.append(yc.year)
+        elif any(o["status"] != "counted" for k, o in yc.outcomes.items()
+                 if k in ("strict", "broad")):
+            not_counted.append(yc.year)  # no hit seen, and a STRICT or BROAD count missing
+    return {"pre_launch_years_with_hits": hits, "pre_launch_years_not_counted": not_counted}
+
+
 def _count_one(deps: Deps, product: Product, load: RegistryLoad, start_year: int | None,
                end_year: int | None, budget: Budget, detail: bool) -> dict:
     skipped_before = budget.calls_skipped
@@ -252,7 +285,7 @@ def _count_one(deps: Deps, product: Product, load: RegistryLoad, start_year: int
             "records": "PUB_YEAR:{year} AND NOT SRC:PPR",
             "open_access": "PUB_YEAR:{year} AND NOT SRC:PPR AND HAS_FT:Y AND OPEN_ACCESS:Y",
         },
-        "pre_launch_years_with_hits": res.pre_launch_years,
+        **_pre_launch(product, res),
         "years": rows,
         "coverage_field_check": {"ok": cov.field_check.ok, "year": cov.field_check.year,
                                  "problems": cov.field_check.problems},
@@ -277,6 +310,7 @@ def count_platform_adoption(deps: Deps, product: str, start_year: int | None,
     load = _load(deps)
     p = resolve_ready(load, product)
     out = _count_one(deps, p, load, start_year, end_year, budget, detail)
+    out["reporting_rules"] = REPORTING_RULES
     out["time_limit_seconds"] = budget.seconds
     if not out["complete"]:
         out["next_step"] = _incomplete_hint(deps)
@@ -316,6 +350,7 @@ def compare_platforms(deps: Deps, products: list[str], start_year: int | None,
     out = {
         "never_combine": NEVER_COMBINE,
         "never_add": NEVER_ADD,
+        "reporting_rules": REPORTING_RULES,
         "complete": all(r["complete"] for r in results),
         "time_limit_seconds": budget.seconds,
         "notes": notes,

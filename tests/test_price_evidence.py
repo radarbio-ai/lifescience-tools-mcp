@@ -273,6 +273,61 @@ def test_contracts_are_not_judged_on_a_title():
     assert c["kept"] == 1 and c["excluded"]["named_in_abstract_only"]["count"] == 0
 
 
+# ---- the real Aurora list (27 Nov search rows), kept_by_class ---------------------------
+
+AURORA_ROWS = json.loads((Path(__file__).resolve().parent / "price_aurora_records.json")
+                         .read_text("utf-8"))
+CLASS_ORDER = ["instrument only", "bundled", "service", "accessory / consumable", "unclear"]
+
+
+def test_real_aurora_list_kept_by_class():
+    c_rows, g_rows = AURORA_ROWS["contracts"], AURORA_ROWS["grants"]
+    out, _ = run(3, {"Cytek Aurora": {"contracts": c_rows, "grants": g_rows}},
+                 details_for(c_rows + g_rows))
+    c, g = out["contracts"], out["grants"]
+    assert (c["api_total"], c["kept"], c["excluded"]["sibling_model"]["count"]) == (86, 78, 8)
+    assert c["kept_by_class"] == {"instrument only": 17, "bundled": 6, "service": 52,
+                                  "accessory / consumable": 1, "unclear": 2}
+    assert list(c["kept_by_class"]) == CLASS_ORDER
+    assert g["kept"] == 6 and g["excluded"]["named_in_abstract_only"]["award_ids"] == [
+        "S10OD030432"]
+    assert g["kept_by_class"] == {"instrument only": 6, "bundled": 0, "service": 0,
+                                  "accessory / consumable": 0, "unclear": 0}
+    for lst in (c, g):
+        assert sum(lst["kept_by_class"].values()) == lst["kept"] == len(lst["records"])
+
+
+def test_kept_by_class_is_none_when_no_records_are_listed():
+    rows = [search_row(f"A{i:05d}", "ATTUNE NXT FLOW CYTOMETER") for i in range(1271)]
+    out, _ = run(67, {"Attune NxT": {"contracts": rows}})
+    assert out["contracts"]["records"] is None and out["contracts"]["kept_by_class"] is None
+
+
+def test_price_core_has_no_reporting_rules():
+    out, _ = run(3, {})
+    assert "reporting_rules" not in out
+
+
+def test_outlier_flag_names_the_middle_value_not_typical():
+    rows, details = outlier_rows()
+    out, _ = run(3, {"Cytek Aurora": {"contracts": rows}}, details)
+    f4 = [f for f in flags_by_id(out)["F4"] if f.startswith("outlier")]
+    assert f4 == ["outlier: more than 2× the middle value of comparable records (value not "
+                  "shown) (5 instrument-only records with 5 lasers)"]
+    assert "typical" not in json.dumps(out)
+
+
+def test_outlier_low_flag_wording():
+    five = [search_row(f"L{i}", "CYTEK AURORA 5 LASER FLOW CYTOMETER") for i in range(5)]
+    totals = [400000.0, 410000.0, 420000.0, 430000.0, 100000.0]
+    details = {r["generated_internal_id"]: detail_body(r["generated_internal_id"], t)
+               for r, t in zip(five, totals)}
+    out, _ = run(3, {"Cytek Aurora": {"contracts": five}}, details)
+    assert [f for f in flags_by_id(out)["L4"] if f.startswith("outlier")] == [
+        "outlier: less than half the middle value of comparable records (value not shown) "
+        "(5 instrument-only records with 5 lasers)"]
+
+
 # ---- count vs search mismatch -----------------------------------------------------------
 
 def count_says(grants):

@@ -214,12 +214,12 @@ def test_coverage_says_registry_not_used():
 def test_aurora_label_and_family_note():
     epmc = EuropePMC(make_http(FakeEuropePMC(lambda q: 1)))
     res = count_adoption(AURORA, epmc, today=lambda: TODAY, start_year=2024, end_year=2024)
-    assert res.label == "Aurora family (analyzer + CS)"
+    assert res.label == "Aurora family (incl. CS, Evo)"
     assert any("include Aurora CS papers" in n and "never add the two" in n for n in res.notes)
     other = count_adoption(AURORA_CS, epmc, today=lambda: TODAY, start_year=2024, end_year=2024)
     assert other.label == "Aurora CS"
     assert not any("include Aurora CS papers" in n for n in other.notes)
-    assert settings.DISPLAY_LABELS == {"Aurora": "Aurora family (analyzer + CS)"}
+    assert settings.DISPLAY_LABELS == {"Aurora": "Aurora family (incl. CS, Evo)"}
 
 
 # ---- sentence matching ignores ™/®, quotes verbatim ---------------------------------------

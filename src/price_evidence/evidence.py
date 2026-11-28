@@ -14,8 +14,9 @@ Steps, per award group (contracts and grants, separate lists):
   4. Each kept record is classified (rules, not hand-checked; grants on the title only)
      and flagged. Its award total is total_obligation from the award detail, fetched
      unless it is a service record.
-No range, average, sum or ranking is computed for output. The outlier flag compares one
-record with the typical award total of comparable records; that figure is not shown.
+No range, average, sum or ranking is computed for output. kept_by_class counts the kept
+records per class (records, never amounts). The outlier flag compares one record with the
+middle value (median) of comparable records' award totals; that value is not shown.
 """
 
 from __future__ import annotations
@@ -28,12 +29,22 @@ from instrument_adoption.queries import is_bare
 from instrument_adoption.registry import Product
 
 from . import settings
-from .classify import ACCESSORY, INSTRUMENT_ONLY, SERVICE, classify, dla_cut_off, grant_title
+from .classify import (
+    ACCESSORY,
+    BUNDLED,
+    INSTRUMENT_ONLY,
+    SERVICE,
+    UNCLEAR,
+    classify,
+    dla_cut_off,
+    grant_title,
+)
 from .siblings import Sibling, find_siblings, siblings_named
 from .textmatch import must_appear_ok, normalize, phrase_in, tokens_in
 from .usaspending import BeforeCall, ListOutcome, USAspending
 
 GROUP_ORDER = ("contracts", "grants")
+CLASSES = (INSTRUMENT_ONLY, BUNDLED, SERVICE, ACCESSORY, UNCLEAR)  # kept_by_class order
 
 
 def plan_terms(product: Product) -> tuple[list[str], list[dict], list[dict]]:
@@ -124,14 +135,12 @@ def _outlier_flags(records: list[dict]) -> None:
         if r not in group or len(group) < settings.OUTLIER_MIN_GROUP:
             r["flags"].append("outlier check not possible (fewer than 4 comparable records)")
             continue
-        typical = statistics.median(amount(x) for x in group if x is not r)
+        middle = statistics.median(amount(x) for x in group if x is not r)
         a = amount(r)
-        if a > settings.OUTLIER_HIGH * typical:
-            r["flags"].append("outlier: more than 2× the typical award total of comparable "
-                              f"records ({basis})")
-        elif a < settings.OUTLIER_LOW * typical:
-            r["flags"].append("outlier: less than half the typical award total of comparable "
-                              f"records ({basis})")
+        if a > settings.OUTLIER_HIGH * middle:
+            r["flags"].append(f"outlier: more than 2× {settings.OUTLIER_BASIS} ({basis})")
+        elif a < settings.OUTLIER_LOW * middle:
+            r["flags"].append(f"outlier: less than half {settings.OUTLIER_BASIS} ({basis})")
 
 
 def _record(row: dict, group: str, product: Product, products: list[Product],
@@ -184,7 +193,8 @@ def _group_list(group: str, term_outcomes: list[ListOutcome], product: Product,
     summary = [{"term": o.term, "status": o.status, "api_total": o.api_total,
                 "complete": o.complete, "reason": o.reason} for o in term_outcomes]
     base = {"status": None, "api_total": None, "complete": False, "records": None,
-            "term_outcomes": summary, "requests": requests, "calling_again_helps": True}
+            "kept_by_class": None, "term_outcomes": summary, "requests": requests,
+            "calling_again_helps": True}
 
     failed = [o for o in term_outcomes if o.status in ("unavailable", "rejected")]
     if failed:
@@ -241,7 +251,9 @@ def _group_list(group: str, term_outcomes: list[ListOutcome], product: Product,
     no_id = sum(o.rows_without_id for o in term_outcomes)
     out = {**base, "status": "found" if merged or no_id else "nothing_found",
            "api_total": sum(o.api_total or 0 for o in term_outcomes),
-           "complete": not reasons, "kept": len(records), "excluded": excluded,
+           "complete": not reasons, "kept": len(records),
+           "kept_by_class": {c: sum(1 for r in records if r["class"] == c) for c in CLASSES},
+           "excluded": excluded,
            "rows_without_id": no_id, "records": records, "calling_again_helps": helps}
     if reasons:
         out["incomplete_reason"] = "; ".join(reasons)
@@ -278,7 +290,8 @@ def price_evidence(product: Product, products: list[Product], fetcher: USAspendi
                   "name (Ambiguous = Y)")
         for g in groups:
             out[g] = {"status": "rejected", "api_total": None, "complete": False,
-                      "records": None, "reason": reason, "term_outcomes": [], "requests": []}
+                      "records": None, "kept_by_class": None, "reason": reason,
+                      "term_outcomes": [], "requests": []}
         out["complete"] = False
         return out
 

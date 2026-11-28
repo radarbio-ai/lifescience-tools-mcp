@@ -66,3 +66,4 @@ OUTLIER_MIN_GROUP = 4
 OUTLIER_HIGH = 2.0
 OUTLIER_LOW = 0.5
 SMALL_AMOUNT = 5000.0
+OUTLIER_BASIS = "the middle value of comparable records (value not shown)"

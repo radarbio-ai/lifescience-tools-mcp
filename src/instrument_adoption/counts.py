@@ -146,8 +146,7 @@ def count_adoption(
             "registry": registry_provenance(product),
         },
     )
-    if product.name in settings.PRODUCT_NOTES:
-        result.notes.append(settings.PRODUCT_NOTES[product.name])
+    result.notes.extend(settings.PRODUCT_NOTES.get(product.name, ()))
     if clauses.strict_equals_broad:
         result.notes.append("STRICT and BROAD are the same query for this product.")
     if clauses.strict is None:

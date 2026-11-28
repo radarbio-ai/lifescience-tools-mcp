@@ -53,6 +53,7 @@ def get_price_evidence(deps: Deps, product: str, budget: Budget) -> dict:
     p = resolve_instrument(load, product)
     out = price_evidence(p, load.products, deps.usaspending, today=deps.today(),
                          before_call=budget.before_call)
+    out["reporting_rules"] = tools.REPORTING_RULES
     out["time_limit_seconds"] = budget.seconds
     if budget.calls_skipped:
         out["notes"].insert(0, f"{budget.calls_skipped} USAspending call(s) not attempted: "

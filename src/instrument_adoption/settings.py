@@ -17,15 +17,26 @@ DEFAULT_PARTIAL_CUTOFF = (7, 1)  # (month, day): previous year partial until 1 J
 
 # Display labels and notes keyed by Registry product name (the sheet is not changed).
 # "Cytek Aurora" also matches "Cytek Aurora CS", so the Aurora row counts the family.
-DISPLAY_LABELS = {"Aurora": "Aurora family (analyzer + CS)"}
-PRODUCT_NOTES = {
-    "Aurora": ("Counts include Aurora CS papers (\"Cytek Aurora\" also matches \"Cytek Aurora CS\"). "
-               "Aurora CS is also counted on its own row; never add the two."),
-    "Aurora CS": ("Aurora CS papers are also counted in the Aurora family row "
-                  "(\"Aurora family (analyzer + CS)\"); never add the two."),
+DISPLAY_LABELS = {"Aurora": "Aurora family (incl. CS, Evo)"}
+_AURORA_FAMILY = DISPLAY_LABELS["Aurora"]
+# Notes per product name, shown with its counts and lookup. They do not depend on the
+# Registry: "Cytek Aurora" matches CS and Evo papers whether or not those rows exist or
+# are Ready. The Aurora Evo note is shown once that row is Ready (lookup and counts show
+# notes only for Ready rows).
+PRODUCT_NOTES: dict[str, tuple[str, ...]] = {
+    "Aurora": (
+        "Counts include Aurora CS papers (\"Cytek Aurora\" also matches \"Cytek Aurora CS\"). "
+        "Aurora CS is also counted on its own row; never add the two.",
+        "Counts include Aurora Evo papers (\"Cytek Aurora\" also matches \"Cytek Aurora "
+        "Evo\"). Aurora Evo has its own Registry row; never add the two.",
+    ),
+    "Aurora CS": (f"Aurora CS papers are also counted in the Aurora family row "
+                  f"(\"{_AURORA_FAMILY}\"); never add the two.",),
+    "Aurora Evo": (f"Aurora Evo papers are also counted in the Aurora family row "
+                   f"(\"{_AURORA_FAMILY}\"); never add the two.",),
 }
 # Family row -> member rows whose papers it already counts. Never add them.
-FAMILY_MEMBERS = {"Aurora": ("Aurora CS",)}
+FAMILY_MEMBERS = {"Aurora": ("Aurora CS", "Aurora Evo")}
 # Hand-check verdict labels meaning "real use of a family member", per family row:
 # counted as real for that row and shown as "(incl. N Aurora CS)".
 FAMILY_MEMBER_VERDICTS = {"Aurora": {"CS": "Aurora CS"}}

@@ -12,3 +12,7 @@ build/
 
 # Local hand-check outputs (not committed)
 local/
+
+# Local MCP client settings hold full local paths
+.mcp.json
+.claude/settings.local.json
