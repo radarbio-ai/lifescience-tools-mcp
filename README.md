@@ -242,7 +242,7 @@ Use `--scope local` (this project, only for you; kept outside the repo). Never
 use `--scope project`: it writes a `.mcp.json` with your local paths into the
 repository. `.mcp.json` and `.claude/settings.local.json` are in `.gitignore`.
 
-## Price evidence rules (`get_price_evidence`, method "price 1.1")
+## Price evidence rules (`get_price_evidence`, method "price 1.2")
 
 - **Rows:** any Registry row with `Product Type` = `Instrument` (exact header,
   capital T). Ready = Y rows say "names checked"; Ready = N rows say "names not
@@ -250,8 +250,11 @@ repository. `.mcp.json` and `.claude/settings.local.json` are in `.gitignore`.
   as the 5-row sample), unknown names and names on several rows are refused
   before any request.
 - **Search:** `spending_by_award`, `description` filter, FY2019 (2018-10-01) to
-  today, `date_type` = `date_signed`. Contracts (A-D) and grants (02-05) are
-  separate calls and separate lists; IDVs are not searched. One count call per
+  today, `date_type` = `date_signed`. Contracts (A, B, C, D) and grants
+  (02, 03, 04, 05, F001, F002: USAspending's whole grants group, as measured from
+  `/api/v2/references/award_types/` on 2026-11-28; price 1.1 sent only 02-05 and
+  missed the F001 grants, all signed 2023 or later) are separate calls and
+  separate lists; IDVs are not searched. One count call per
   term comes first: 0 gives "nothing found" with no search, and more than 1,000
   awards (10 pages of 100) makes the list incomplete with no records.
 - **Terms:** the row's name and variants (TM/R symbols already removed). For
@@ -266,10 +269,17 @@ repository. `.mcp.json` and `.claude/settings.local.json` are in `.gitignore`.
   for this check only, a word joining letters and digits is split ("AURORA
   CS5-LASER" names Aurora CS). These checks run on the full description. Then,
   for **grants** only, every word of one of the row's terms must appear in the
-  title (the text before " - PROJECT SUMMARY/ABSTRACT", " - SUMMARY / ABSTRACT"
-  or " - PROJECT SUMMARY"), in any order; otherwise the grant is excluded as
-  `named_in_abstract_only` (the abstract only mentions the instrument). Every
-  exclusion is counted with its award IDs.
+  title, in any order. The title is the text before the first " - " (space,
+  hyphen, space), since grant descriptions read "TITLE - abstract" and the
+  abstract does not always start with "PROJECT SUMMARY" ("- WE REQUEST FUNDS",
+  "- B. PROJECT ABSTRACT"); without " - ", the text before a "PROJECT SUMMARY" /
+  "SUMMARY / ABSTRACT" marker, else the whole description. Otherwise the grant
+  is excluded as `named_in_abstract_only` (the abstract only mentions the
+  instrument). Every exclusion is counted with its award IDs. Limitation: a
+  grant whose title does
+  not name the instrument (e.g. "FULL SPECTRUM FLOW CYTOMETER") goes to
+  `named_in_abstract_only` even if it bought one; it is listed there with its
+  award ID.
 - **Class** (automatic, rules, not hand-checked): instrument only / bundled /
   service / accessory / consumable / unclear, with the reasons and the laser
   configuration when the description states it. A service word makes a record

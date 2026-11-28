@@ -39,8 +39,9 @@ ACCESSORY = "accessory / consumable"
 UNCLEAR = "unclear"
 
 _DLA_PREFIX = re.compile(r"^(\d{10})!")
-# NIH grant descriptions: "<TITLE> - PROJECT SUMMARY/ABSTRACT <abstract>", also
-# " - SUMMARY / ABSTRACT" and " - PROJECT SUMMARY" (seen in the 27 Nov Aurora grants).
+# Fallback only (grant_title cuts at the first " - " first): a summary marker written with
+# other whitespace around the hyphen. Forms seen: " - PROJECT SUMMARY/ABSTRACT",
+# " - SUMMARY / ABSTRACT", " - PROJECT SUMMARY".
 _GRANT_ABSTRACT = re.compile(r"\s+-\s+(?:PROJECT\s+)?SUMMARY\b(?:\s*/\s*ABSTRACT\b)?",
                              re.IGNORECASE)
 
@@ -101,9 +102,15 @@ def dla_cut_off(description: str, awarding_sub_agency: str | None) -> bool:
 
 
 def grant_title(description: str) -> str:
-    """The text before " - PROJECT SUMMARY/ABSTRACT" (or " - SUMMARY/ABSTRACT",
-    " - PROJECT SUMMARY"); the whole description when there is no such marker."""
+    """A grant's title: the text before the first " - " (space, hyphen, space). Grant
+    descriptions read "<TITLE> - <abstract>", and the abstract does not always start with
+    "PROJECT SUMMARY" (" - WE REQUEST FUNDS ...", " - B. PROJECT ABSTRACT ..."). Without
+    " - ", the text before a summary marker written with other spacing (" -  PROJECT
+    SUMMARY"); else the whole description (short NIH titles have no abstract)."""
     text = description or ""
+    cut = text.find(" - ")
+    if cut >= 0:
+        return text[:cut].rstrip()
     m = _GRANT_ABSTRACT.search(text)
     return text[:m.start()] if m else text
 

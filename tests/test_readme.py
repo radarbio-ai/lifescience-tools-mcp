@@ -14,12 +14,19 @@ def test_readme_has_no_personal_paths():
 
 
 def test_readme_price_section_is_current():
-    assert 'method "price 1.1"' in README and "price 1.0\")" not in README
+    assert 'method "price 1.2"' in README and "price 1.0\")" not in README
     for phrase in ("named_in_abstract_only", "calling again will not help",
                    "class judged on the title only", "kept_by_class",
                    "middle value of comparable records"):
         assert phrase in README, phrase
     assert "typical award total" not in README
+
+
+def test_readme_grants_group_and_title_limitation():
+    assert "grants (02-05)" not in README
+    assert "02, 03, 04, 05, F001, F002" in README
+    assert "/references/award_types/" in README
+    assert "FULL SPECTRUM FLOW CYTOMETER" in README   # the title-limitation example
 
 
 def test_readme_has_reporting_rules_and_new_label():

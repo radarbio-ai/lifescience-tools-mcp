@@ -107,7 +107,7 @@ def aurora() -> Product:
 
 COUNT_GROUPS = ("contracts", "direct_payments", "grants", "idvs", "loans", "other")
 CONTRACT_CODES = ["A", "B", "C", "D"]
-GRANT_CODES = ["02", "03", "04", "05"]
+GRANT_CODES = ["02", "03", "04", "05", "F001", "F002"]  # USAspending's grants group
 
 
 def search_row(award_id, description, *, amount=100000.0, signed="2023-08-29",
@@ -159,10 +159,12 @@ class FakeUSAspending:
             return httpx.Response(200, json={"results": results, "spending_level": "awards",
                                              "messages": []})
         if path.endswith("/search/spending_by_award/"):
-            codes = body["filters"]["award_type_codes"]
-            if codes == CONTRACT_CODES:
+            # Any codes from one group are accepted (rows are not split by code); a list
+            # mixing groups, or holding an unknown code, gets USAspending's 422.
+            codes = set(body["filters"]["award_type_codes"])
+            if codes and codes <= set(CONTRACT_CODES):
                 group = "contracts"
-            elif codes == GRANT_CODES:
+            elif codes and codes <= set(GRANT_CODES):
                 group = "grants"
             else:
                 return httpx.Response(422, json={

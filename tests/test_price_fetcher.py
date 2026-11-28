@@ -48,7 +48,8 @@ def test_search_body_is_exact():
 def test_grants_use_grant_codes_only():
     fake = FakeUSAspending()
     search(fetcher(fake), group="grants")
-    assert fake.requests[0][2]["filters"]["award_type_codes"] == ["02", "03", "04", "05"]
+    assert fake.requests[0][2]["filters"]["award_type_codes"] == ["02", "03", "04", "05",
+                                                                  "F001", "F002"]
 
 
 def test_only_known_groups_one_per_call():
@@ -195,6 +196,26 @@ def test_count_and_fetched_mismatch_is_incomplete_but_listed():
     assert out.status == "found" and len(out.records) == 3 and out.complete is False
     assert out.reason == ("count 5 vs fetched 3 (USAspending's count and its search disagree; "
                           "calling again will not help)")
+
+
+def test_grants_group_is_usaspendings_full_grants_group():
+    # measured from GET /api/v2/references/award_types/ on 2026-11-28
+    assert settings.GROUPS["grants"] == ("02", "03", "04", "05", "F001", "F002")
+    body = fetcher(FakeUSAspending()).search_body("Cytek Aurora", "grants", start=START, end=END)
+    assert body["filters"]["award_type_codes"] == ["02", "03", "04", "05", "F001", "F002"]
+    assert settings.GROUPS["contracts"] == ("A", "B", "C", "D")
+
+
+def test_fake_accepts_any_codes_of_one_group_and_rejects_mixed_groups():
+    fake = FakeUSAspending({"X": {"grants": [search_row("G1", "X", grant=True)]}})
+    http = make_http(fake, FakeClock(), max_retries=0)
+    url = settings.SEARCH_URL
+    base = {"filters": {"description": "X"}, "fields": [], "limit": 100, "page": 1}
+    for codes, status in ((["F001"], 200), (["02", "03", "04", "05", "F001", "F002"], 200),
+                          (["A", "B", "C", "D"], 200), (["A", "02"], 422), (["04", "07"], 422)):
+        body = {**base, "filters": {**base["filters"], "award_type_codes": codes}}
+        r = http.post_json_result(url, body)
+        assert r.status_code == status, codes
 
 
 def test_count_18_search_10_is_not_cached():

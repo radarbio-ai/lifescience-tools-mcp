@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-METHOD_VERSION = "price 1.1"
+METHOD_VERSION = "price 1.2"
 SOURCE_NAME = "USAspending.gov"
 
 API = "https://api.usaspending.gov/api/v2"
@@ -18,9 +18,12 @@ START_DATE = "2018-10-01"  # FY2019
 DATE_TYPE = "date_signed"  # base transaction date; drops awards brought in by later mods
 
 # One award-type group per search call (USAspending answers 422 to mixed groups).
+# Measured from GET /api/v2/references/award_types/ on 2026-11-28. The count endpoint's
+# "grants" bucket covers the whole group; F001 ("Grant") and F002 ("Cooperative
+# Agreement") are newer codes (the 8 "Cytek Aurora" F001 grants are all signed 2023+).
 GROUPS: dict[str, tuple[str, ...]] = {
     "contracts": ("A", "B", "C", "D"),
-    "grants": ("02", "03", "04", "05"),
+    "grants": ("02", "03", "04", "05", "F001", "F002"),
 }
 
 SEARCH_FIELDS = [

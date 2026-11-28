@@ -7,6 +7,7 @@ from price_evidence.classify import (
     BASIS,
     classify,
     dla_cut_off,
+    grant_title,
     laser_configuration,
     split_dla_prefix,
 )
@@ -81,6 +82,29 @@ def test_real_service_contracts_are_service(desc):
 def test_real_multi_unit_purchases_stay_bundled(desc):
     c = classify(desc, own_terms=AURORA)
     assert c.label == "bundled" and any("more than one unit" in r for r in c.reasons)
+
+
+@pytest.mark.parametrize("desc,title", [
+    # no " - ": the whole description (short NIH titles, 2019-2020 S10 grants)
+    ("CYTEK AURORA 5-LASER SPECTRAL FLOW CYTOMETER",
+     "CYTEK AURORA 5-LASER SPECTRAL FLOW CYTOMETER"),
+    ("CYTEK AURORA MULTIPARAMETER FLOW CYTOMETER", "CYTEK AURORA MULTIPARAMETER FLOW CYTOMETER"),
+    # a hyphen inside a word is not " - "
+    ("CYTEK 3-LASER AURORA", "CYTEK 3-LASER AURORA"),
+    # the first " - " ends the title, whatever follows (S10OD038194, S10OD038346)
+    ("ACQUISITION OF BD FACSDISCOVERY S8 SPECTRAL CELL SORTER - WE REQUEST FUNDS TO PURCHASE",
+     "ACQUISITION OF BD FACSDISCOVERY S8 SPECTRAL CELL SORTER"),
+    ("FULL SPECTRUM CELL SORTER WITH IMAGING ENHANCEMENT - B. PROJECT ABSTRACT THE BOSTON",
+     "FULL SPECTRUM CELL SORTER WITH IMAGING ENHANCEMENT"),
+    ("CYTEK AURORA CS - SUMMARY / ABSTRACT THE FLOW CYTOMETRY CORE", "CYTEK AURORA CS"),
+    # extra spaces around the hyphen still hold " - "; the title loses its trailing space
+    ("CYTEK AURORA FLOW CYTOMETER  -  PROJECT SUMMARY THE CORE", "CYTEK AURORA FLOW CYTOMETER"),
+    # no " - " (line break after the hyphen) but a summary marker: the fallback cuts there
+    ("CYTEK AURORA FLOW CYTOMETER -\nPROJECT SUMMARY THE CORE", "CYTEK AURORA FLOW CYTOMETER"),
+    ("", ""),
+])
+def test_grant_title(desc, title):
+    assert grant_title(desc) == title
 
 
 def test_another_registry_product_named_is_bundled():

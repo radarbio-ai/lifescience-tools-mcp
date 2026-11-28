@@ -290,11 +290,67 @@ def test_real_aurora_list_kept_by_class():
                                   "accessory / consumable": 1, "unclear": 2}
     assert list(c["kept_by_class"]) == CLASS_ORDER
     assert g["kept"] == 6 and g["excluded"]["named_in_abstract_only"]["award_ids"] == [
-        "S10OD030432"]
+        "S10OD030432", "R44GM151936", "S10OD032441", "S10OD038194", "S10OD038286",
+        "S10OD038306", "S10OD038346"]
     assert g["kept_by_class"] == {"instrument only": 6, "bundled": 0, "service": 0,
                                   "accessory / consumable": 0, "unclear": 0}
     for lst in (c, g):
         assert sum(lst["kept_by_class"].values()) == lst["kept"] == len(lst["records"])
+
+
+# Outcome of each of the 18 real "Cytek Aurora" grants (02-05 and F001), price 1.2.
+GRANT_OUTCOMES = {
+    "S10OD026833": "instrument only", "S10OD026859": "instrument only",
+    "S10OD026940": "instrument only", "S10OD028479": "instrument only",
+    "S10OD028605": "instrument only", "S10OD032325": "instrument only",
+    "S10OD030432": "named_in_abstract_only",   # BD FACSAria Fusion
+    "S10OD034193": "sibling_model", "S10OD034336": "sibling_model",
+    "S10OD034355": "sibling_model",
+    # F001 (signed 2023+)
+    "CE160094": "sibling_model",               # renovation; lists a Cytek Aurora-CS 5L
+    "R44GM151936": "named_in_abstract_only",   # SBIR for dyes; Aurora named in a list
+    "S10OD032441": "named_in_abstract_only",   # Thermo Bigfoot sorter
+    "S10OD038286": "named_in_abstract_only",   # buys a Cytek Aurora; title does not say so
+    "S10OD038306": "named_in_abstract_only",   # BD Symphony S6 sorter
+    "S10OD040289": "sibling_model",            # Cytek Aurora CS
+    # BD FACSDiscover S8 grants with no " - PROJECT SUMMARY" marker (" - WE REQUEST ...",
+    # " - B. PROJECT ABSTRACT"); the title is the text before the first " - ".
+    "S10OD038194": "named_in_abstract_only",
+    "S10OD038346": "named_in_abstract_only",
+}
+
+
+def test_real_aurora_grants_all_18_with_f001():
+    c_rows, g_rows = AURORA_ROWS["contracts"], AURORA_ROWS["grants"]
+    assert len(g_rows) == 18
+    out, fake = run(3, {"Cytek Aurora": {"contracts": c_rows, "grants": g_rows}},
+                    details_for(c_rows + g_rows))
+    g = out["grants"]
+    assert (g["api_total"], g["complete"], out["complete"]) == (18, True, True)
+    got = {r["award_id"]: r["class"] for r in g["records"]}
+    for key, value in g["excluded"].items():
+        got.update({a: key for a in value["award_ids"]})
+    assert got == GRANT_OUTCOMES
+    assert g["kept"] == 6 and g["kept_by_class"] == {
+        "instrument only": 6, "bundled": 0, "service": 0, "accessory / consumable": 0,
+        "unclear": 0}
+    assert {k: v["count"] for k, v in g["excluded"].items()} == {
+        "sibling_model": 5, "prefix_only": 0, "must_appear_missing": 0,
+        "named_in_abstract_only": 7}
+    grant_searches = [b for _, p, b in fake.requests if p.endswith("/spending_by_award/")
+                      and "F001" in b["filters"]["award_type_codes"]]
+    assert grant_searches and grant_searches[0]["filters"]["award_type_codes"] == [
+        "02", "03", "04", "05", "F001", "F002"]
+
+
+def test_grants_count_18_search_10_is_still_incomplete():
+    # what price 1.1 saw: the count's grants bucket holds F001, the search did not ask for it
+    g10 = [r for r in AURORA_ROWS["grants"] if r["Award ID"].startswith("S10OD0")][:10]
+    out, _ = run(3, {"Cytek Aurora": {"grants": g10}}, details_for(g10),
+                 override=count_says(18))
+    g = out["grants"]
+    assert g["complete"] is False and "count 18 vs fetched 10" in g["incomplete_reason"]
+    assert out["next_step"] == settings.MISMATCH_NEXT
 
 
 def test_kept_by_class_is_none_when_no_records_are_listed():
@@ -477,14 +533,14 @@ def test_ready_labels():
 
 def test_provenance_and_notes():
     out, _ = run(3, {})
-    assert out["method_version"] == "price 1.1"
+    assert out["method_version"] == "price 1.2"
     assert out["source"] == "USAspending.gov"
     assert out["endpoint"] == "https://api.usaspending.gov/api/v2/search/spending_by_award/"
     assert out["run_started_at"] == "2026-11-27T10:00:00Z"
     assert out["registry"]["row"] == 3 and out["registry"]["checked_by"] == "SMP"
     assert out["period"] == {"start": "2018-10-01", "end": "2026-11-27", "date_type": "date_signed"}
     assert out["award_groups"] == {"contracts": ["A", "B", "C", "D"],
-                                   "grants": ["02", "03", "04", "05"]}
+                                   "grants": ["02", "03", "04", "05", "F001", "F002"]}
     req = out["count_requests"][0]
     assert req["body"]["filters"]["description"] == "Cytek Aurora"
     assert req["fetched_at"] == "2026-11-27T10:00:00Z" and req["from_cache"] is False
