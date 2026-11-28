@@ -8,6 +8,7 @@ not a sibling term: it cannot tell the two apart.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 
 from instrument_adoption.registry import Product
@@ -43,12 +44,24 @@ def find_siblings(product: Product, products: list[Product]) -> list[Sibling]:
     return out
 
 
+_LETTER_DIGIT = re.compile(r"(?<=[a-z])(?=[0-9])|(?<=[0-9])(?=[a-z])")
+
+
+def _split_letter_digit(text: str) -> str:
+    """normalize(), then letters and digits joined in one word are split: "cs5" -> "cs 5"."""
+    return _LETTER_DIGIT.sub(" ", normalize(text))
+
+
 def siblings_named(description: str, siblings: list[Sibling]) -> list[Sibling]:
-    """The siblings (one per row) whose term appears in the description."""
+    """The siblings (one per row) whose term appears in the description as whole words.
+    Here only, a word joining letters and digits is split, on both sides: "AURORA CS5-LASER"
+    names "Aurora CS" (CS, 5 lasers). Everywhere else phrase_in keeps "cs5" whole."""
+    text = f" {_split_letter_digit(description)} "
     seen: set[int] = set()
     out: list[Sibling] = []
     for s in siblings:
-        if s.row not in seen and phrase_in(s.term, description):
+        term = _split_letter_digit(s.term)
+        if s.row not in seen and term and f" {term} " in text:
             seen.add(s.row)
             out.append(s)
     return out

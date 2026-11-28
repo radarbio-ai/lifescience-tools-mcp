@@ -28,6 +28,12 @@ def phrase_in(term: str, text: str) -> bool:
     return f" {t} " in f" {normalize(text)} "
 
 
+def tokens_in(term: str, text: str) -> bool:
+    """Every word of term appears in text as a whole word, in any order."""
+    words = normalize(term).split()
+    return bool(words) and set(words) <= set(normalize(text).split())
+
+
 def must_appear_ok(product: Product, text: str) -> bool:
     """For an Ambiguous = Y row with "Must appear with" terms, one of them must be in
     the text. Other rows always pass."""

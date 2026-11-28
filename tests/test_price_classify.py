@@ -48,6 +48,41 @@ def test_class(desc, own, label):
     assert c.basis == BASIS == "automatic (rules), not hand-checked"
 
 
+# Real Aurora service contracts (USAspending, 27 Nov cache) that price 1.0 called "bundled"
+# because of a number word, "(2)", a join word before the service word, or a purchase word.
+@pytest.mark.parametrize("desc", [
+    "CELLINSIGHT CX7, VEVO 3100, AND CYTEK AURORA 5 PREVENTATIVE MAINTENANCE",
+    "PREVENTATIVE MAINTENANCE AGREEMENT FOR CYTEK AURORA FLOW CYTOMETRY SYSTEM, FOR A BASE PERIOD "
+    "OF ONE YEAR (12 MONTHS) AND FOUR (ONE YEAR) OPTIONS",
+    "BASE PERIOD - MAINTENANCE SERVICES FOR SIX (6) CYTEK AURORA DEVICES TO MAINTAIN OPTIMAL "
+    "PERFORMANCE IN SUPPORT OF THE NCI/CCR. FOUR (4) CYTEK AURORA 5 LASER W/ LOADER ; ONE (1) "
+    "CYTEK AURORA 4 LASER W/ LOADER; AND ONE (1) CYTEK AURORA CELL SORTER",
+    "THIS ACQUISITION IS TO PROCURE MAINTENANCE SERVICES FOR CYTEK AURORA",
+    "SERVICE AGREEMENTS FOR TWO CYTEK AURORA 5 LASER WITH LOADER - UV/V/B/YG/R - PREMIUM",
+    "CYTEK AURORA 5 LASER AND SAMPLE LOADER 1 YEAR SERVICE AND MAINTENANCE AGREEMENT",
+    "CYTEK AURORA 5 LASER PREMIUM SERVICE CONTRACTS (2)",
+    "CYTEK AURORA 5 LASER AND SAMPLE LOADER PREMIUM SERVICE AGREEMENT",
+    "BASE YEAR OF ANNUAL MAINTENANCE AGREEMENT FOR TWO (2) CYTEK AURORA INSTRUMENT SYSTEMS (WITH "
+    "TWO OPTION YEARS)",
+    "CYTEK AURORA 5 LASER WITH LOADER - UV/V/B/YG/R PREMIUM SERVICE AGREEMENT",
+    "CYTEK AURORA 5 LASER WITH LOADER - UV/V/B/YG/R - PREMIUM SERVICE AGREEMENT",
+    "ANNUAL MAINTENANCE/SERVICE ON TWO CYTEK AURORA FLOW CYTOMETRY SYSTEMS",
+    "SERVICING AND MAINTENANCE AGREEMENT FOR CYTEK AURORA 5 LASER.",
+])
+def test_real_service_contracts_are_service(desc):
+    c = classify(desc, own_terms=AURORA)
+    assert c.label == "service", c.reasons
+
+
+@pytest.mark.parametrize("desc", [
+    "TWO (2) CYTEK AURORA 5 FLOW CYTOMETERS",
+    "TWO (2) CYTEK AURORA 5 FLOW CYTOMETERS FOR THE IRF",
+])
+def test_real_multi_unit_purchases_stay_bundled(desc):
+    c = classify(desc, own_terms=AURORA)
+    assert c.label == "bundled" and any("more than one unit" in r for r in c.reasons)
+
+
 def test_another_registry_product_named_is_bundled():
     c = classify("CELL AND VIRION ANALYSIS EQUIPMENT (CYTOFLEX S AND CYTOFLEX SRT) CELL CYTOMETER "
                  "AND SORTER SYSTEM", own_terms=("CytoFLEX S",),

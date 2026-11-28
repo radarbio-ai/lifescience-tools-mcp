@@ -6,11 +6,14 @@ Steps, per award group (contracts and grants, separate lists):
      not sent (its records are a subset); it is listed with covered_by.
   2. One count call per term, then the paged search (skipped when the count is 0, or
      over the page cap, which makes the list incomplete with no records).
-  3. Local checks: whole-word phrase match (else "prefix_only"), "Must appear with" for
-     ambiguous rows, and siblings named. Excluded records are counted and their award
-     IDs listed; they are never silently dropped.
-  4. Each kept record is classified (rules, not hand-checked) and flagged. Its award
-     total is total_obligation from the award detail, fetched unless it is a service record.
+  3. Local checks, in order, on the full description: whole-word phrase match (else
+     "prefix_only"), "Must appear with" for ambiguous rows, and siblings named. Then, for
+     grants only: every word of one of the row's terms must be in the title (the text
+     before " - PROJECT SUMMARY/ABSTRACT"), else "named_in_abstract_only". Excluded records
+     are counted and their award IDs listed; they are never silently dropped.
+  4. Each kept record is classified (rules, not hand-checked; grants on the title only)
+     and flagged. Its award total is total_obligation from the award detail, fetched
+     unless it is a service record.
 No range, average, sum or ranking is computed for output. The outlier flag compares one
 record with the typical award total of comparable records; that figure is not shown.
 """
@@ -25,9 +28,9 @@ from instrument_adoption.queries import is_bare
 from instrument_adoption.registry import Product
 
 from . import settings
-from .classify import ACCESSORY, INSTRUMENT_ONLY, SERVICE, classify, dla_cut_off
+from .classify import ACCESSORY, INSTRUMENT_ONLY, SERVICE, classify, dla_cut_off, grant_title
 from .siblings import Sibling, find_siblings, siblings_named
-from .textmatch import must_appear_ok, normalize, phrase_in
+from .textmatch import must_appear_ok, normalize, phrase_in, tokens_in
 from .usaspending import BeforeCall, ListOutcome, USAspending
 
 GROUP_ORDER = ("contracts", "grants")
@@ -83,7 +86,13 @@ def _empty_excluded(product: Product) -> dict:
     return {"sibling_model": {"count": 0, "award_ids": [], "siblings": []},
             "prefix_only": {"count": 0, "award_ids": []},
             "must_appear_missing": {"count": 0, "award_ids": [],
-                                    "must_appear_with": list(product.must_appear_with)}}
+                                    "must_appear_with": list(product.must_appear_with)},
+            "named_in_abstract_only": {"count": 0, "award_ids": []}}
+
+
+def _title_terms(product: Product) -> list[str]:
+    """The row's terms a grant title is tested against (bare ambiguous names excluded)."""
+    return [t for t in product.all_names if not is_bare(product, t) and normalize(t)]
 
 
 def _outlier_flags(records: list[dict]) -> None:
@@ -132,13 +141,15 @@ def _record(row: dict, group: str, product: Product, products: list[Product],
     gid = row.get("generated_internal_id")
     cut = dla_cut_off(desc, row.get("Awarding Sub Agency"))
     own = tuple(product.all_names)
-    c = classify(desc, own_terms=own, cut_off=cut,
-                 other_products=_other_products(desc, product, products, siblings))
+    judged = grant_title(desc) if group == "grants" else desc
+    c = classify(judged, own_terms=own, cut_off=cut,
+                 other_products=_other_products(judged, product, products, siblings))
     flags: list[str] = []
     if cut:
         flags.append(settings.CUT_OFF_FLAG)
     if group == "grants":
         flags.append(settings.GRANT_FLAG)
+        flags.append(settings.GRANT_TITLE_FLAG)
     signed = row.get(settings.SIGNED_DATE_FIELD)
     if c.label == SERVICE:
         amount: dict = {"status": "not fetched: service record"}
@@ -173,7 +184,7 @@ def _group_list(group: str, term_outcomes: list[ListOutcome], product: Product,
     summary = [{"term": o.term, "status": o.status, "api_total": o.api_total,
                 "complete": o.complete, "reason": o.reason} for o in term_outcomes]
     base = {"status": None, "api_total": None, "complete": False, "records": None,
-            "term_outcomes": summary, "requests": requests}
+            "term_outcomes": summary, "requests": requests, "calling_again_helps": True}
 
     failed = [o for o in term_outcomes if o.status in ("unavailable", "rejected")]
     if failed:
@@ -185,6 +196,7 @@ def _group_list(group: str, term_outcomes: list[ListOutcome], product: Product,
         return {**base, "status": "found",
                 "api_total": sum(o.api_total or 0 for o in capped) or None,
                 "incomplete_reason": "; ".join(f"{o.term}: {o.reason}" for o in capped)}
+    title_terms = _title_terms(product)
 
     merged: dict[str, dict] = {}
     for o in term_outcomes:
@@ -212,18 +224,25 @@ def _group_list(group: str, term_outcomes: list[ListOutcome], product: Product,
                 if s.label not in sm["siblings"]:
                     sm["siblings"].append(s.label)
             continue
+        if group == "grants" and not any(tokens_in(t, grant_title(desc)) for t in title_terms):
+            excluded["named_in_abstract_only"]["count"] += 1
+            excluded["named_in_abstract_only"]["award_ids"].append(aid)
+            continue
         records.append(_record(row, group, product, products, siblings, fetcher, before_call))
     _outlier_flags(records)
 
     reasons = [f"{o.term}: {o.reason}" for o in term_outcomes if not o.complete]
+    helps = any(not o.complete and o.retry_helps for o in term_outcomes)
     missing = [r for r in records if r["amount"]["status"] in ("unavailable", "rejected")]
     if missing:
         why = sorted({r["amount"]["reason"] for r in missing})
         reasons.append(f"{len(missing)} award total(s) not fetched: " + "; ".join(why))
-    out = {**base, "status": "found" if merged else "nothing_found",
+        helps = True
+    no_id = sum(o.rows_without_id for o in term_outcomes)
+    out = {**base, "status": "found" if merged or no_id else "nothing_found",
            "api_total": sum(o.api_total or 0 for o in term_outcomes),
            "complete": not reasons, "kept": len(records), "excluded": excluded,
-           "records": records}
+           "rows_without_id": no_id, "records": records, "calling_again_helps": helps}
     if reasons:
         out["incomplete_reason"] = "; ".join(reasons)
     return out
@@ -290,5 +309,6 @@ def price_evidence(product: Product, products: list[Product], fetcher: USAspendi
                              before_call)
     out["complete"] = all(out[g]["complete"] for g in groups)
     if not out["complete"]:
-        out["next_step"] = settings.CALL_AGAIN
+        helps = any(out[g]["calling_again_helps"] for g in groups if not out[g]["complete"])
+        out["next_step"] = settings.CALL_AGAIN if helps else settings.MISMATCH_NEXT
     return out

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-METHOD_VERSION = "price 1.0"
+METHOD_VERSION = "price 1.1"
 SOURCE_NAME = "USAspending.gov"
 
 API = "https://api.usaspending.gov/api/v2"
@@ -40,6 +40,7 @@ AMOUNT_LABEL = "award total (total obligation)"
 NEVER = ("Each amount is one award's total obligation, not a price. Amounts are listed one "
          "by one and are never combined or ranked.")
 GRANT_FLAG = "grant: award total of the whole grant, not a purchase"
+GRANT_TITLE_FLAG = "grant: class judged on the title only (text before the abstract)"
 CUT_OFF_FLAG = "cut off by source"
 DLA_SUB_AGENCY = "Defense Logistics Agency"
 DLA_TEXT_LIMIT = 40  # characters after the 10-digit + "!" prefix
@@ -55,6 +56,10 @@ INSTRUMENT = "Instrument"
 CALL_AGAIN = ("Call again with the same arguments: lists and award totals already fetched "
               "are cached and come back without a new request. A list over the page cap "
               "stays incomplete.")
+MISMATCH_REASON = ("USAspending's count and its search disagree; calling again will not help")
+MISMATCH_NEXT = ("Calling again will not help: USAspending's count and its search return "
+                 "different numbers of awards (see incomplete_reason). The records listed are "
+                 "the ones the search returned; such a list is never cached.")
 
 # Outlier rule (decided 2026-11-27, before any results were seen).
 OUTLIER_MIN_GROUP = 4

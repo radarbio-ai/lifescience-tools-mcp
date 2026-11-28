@@ -1,8 +1,11 @@
 """Siblings come from the Registry: another row whose name or variant contains this
 row's term as whole words."""
 
+import pytest
+
 from instrument_adoption.registry import Product
 from price_evidence.siblings import find_siblings, siblings_named
+from price_evidence.textmatch import phrase_in
 
 from .conftest import price_products
 
@@ -49,6 +52,26 @@ def test_siblings_named_in_a_description():
     assert rows_of(siblings_named("6-MOS SVC CYTEK AURORA-CS 5-LASER", sibs)) == [4]
     assert siblings_named("CYTEK AURORA 5 LASER FLOW CYTOMETER", sibs) == []
     assert rows_of(siblings_named("CYTEK AURORA EVO SPECTRAL ANALYZER", sibs)) == [84]
+
+
+def test_letter_digit_join_names_a_sibling():
+    # 75N93024P00630: "CS5" is CS + 5 lasers
+    sibs = find_siblings(ROW[3], PRODUCTS)
+    d = "PRORATED (9-MONTH) SERVICE AGREEMENT FOR CYTEK AURORA CS5-LASER INSTRUMENT SYSTEM"
+    assert rows_of(siblings_named(d, sibs)) == [4]
+
+
+def test_letter_digit_split_is_only_inside_siblings_named():
+    assert phrase_in("Cytek Aurora CS", "CYTEK AURORA CS5-LASER") is False
+
+
+@pytest.mark.parametrize("desc", [
+    "CYTEK AURORA CYTOMETER SYSTEM ANNUAL SERVICE",                       # 75N93021P00892
+    "CYTEK AURORA CYTOMETRY SYSTEM//S/A CORRECTED COMPLETION AND ULTIMATE COMPLETION DATE "
+    "IV&V FY19 Q4//",                                                     # HU000119PT088
+])
+def test_words_with_the_initials_c_s_are_not_aurora_cs(desc):
+    assert siblings_named(desc, find_siblings(ROW[3], PRODUCTS)) == []
 
 
 def test_identical_term_in_two_rows_is_not_a_sibling_term():

@@ -2,17 +2,23 @@
 
 Classes: "instrument only", "bundled", "service", "accessory / consumable", "unclear".
 Decision order (first that applies):
-  1. service      - a service word, not an add-on, no purchase word, no quantity
-  2. bundled      - more than one unit
-  3. bundled      - service as an add-on ("... WITH ... SERVICE") or with a purchase word
-  4. bundled      - extras (autosampler, loader, software, ...) together with an instrument word
-  5. bundled      - a consumable joined to an instrument ("... WITH REAGENT KIT")
-  6. bundled      - another Registry product named
-  7. unclear      - "brand name or equal" (no firm model)
-  8. accessory / consumable - accessory or consumable words without an instrument
-  9. unclear      - no instrument word and more than the model name
- 10. unclear      - DLA text cut off by the source (would otherwise be instrument only)
- 11. instrument only
+  1. bundled      - a service word, and the service is an add-on to an instrument: a join
+                    word before the first service word, no service word before the join, and
+                    between the two neither an extra (LOADER, ...) nor this row's model name
+                    ("FACSYMPHONY A5 SE WITH A5 SERVICE CONTRACT")
+  2. bundled      - a service word, and a purchase word followed by an instrument word before
+                    the first service word ("PURCHASE OF ... CYTOMETER AND 1 YEAR SERVICE")
+  3. service      - any other text with a service word, whatever the number of units
+  4. bundled      - more than one unit
+  5. bundled      - extras (autosampler, loader, software, ...) together with an instrument word
+  6. bundled      - a consumable joined to an instrument ("... WITH REAGENT KIT")
+  7. bundled      - another Registry product named
+  8. unclear      - "brand name or equal" (no firm model)
+  9. accessory / consumable - accessory or consumable words without an instrument
+ 10. unclear      - no instrument word and more than the model name
+ 11. unclear      - DLA text cut off by the source (would otherwise be instrument only)
+ 12. instrument only
+Grants are classified on their title only (grant_title), never on the abstract.
 The laser configuration is quoted from the text; laser_count only when the text states it.
 """
 
@@ -22,7 +28,7 @@ import re
 from dataclasses import dataclass
 
 from . import settings
-from .textmatch import normalize
+from .textmatch import normalize, phrase_in
 
 BASIS = "automatic (rules), not hand-checked"
 
@@ -33,8 +39,12 @@ ACCESSORY = "accessory / consumable"
 UNCLEAR = "unclear"
 
 _DLA_PREFIX = re.compile(r"^(\d{10})!")
+# NIH grant descriptions: "<TITLE> - PROJECT SUMMARY/ABSTRACT <abstract>", also
+# " - SUMMARY / ABSTRACT" and " - PROJECT SUMMARY" (seen in the 27 Nov Aurora grants).
+_GRANT_ABSTRACT = re.compile(r"\s+-\s+(?:PROJECT\s+)?SUMMARY\b(?:\s*/\s*ABSTRACT\b)?",
+                             re.IGNORECASE)
 
-SVC = re.compile(r"\b(SERVICES?|SVC|MAINTENANCE|MAINT|PM|PREVENTIVE|PREVENTATIVE|REPAIRS?|"
+SVC = re.compile(r"\b(SERVIC(?:E|ES|ING)|SVC|MAINTENANCE|MAINT|PM|PREVENTIVE|PREVENTATIVE|REPAIRS?|"
                  r"WARRANT(?:Y|IES)|SUPPORT PLAN|RENEWAL|SEVERABLE|\d+\s*-?\s*MOS?)\b")
 BUY = re.compile(r"\b(PURCHASE|PROCURE(?:MENT)?|ACQUIRE|ACQUISITION|BUY|NEW)\b")
 INST = re.compile(r"\b(CYT\w*METERS?|ANALY[SZ]ERS?|SORTERS?|INSTRUMENTS?|SYSTEMS?|LASERS?|"
@@ -90,6 +100,14 @@ def dla_cut_off(description: str, awarding_sub_agency: str | None) -> bool:
             and len(text) == settings.DLA_TEXT_LIMIT)
 
 
+def grant_title(description: str) -> str:
+    """The text before " - PROJECT SUMMARY/ABSTRACT" (or " - SUMMARY/ABSTRACT",
+    " - PROJECT SUMMARY"); the whole description when there is no such marker."""
+    text = description or ""
+    m = _GRANT_ABSTRACT.search(text)
+    return text[:m.start()] if m else text
+
+
 def _prep(description: str) -> str:
     _, text = split_dla_prefix(description or "")
     text = text.replace("™", "").replace("®", "").upper()
@@ -136,13 +154,31 @@ def _quantity(text: str) -> str | None:
     return None
 
 
-def _service_is_add_on(text: str) -> bool:
-    """The first service word comes after a join word, and nothing before the join is
-    a service word ("FACSYMPHONY A5 SE WITH A5 SERVICE CONTRACT")."""
-    svc = SVC.search(text)
-    join = JOIN.search(text)
-    return bool(svc and join and join.start() < svc.start()
-                and not SVC.search(text[:join.start()]))
+def _service_add_on(text: str, svc: re.Match, own_terms: tuple[str, ...]) -> re.Match | None:
+    """The join word that makes the service an add-on to an instrument, or None.
+    A join word before the first service word counts when no service word comes before it
+    and the text between it and the service word holds neither an extra (LOADER, ...) nor
+    this row's model name: "A5 SE WITH A5 SERVICE CONTRACT" is an add-on; "AURORA 5 LASER
+    WITH LOADER ... SERVICE AGREEMENT" and "CX7, VEVO 3100, AND CYTEK AURORA 5 PREVENTATIVE
+    MAINTENANCE" are services for what is listed."""
+    found = None
+    for join in JOIN.finditer(text, 0, svc.start()):
+        if SVC.search(text, 0, join.start()):
+            break
+        between = text[join.end():svc.start()]
+        if not EXTRA.search(between) and not any(phrase_in(t, between) for t in own_terms):
+            found = join
+    return found
+
+
+def _instrument_purchase(text: str, svc: re.Match) -> re.Match | None:
+    """A purchase word followed by an instrument word, both before the first service word
+    ("PURCHASE OF ... CYTOMETER AND SERVICE"). "ACQUISITION IS TO PROCURE MAINTENANCE
+    SERVICES" buys the service, not an instrument."""
+    for buy in BUY.finditer(text, 0, svc.start()):
+        if INST.search(text, buy.end(), svc.start()):
+            return buy
+    return None
 
 
 def _model_only(text: str, own_terms: tuple[str, ...], configuration: str | None) -> bool:
@@ -166,21 +202,24 @@ def classify(description: str, *, own_terms: tuple[str, ...] = (),
         return Classification(label, tuple(reasons), configuration, laser_count)
 
     svc = SVC.search(text)
-    buy = BUY.search(text)
     inst = INST.search(text)
-    qty = _quantity(text)
     extra = EXTRA.search(text)
     consumable = CONSUMABLE.search(text)
     join = JOIN.search(text)
-    add_on = _service_is_add_on(text)
 
-    if svc and not buy and not qty and not add_on:
+    if svc:
+        add_on = _service_add_on(text, svc, own_terms)
+        if add_on:
+            return result(BUNDLED, f"instrument + service (service as an add-on: "
+                                   f"{add_on.group(0)} ... {svc.group(0)})")
+        buy = _instrument_purchase(text, svc)
+        if buy:
+            return result(BUNDLED, f"instrument + service (purchase word: {buy.group(0)}; "
+                                   f"service word: {svc.group(0)})")
         return result(SERVICE, f"service word: {svc.group(0)}")
+    qty = _quantity(text)
     if qty:
         return result(BUNDLED, f"more than one unit: {qty}")
-    if svc:
-        why = "service as an add-on" if add_on else f"purchase word: {buy.group(0)}"
-        return result(BUNDLED, f"instrument + service ({why}; service word: {svc.group(0)})")
     if extra and inst:
         return result(BUNDLED, f"with extras: {extra.group(0)} (instrument word: {inst.group(0)})")
     if consumable and inst and join:

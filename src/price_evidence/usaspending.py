@@ -5,9 +5,14 @@ Every list has one of four outcomes (ListOutcome.status):
   nothing_found - the API answered and returned none
   unavailable   - the call failed (timeout, http 503 after retries, ...): records None
   rejected      - USAspending refused the request (4xx with its message): records None
-A list is complete only when every page was fetched. A page cap or a failed page never
-gives a partial list: records is None and the reason says why. Only complete, successful
-answers are cached, keyed by the exact request body.
+A list is complete only when every page was fetched, its length equals the count, and
+every row has a generated_internal_id. A page cap or a failed page never gives a partial
+list: records is None and the reason says why. A list that disagrees with the count, or has
+rows without an ID, is returned with those facts in the reason (retry_helps False: the same
+request gives the same answer) and is never cached. Rows without an ID are counted and
+their Award IDs listed, not dropped silently. Only complete, successful answers are cached,
+keyed by the exact request body; a cached list whose length differs from the current count
+is not used.
 """
 
 from __future__ import annotations
@@ -68,6 +73,9 @@ class ListOutcome:
     complete: bool
     reason: str | None = None
     requests: list[RequestLog] = field(default_factory=list)
+    rows_without_id: int = 0                 # rows with no generated_internal_id, not listed
+    rows_without_id_award_ids: list = field(default_factory=list)
+    retry_helps: bool = True                 # False: calling again gives the same answer
 
 
 @dataclass
@@ -183,12 +191,15 @@ class USAspending:
         first = self.search_body(term, group, start=start, end=end)
         key = cache_key("awards", {k: v for k, v in first.items() if k != "page"})
         hit = self._cached(key)
-        if hit is not None:
+        # A cached list that disagrees with the current count is not used (price 1.0 cached
+        # such lists); it is fetched again, and cached only if it now agrees.
+        if hit is not None and (expected_total is None or len(hit["records"]) == expected_total):
             logs = [RequestLog(settings.SEARCH_URL, "POST", b, hit["fetched_at"], True, 200)
                     for b in hit["bodies"]]
-            return self._finish(term, group, hit["records"], expected_total, logs)
+            return self._finish(term, group, hit["records"], expected_total, logs, [])
 
         records: dict[str, dict] = {}
+        no_id: list = []
         logs: list[RequestLog] = []
         for page in range(1, page_cap + 1):
             body = self.search_body(term, group, start=start, end=end, page=page)
@@ -209,7 +220,9 @@ class USAspending:
                                    "unexpected response shape", logs)
             for row in rows:
                 gid = row.get("generated_internal_id") if isinstance(row, dict) else None
-                if gid and gid not in records:
+                if not gid:
+                    no_id.append(row.get("Award ID") if isinstance(row, dict) else None)
+                elif gid not in records:
                     records[gid] = row
             if not meta.get("hasNext"):
                 break
@@ -220,18 +233,27 @@ class USAspending:
                                "reached, so no records are listed", logs)
 
         found = list(records.values())
-        if self.cache is not None:
+        agrees = expected_total is None or expected_total == len(found)
+        if self.cache is not None and agrees and not no_id:
             self.cache.set(key, {"records": found, "fetched_at": logs[0].fetched_at,
                                  "bodies": [lg.body for lg in logs]}, settings.TTL_SEARCH)
-        return self._finish(term, group, found, expected_total, logs)
+        return self._finish(term, group, found, expected_total, logs, no_id)
 
     @staticmethod
     def _finish(term: str, group: str, records: list[dict], expected_total: int | None,
-                logs: list[RequestLog]) -> ListOutcome:
-        status = "found" if records else "nothing_found"
+                logs: list[RequestLog], no_id: list) -> ListOutcome:
+        status = "found" if records or no_id else "nothing_found"
+        reasons: list[str] = []
         if expected_total is not None and expected_total != len(records):
-            return ListOutcome(group, term, status, records, expected_total, False,
-                               f"count {expected_total} vs fetched {len(records)}", logs)
+            reasons.append(f"count {expected_total} vs fetched {len(records)} "
+                           f"({settings.MISMATCH_REASON})")
+        if no_id:
+            reasons.append(f"{len(no_id)} row(s) without generated_internal_id not listed "
+                           f"(Award IDs: {', '.join(str(a) for a in no_id)})")
+        if reasons:
+            total = expected_total if expected_total is not None else len(records) + len(no_id)
+            return ListOutcome(group, term, status, records, total, False, "; ".join(reasons),
+                               logs, len(no_id), list(no_id), retry_helps=False)
         return ListOutcome(group, term, status, records, len(records), True, None, logs)
 
     def award_detail(self, generated_id: str, *,

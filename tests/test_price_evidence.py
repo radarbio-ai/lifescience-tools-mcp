@@ -2,6 +2,7 @@
 
 import datetime as dt
 import json
+from pathlib import Path
 
 import httpx
 
@@ -218,6 +219,102 @@ def test_grant_records_are_kept_and_flagged():
     assert out["contracts"]["status"] == "nothing_found"
 
 
+# ---- grants: class from the title, term in the title (real S10 descriptions) ------------
+
+S10 = {g["award_id"]: g for g in json.loads(
+    (Path(__file__).resolve().parent / "price_s10_grants.json").read_text("utf-8"))["grants"]}
+
+
+def s10_row(aid):
+    return search_row(aid, S10[aid]["description"], signed=S10[aid]["signed"], grant=True)
+
+
+def detail_paths(fake):
+    return [p for _, p, _ in fake.requests if "/api/v2/awards/" in p]
+
+
+def test_grant_named_only_in_the_abstract_is_excluded_and_listed():
+    row = s10_row("S10OD030432")  # BD FACSAria Fusion grant; Aurora only in the abstract
+    out, fake = run(3, {"Cytek Aurora": {"grants": [row]}}, details_for([row]))
+    g = out["grants"]
+    assert g["excluded"]["named_in_abstract_only"] == {"count": 1, "award_ids": ["S10OD030432"]}
+    assert g["records"] == [] and g["kept"] == 0 and g["status"] == "found"
+    assert detail_paths(fake) == []
+
+
+def test_grant_title_with_the_term_tokens_in_any_order_is_kept():
+    row = s10_row("S10OD028605")  # title "CYTEK 3-LASER AURORA"; "TWO" only in the abstract
+    out, _ = run(3, {"Cytek Aurora": {"grants": [row]}}, details_for([row], 259000.0))
+    rec = out["grants"]["records"][0]
+    assert rec["class"] == "instrument only", rec["class_reasons"]
+    assert rec["laser_count"] == 3
+    assert settings.GRANT_TITLE_FLAG in rec["flags"]
+    assert rec["description"] == S10["S10OD028605"]["description"]  # still quoted in full
+
+
+def test_grant_title_ends_at_project_summary():
+    row = s10_row("S10OD032325")  # "... FLOW CYTOMETER - PROJECT SUMMARY SANFORD ..."
+    out, _ = run(3, {"Cytek Aurora": {"grants": [row]}}, details_for([row]))
+    assert out["grants"]["records"][0]["class"] == "instrument only"
+
+
+def test_grant_sibling_check_on_the_full_text_comes_first():
+    row = s10_row("S10OD034193")  # title has no Aurora; the abstract names the Aurora CS
+    out, _ = run(3, {"Cytek Aurora": {"grants": [row]}})
+    ex = out["grants"]["excluded"]
+    assert ex["sibling_model"]["award_ids"] == ["S10OD034193"]
+    assert ex["named_in_abstract_only"]["count"] == 0
+
+
+def test_contracts_are_not_judged_on_a_title():
+    row = search_row("C1", "PURCHASE OF FLOW CYTOMETER - PROJECT SUMMARY CYTEK AURORA")
+    out, _ = run(3, {"Cytek Aurora": {"contracts": [row]}}, details_for([row]))
+    c = out["contracts"]
+    assert c["kept"] == 1 and c["excluded"]["named_in_abstract_only"]["count"] == 0
+
+
+# ---- count vs search mismatch -----------------------------------------------------------
+
+def count_says(grants):
+    def override(request, body):
+        if request.url.path.endswith("/spending_by_award_count/"):
+            results = {"contracts": 0, "direct_payments": 0, "grants": grants, "idvs": 0,
+                       "loans": 0, "other": 0}
+            return httpx.Response(200, json={"results": results, "spending_level": "awards",
+                                             "messages": []})
+    return override
+
+
+def test_count_search_mismatch_says_calling_again_will_not_help():
+    rows = [s10_row("S10OD028605")]
+    out, _ = run(3, {"Cytek Aurora": {"grants": rows}}, details_for(rows), override=count_says(18))
+    g = out["grants"]
+    assert g["complete"] is False and g["api_total"] == 18 and g["kept"] == 1
+    assert "count 18 vs fetched 1" in g["incomplete_reason"]
+    assert "calling again will not help" in g["incomplete_reason"]
+    assert out["complete"] is False
+    assert "Call again" not in out["next_step"]
+    assert out["next_step"] == settings.MISMATCH_NEXT
+
+
+def test_mismatch_and_time_limit_together_still_say_call_again():
+    rows = [s10_row("S10OD028605")]
+    out, _ = run(3, {"Cytek Aurora": {"grants": rows}}, override=count_says(18),
+                 before_call=lambda what: TIME_LIMIT if what.startswith("award") else None)
+    assert out["next_step"] == settings.CALL_AGAIN
+
+
+# ---- services with a number word get no amount ------------------------------------------
+
+def test_service_for_two_instruments_gets_no_detail_call():
+    row = search_row("75N92B25P00212", "SERVICE AGREEMENTS FOR TWO CYTEK AURORA 5 LASER WITH "
+                                       "LOADER - UV/V/B/YG/R - PREMIUM")
+    out, fake = run(3, {"Cytek Aurora": {"contracts": [row]}}, details_for([row]))
+    rec = out["contracts"]["records"][0]
+    assert rec["class"] == "service" and rec["amount"] == {"status": "not fetched: service record"}
+    assert detail_paths(fake) == []
+
+
 # ---- outliers ---------------------------------------------------------------------------
 
 def outlier_rows():
@@ -325,7 +422,7 @@ def test_ready_labels():
 
 def test_provenance_and_notes():
     out, _ = run(3, {})
-    assert out["method_version"] == "price 1.0"
+    assert out["method_version"] == "price 1.1"
     assert out["source"] == "USAspending.gov"
     assert out["endpoint"] == "https://api.usaspending.gov/api/v2/search/spending_by_award/"
     assert out["run_started_at"] == "2026-11-27T10:00:00Z"

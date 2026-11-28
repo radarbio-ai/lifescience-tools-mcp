@@ -193,7 +193,55 @@ def test_count_and_fetched_mismatch_is_incomplete_but_listed():
     fake = FakeUSAspending({"Cytek Aurora": {"contracts": aurora(3)}})
     out = search(fetcher(fake), expected_total=5)
     assert out.status == "found" and len(out.records) == 3 and out.complete is False
-    assert out.reason == "count 5 vs fetched 3"
+    assert out.reason == ("count 5 vs fetched 3 (USAspending's count and its search disagree; "
+                          "calling again will not help)")
+
+
+def test_count_18_search_10_is_not_cached():
+    # Cytek Aurora grants, 27 Nov: the count said 18, the search returned 10 (one page).
+    fake = FakeUSAspending({"Cytek Aurora": {"grants": aurora(10, prefix="S10OD")}})
+    f = fetcher(fake, cache=Cache(None))
+    first = search(f, group="grants", expected_total=18)
+    assert first.complete is False and len(first.records) == 10
+    assert first.reason.startswith("count 18 vs fetched 10")
+    assert "calling again will not help" in first.reason
+    assert first.retry_helps is False
+    n = len(fake.requests)
+    again = search(f, group="grants", expected_total=18)
+    assert len(fake.requests) > n                       # not served from the cache
+    assert not any(r.from_cache for r in again.requests)
+
+
+def test_a_cached_list_that_no_longer_matches_the_count_is_not_used():
+    # a list cached without a count (or by price 1.0) is fetched again when it disagrees
+    fake = FakeUSAspending({"Cytek Aurora": {"grants": aurora(10, prefix="S10OD")}})
+    f = fetcher(fake, cache=Cache(None))
+    search(f, group="grants")                           # cached: 10 rows, no count to compare
+    n = len(fake.requests)
+    out = search(f, group="grants", expected_total=18)
+    assert len(fake.requests) > n
+    assert out.complete is False and out.reason.startswith("count 18 vs fetched 10")
+
+
+def test_rows_without_generated_internal_id_are_counted_not_dropped_silently():
+    rows = aurora(3)
+    rows[1] = {**rows[1], "generated_internal_id": None}
+    f = fetcher(FakeUSAspending({"Cytek Aurora": {"contracts": rows}}), cache=Cache(None))
+    out = search(f, expected_total=3)
+    assert [r["Award ID"] for r in out.records] == ["A0000", "A0002"]
+    assert out.rows_without_id == 1 and out.rows_without_id_award_ids == ["A0001"]
+    assert out.complete is False and "1 row(s) without generated_internal_id" in out.reason
+
+
+def test_rows_without_id_make_the_list_uncacheable():
+    rows = aurora(2)
+    rows[0] = {**rows[0], "generated_internal_id": None}
+    fake = FakeUSAspending({"Cytek Aurora": {"contracts": rows}})
+    f = fetcher(fake, cache=Cache(None))
+    search(f)
+    n = len(fake.requests)
+    search(f)
+    assert len(fake.requests) > n
 
 
 def test_duplicate_rows_are_merged():
