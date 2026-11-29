@@ -3,6 +3,7 @@
 import pytest
 
 from instrument_adoption.registry import Product
+from price_evidence import textmatch
 from price_evidence.textmatch import must_appear_ok, normalize, phrase_in
 
 
@@ -29,6 +30,22 @@ def test_normalize():
 ])
 def test_phrase_in(term, text, ok):
     assert phrase_in(term, text) is ok
+
+
+@pytest.mark.parametrize("term,text,ok", [
+    # 75N93024P00630: the term's last word runs straight into digits ("CS" + "5")
+    ("Cytek Aurora CS", "PRORATED (9-MONTH) SERVICE AGREEMENT FOR CYTEK AURORA CS5-LASER "
+                        "INSTRUMENT SYSTEM", True),
+    ("Cytek Aurora CS", "CYTEK AURORA CS 5-LASER", True),   # whole words still match
+    ("Cytek Aurora CS", "CYTEK AURORA CSX", False),         # letters after: no
+    ("FACSymphony A5", "FACSYMPHONY A50", False),           # term ends in a digit: boundary
+    ("FACSymphony A5", "FACSYMPHONY A5SE", False),
+    ("FACSymphony A5", "FACSYMPHONY A5 SE", True),
+    ("Cytek Aurora", "CYTEK AURORAS FOR THE LAB", False),   # still no prefix-only match
+    ("", "ANYTHING", False),
+])
+def test_phrase_in_digits(term, text, ok):
+    assert textmatch.phrase_in_digits(term, text) is ok
 
 
 def test_must_appear_with():

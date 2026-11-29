@@ -10,9 +10,12 @@ Decision order (first that applies):
                     the first service word ("PURCHASE OF ... CYTOMETER AND 1 YEAR SERVICE")
   3. service      - any other text with a service word, whatever the number of units
   4. bundled      - more than one unit
-  5. bundled      - extras (autosampler, loader, software, ...) together with an instrument word
+  5. bundled      - extras (autosampler, loader, micro-sampling system, software, ...) together
+                    with an instrument word ("AURORA 5L WITH AUTOMATED MICRO-SAMPLING SYSTEM")
   6. bundled      - a consumable joined to an instrument ("... WITH REAGENT KIT")
-  7. bundled      - another Registry product named
+  7. bundled      - another Registry product named outside this row's own names (they are
+                    blanked out first, so "CYTEK AURORA 4 AND CYTEK AURORA CS" names Aurora
+                    for the Aurora CS row); siblings and bare ambiguous names do not count
   8. unclear      - "brand name or equal" (no firm model)
   9. accessory / consumable - accessory or consumable words without an instrument
  10. unclear      - no instrument word and more than the model name
@@ -20,6 +23,8 @@ Decision order (first that applies):
  12. instrument only
 Grants are classified on their title only (grant_title), never on the abstract.
 The laser configuration is quoted from the text; laser_count only when the text states it.
+"<this row's name> 5L" (one digit joined to L, straight after the name) is read as 5 lasers;
+"10 L", "20L" and a "5L" elsewhere are not (litres).
 """
 
 from __future__ import annotations
@@ -56,7 +61,7 @@ NUMBER_UNITS = re.compile(r"\b(\d+)\s*(?:CELL\s+)?(ANALY[SZ]ERS|CYTOMETERS|SORTE
                           r"INSTRUMENTS|SYSTEMS)\b")
 EXTRA = re.compile(r"\b(ACCESSOR(?:Y|IES)|AUTOSAMPLER|CYTKICK|(?:PLATE\s+)?LOADER|INSTALLATION|"
                    r"TRAINING|TRADE[\s-]?IN|UPGRADE|SOFTWARE|LICENSE|COMPUTER|WORKSTATION|"
-                   r"BIOSAFETY CABINET|ENCLOSURE)\b")
+                   r"BIOSAFETY CABINET|ENCLOSURE|MICRO[\s-]?SAMPLING(?:\s+SYSTEM)?)\b")
 CONSUMABLE = re.compile(r"\b(REAGENTS?|KITS?|BEADS|FLUOROSPHERES?|MEMBRANES?|CLEANER|"
                         r"CONSUMABLES?|PARTICLES|BUFFERS?|SHEATH)\b")
 JOIN = re.compile(r"\b(WITH|AND|PLUS|INCLUDING|INCL)\b")
@@ -121,10 +126,28 @@ def _prep(description: str) -> str:
     return re.sub(r"\s+", " ", text).strip()
 
 
-def laser_configuration(description: str) -> tuple[str | None, int | None]:
-    """(configuration text as written, number of lasers when the text states it)."""
+def _model_digit_l(text: str, own_terms: tuple[str, ...]) -> list[tuple[str, int]]:
+    """"<one of this row's names> 5L" as 5 lasers: one digit 1-9 joined to L, straight after
+    the name (spaces or hyphens between: "CYTEK AURORA-CS 5L"). Not read: "10 L CUBITAINER"
+    (space before L), "20L" (two digits), or "5L" anywhere else (litres of sheath fluid)."""
+    out: list[tuple[str, int]] = []
+    for t in own_terms:
+        words = re.findall(r"[A-Z0-9]+", _prep(t))
+        if not words:
+            continue
+        pat = re.compile(r"\b" + r"[\s-]+".join(map(re.escape, words)) + r"[\s-]*([1-9])L\b")
+        for m in pat.finditer(text):
+            out.append((text[m.start(1):m.end()], int(m.group(1))))
+    return out
+
+
+def laser_configuration(description: str, own_terms: tuple[str, ...] = ()
+                        ) -> tuple[str | None, int | None]:
+    """(configuration text as written, number of lasers when the text states it).
+    own_terms (this row's names) are needed only for "<name> 5L"."""
     text = _prep(description)
-    found: list[tuple[str, int]] = []
+    model_l = _model_digit_l(text, own_terms)
+    found: list[tuple[str, int]] = list(model_l)
     for m in _N_LASERS.finditer(text):
         found.append((m.group(0), int(m.group(1))))
     for m in _CODE.finditer(text):
@@ -144,7 +167,8 @@ def laser_configuration(description: str) -> tuple[str | None, int | None]:
         return None, None
     found.sort(key=lambda f: text.find(f[0]))
     configuration = "; ".join(dict.fromkeys(f[0] for f in found))
-    first_explicit = next((n for t, n in found if _N_LASERS.fullmatch(t)), None)
+    stated = {t for t, _ in model_l}  # "5L" after the name states the count, like "5 LASER"
+    first_explicit = next((n for t, n in found if _N_LASERS.fullmatch(t) or t in stated), None)
     return configuration, first_explicit if first_explicit is not None else found[0][1]
 
 
@@ -203,7 +227,7 @@ def _model_only(text: str, own_terms: tuple[str, ...], configuration: str | None
 def classify(description: str, *, own_terms: tuple[str, ...] = (),
              other_products: tuple[str, ...] = (), cut_off: bool = False) -> Classification:
     text = _prep(description)
-    configuration, laser_count = laser_configuration(description)
+    configuration, laser_count = laser_configuration(description, own_terms)
 
     def result(label: str, *reasons: str) -> Classification:
         return Classification(label, tuple(reasons), configuration, laser_count)

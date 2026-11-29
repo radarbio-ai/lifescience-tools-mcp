@@ -5,6 +5,7 @@ import pytest
 
 from instrument_adoption.registry import Product
 from price_evidence.siblings import find_siblings, siblings_named
+from price_evidence import textmatch
 from price_evidence.textmatch import phrase_in
 
 from .conftest import price_products
@@ -61,8 +62,12 @@ def test_letter_digit_join_names_a_sibling():
     assert rows_of(siblings_named(d, sibs)) == [4]
 
 
-def test_letter_digit_split_is_only_inside_siblings_named():
+def test_full_letter_digit_split_is_only_inside_siblings_named():
+    # phrase_in keeps "cs5" whole; the own-name re-check (phrase_in_digits) only lets a
+    # term ending in a letter run on into digits, it does not split "A5SE" or "ID7000S".
     assert phrase_in("Cytek Aurora CS", "CYTEK AURORA CS5-LASER") is False
+    assert textmatch.phrase_in_digits("Cytek Aurora CS", "CYTEK AURORA CS5-LASER") is True
+    assert textmatch.phrase_in_digits("FACSymphony A5", "FACSYMPHONY A5SE") is False
 
 
 @pytest.mark.parametrize("desc", [

@@ -149,6 +149,53 @@ def test_laser_configuration(desc, count):
     assert (text is None) == (count is None)
 
 
+CS = ("Aurora CS", "Cytek Aurora CS", "Cytek Aurora Cell Sorter")  # Registry Nov27 row 4
+D_AMS = ("ONE CYTEK AURORA 5L WITH AUTOMATED MICRO-SAMPLING SYSTEM (AMS) FOR THE STUDY OF "
+         "LYMPHOID MALIGNANCIES.")                                      # 75N91024F00108
+D_SORTER_5L = "ACQUISITION OF ONE (1) CYTEK AURORA CELL SORTER 5L (PRODUCT #N7-00094)"  # P00815
+D_OR_EQUAL = ("PURCHASE ORDER TO PROCURE A BRAND NAME OR EQUAL CYTEK AURORA-CS 5L FULL SPECTRUM "
+              "SORTER AND AURORA 5-LASER UV/V/B/YG/R SYSTEMS FOR NIAMS' FLOW CYTOMETRY FACILITY "
+              "(FCF)")                                                  # 75N92021P00233
+D_SHEATH_10L = "4566273502!SHEATH FLUID CYTOFLEX 10 L CUBITAINER"       # CytoFLEX recon, DLA
+
+
+@pytest.mark.parametrize("desc,own,expected", [
+    (D_AMS, AURORA, ("5L", 5)),
+    (D_SORTER_5L, CS, ("5L", 5)),
+    (D_SORTER_5L, AURORA, (None, None)),     # "AURORA CELL SORTER 5L": not after Aurora's name
+    (D_SORTER_5L, (), (None, None)),         # no names given: 5L is never read
+    (D_OR_EQUAL, CS, ("5L; 5-LASER; UV/V/B/YG/R", 5)),
+    (D_SHEATH_10L, ("CytoFLEX",), (None, None)),               # litres: "10 L", with a space
+    ("CYTEK AURORA 20L SHEATH FLUID", AURORA, (None, None)),   # made up: two digits, litres
+    ("CYTEK AURORA SHEATH FLUID 5L", AURORA, (None, None)),    # made up: 5L not after the name
+])
+def test_model_name_then_digit_l_is_lasers(desc, own, expected):
+    assert laser_configuration(desc, own) == expected
+
+
+def test_micro_sampling_system_is_an_extra():
+    c = classify(D_AMS, own_terms=AURORA)
+    assert c.label == "bundled"
+    assert c.reasons == ("with extras: MICRO-SAMPLING SYSTEM (instrument word: SYSTEM)",)
+    assert (c.configuration, c.laser_count) == ("5L", 5)
+
+
+def test_bare_ams_is_not_an_extra():
+    c = classify("CYTEK AURORA WITH AMS", own_terms=AURORA)  # made up
+    assert c.label == "unclear", c.reasons
+
+
+def test_auto_sampling_loader_reason_is_unchanged():
+    c = classify("CYTEK AURORA FLOW CYTOMETER AND AUTO SAMPLING LOADER (ASL)",  # 75N93022P01275
+                 own_terms=AURORA)
+    assert c.reasons == ("with extras: LOADER (instrument word: CYTOMETER)",)
+
+
+def test_sheath_fluid_in_litres_stays_a_consumable():
+    c = classify(D_SHEATH_10L, own_terms=("CytoFLEX",))
+    assert c.label == "accessory / consumable" and c.laser_count is None
+
+
 def test_configuration_text_is_quoted_from_the_description():
     text, _ = laser_configuration("CYTEK AURORA 4 LASER FLOW CYTOMETER")
     assert text == "4 LASER"

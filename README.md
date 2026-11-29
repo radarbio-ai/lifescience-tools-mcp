@@ -242,7 +242,7 @@ Use `--scope local` (this project, only for you; kept outside the repo). Never
 use `--scope project`: it writes a `.mcp.json` with your local paths into the
 repository. `.mcp.json` and `.claude/settings.local.json` are in `.gitignore`.
 
-## Price evidence rules (`get_price_evidence`, method "price 1.2")
+## Price evidence rules (`get_price_evidence`, method "price 1.3")
 
 - **Rows:** any Registry row with `Product Type` = `Instrument` (exact header,
   capital T). Ready = Y rows say "names checked"; Ready = N rows say "names not
@@ -263,11 +263,16 @@ repository. `.mcp.json` and `.claude/settings.local.json` are in `.gitignore`.
   same row is not sent (`terms_covered`, with `covered_by`).
 - **Local checks:** USAspending matches the last word as a prefix, so each
   record must contain a searched term as whole words, in order, or it is
-  excluded as `prefix_only`. Ambiguous rows also need a "Must appear with"
-  term. Records naming a **sibling** (another Registry row whose name contains
-  this row's name, e.g. Aurora CS for Aurora) are excluded as `sibling_model`;
-  for this check only, a word joining letters and digits is split ("AURORA
-  CS5-LASER" names Aurora CS). These checks run on the full description. Then,
+  excluded as `prefix_only`; a term ending in a letter may run straight on into
+  digits, so "AURORA CS5-LASER" contains "Cytek Aurora CS" (a term ending in a
+  digit still needs a word break: "A5" is not in "A50" or "A5SE").
+  `matched_terms` uses the same match. Ambiguous rows also need a "Must appear
+  with" term. Records naming a **sibling** (another Registry row whose name
+  contains this row's name, e.g. Aurora CS for Aurora) are excluded as
+  `sibling_model`, even when they also name this row (a purchase of an Aurora
+  and an Aurora CS is excluded from Aurora); for this check only, a word joining
+  letters and digits is split ("AURORA CS5-LASER" names Aurora CS). These checks
+  run on the full description. Then,
   for **grants** only, every word of one of the row's terms must appear in the
   title, in any order. The title is the text before the first " - " (space,
   hyphen, space), since grant descriptions read "TITLE - abstract" and the
@@ -285,7 +290,17 @@ repository. `.mcp.json` and `.claude/settings.local.json` are in `.gitignore`.
   configuration when the description states it. A service word makes a record
   "service", whatever the number of units, unless the service is an add-on to
   an instrument ("... A5 SE WITH A5 SERVICE CONTRACT") or a purchase word comes
-  with an instrument word before it. Grants are classified on their title only.
+  with an instrument word before it. Extras such as a loader, autosampler or
+  micro-sampling system ("AURORA 5L WITH AUTOMATED MICRO-SAMPLING SYSTEM";
+  the bare abbreviation "AMS" is not read) make an instrument record
+  "bundled". So does another Registry row named outside this row's own names:
+  this row's names are blanked out first, so for Aurora CS "CYTEK AURORA 4 AND
+  CYTEK AURORA CS ..." names Aurora (row 3); bare names of ambiguous rows
+  ("AURORA 5-LASER") do not count. Laser configuration: "4 LASER", "5-LASER",
+  "UV/V/B/YG/R" and similar are quoted; "<this row's name> 5L" (one digit joined
+  to L, straight after the name, e.g. "CYTEK AURORA-CS 5L") is read as 5 lasers;
+  "10 L CUBITAINER", "20L" or a "5L" elsewhere are not (litres of sheath
+  fluid). Grants are classified on their title only.
   Each list gives `kept_by_class`: the number of kept records per class (records,
   not amounts).
 - **Amount:** `total_obligation` from the award detail endpoint, labelled

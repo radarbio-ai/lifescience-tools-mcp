@@ -285,9 +285,11 @@ def test_real_aurora_list_kept_by_class():
     out, _ = run(3, {"Cytek Aurora": {"contracts": c_rows, "grants": g_rows}},
                  details_for(c_rows + g_rows))
     c, g = out["contracts"], out["grants"]
-    assert (c["api_total"], c["kept"], c["excluded"]["sibling_model"]["count"]) == (86, 78, 8)
-    assert c["kept_by_class"] == {"instrument only": 17, "bundled": 6, "service": 52,
+    assert (c["api_total"], c["kept"], c["excluded"]["sibling_model"]["count"]) == (86, 76, 10)
+    assert c["kept_by_class"] == {"instrument only": 15, "bundled": 7, "service": 51,
                                   "accessory / consumable": 1, "unclear": 2}
+    ams = next(r for r in c["records"] if r["award_id"] == "75N91024F00108")
+    assert (ams["class"], ams["laser_count"], ams["configuration"]) == ("bundled", 5, "5L")
     assert list(c["kept_by_class"]) == CLASS_ORDER
     assert g["kept"] == 6 and g["excluded"]["named_in_abstract_only"]["award_ids"] == [
         "S10OD030432", "R44GM151936", "S10OD032441", "S10OD038194", "S10OD038286",
@@ -298,7 +300,8 @@ def test_real_aurora_list_kept_by_class():
         assert sum(lst["kept_by_class"].values()) == lst["kept"] == len(lst["records"])
 
 
-# Outcome of each of the 18 real "Cytek Aurora" grants (02-05 and F001), price 1.2.
+# Outcome of each of the 18 real "Cytek Aurora" grants (02-05 and F001), price 1.3
+# (unchanged since 1.2).
 GRANT_OUTCOMES = {
     "S10OD026833": "instrument only", "S10OD026859": "instrument only",
     "S10OD026940": "instrument only", "S10OD028479": "instrument only",
@@ -341,6 +344,80 @@ def test_real_aurora_grants_all_18_with_f001():
                       and "F001" in b["filters"]["award_type_codes"]]
     assert grant_searches and grant_searches[0]["filters"]["award_type_codes"] == [
         "02", "03", "04", "05", "F001", "F002"]
+
+
+# The real "Cytek Aurora CS" / "Cytek Aurora Cell Sorter" lists (live, 28 Nov): the same rows
+# as in the Aurora fixture, by Award ID, as USAspending returned them per term.
+CS_LISTS = {
+    "Cytek Aurora CS": {
+        "contracts": ["36C24921P0944", "75N91024P00195", "75N92021P00233", "75N92B25P00006",
+                      "75N92B25P00213", "75N92B25P00255", "75N92B26P00007", "75N93024P00630"],
+        "grants": ["CE160094", "S10OD034193", "S10OD034336", "S10OD034355", "S10OD040289"]},
+    "Cytek Aurora Cell Sorter": {"contracts": ["75N91021P00815", "75N91023P00315"]},
+}
+
+
+def cs_awards():
+    by_id = {r["Award ID"]: r for g in ("contracts", "grants") for r in AURORA_ROWS[g]}
+    return {term: {g: [by_id[a] for a in ids] for g, ids in groups.items()}
+            for term, groups in CS_LISTS.items()}
+
+
+def test_real_aurora_cs_list():
+    awards = cs_awards()
+    rows = [r for groups in awards.values() for lst in groups.values() for r in lst]
+    out, _ = run(4, awards, details_for(rows))
+    assert out["terms_searched"] == ["Cytek Aurora CS", "Cytek Aurora Cell Sorter"]
+    c, g = out["contracts"], out["grants"]
+    assert (c["api_total"], c["kept"]) == (10, 10)
+    assert {k: v["count"] for k, v in c["excluded"].items()} == {
+        "sibling_model": 0, "prefix_only": 0, "must_appear_missing": 0,
+        "named_in_abstract_only": 0}
+    assert c["kept_by_class"] == {"instrument only": 1, "bundled": 1, "service": 7,
+                                  "accessory / consumable": 0, "unclear": 1}
+    got = {r["award_id"]: (r["class"], r["laser_count"]) for r in c["records"]}
+    assert got == {
+        "36C24921P0944": ("bundled", None),     # Aurora 4 and Aurora CS
+        "75N91024P00195": ("service", None),
+        "75N92021P00233": ("unclear", 5),       # OR EQUAL; second instrument is bare "AURORA"
+        "75N92B25P00006": ("service", 5), "75N92B25P00213": ("service", 5),
+        "75N92B25P00255": ("service", 5), "75N92B26P00007": ("service", 5),
+        "75N93024P00630": ("service", None),    # "CS5-LASER": kept, no laser count read
+        "75N91021P00815": ("instrument only", 5),
+        "75N91023P00315": ("service", 5),
+    }
+    assert (g["api_total"], g["kept"]) == (5, 2)
+    assert sorted(g["excluded"]["named_in_abstract_only"]["award_ids"]) == [
+        "CE160094", "S10OD034193", "S10OD040289"]
+    assert g["kept_by_class"]["instrument only"] == 2
+
+
+def test_cs5_laser_is_kept_under_aurora_cs_and_a_sibling_under_aurora():
+    row = next(r for r in AURORA_ROWS["contracts"] if r["Award ID"] == "75N93024P00630")
+    out, _ = run(4, {"Cytek Aurora CS": {"contracts": [row]}})
+    c = out["contracts"]
+    assert c["excluded"]["prefix_only"]["count"] == 0 and c["kept"] == 1
+    rec = c["records"][0]
+    assert rec["class"] == "service" and rec["matched_terms"] == ["Cytek Aurora CS"]
+    out3, _ = run(3, {"Cytek Aurora": {"contracts": [row]}})
+    assert out3["contracts"]["excluded"]["sibling_model"]["award_ids"] == ["75N93024P00630"]
+
+
+def test_another_row_named_outside_this_rows_names_is_bundled():
+    row = next(r for r in AURORA_ROWS["contracts"] if r["Award ID"] == "36C24921P0944")
+    out, _ = run(4, {"Cytek Aurora CS": {"contracts": [row]}}, details_for([row]))
+    rec = out["contracts"]["records"][0]
+    assert rec["class"] == "bundled"
+    assert rec["class_reasons"] == ["another Registry product named: Aurora (row 3)"]
+
+
+def test_a_description_naming_only_this_row_is_not_bundled():
+    row = next(r for r in AURORA_ROWS["contracts"] if r["Award ID"] == "75N91021P00815")
+    out, _ = run(4, {"Cytek Aurora Cell Sorter": {"contracts": [row]}}, details_for([row]))
+    rec = out["contracts"]["records"][0]
+    assert rec["class"] == "instrument only", rec["class_reasons"]
+    assert rec["class_reasons"] == ["instrument word: SORTER"]
+    assert (rec["configuration"], rec["laser_count"]) == ("5L", 5)
 
 
 def test_grants_count_18_search_10_is_still_incomplete():
@@ -533,7 +610,7 @@ def test_ready_labels():
 
 def test_provenance_and_notes():
     out, _ = run(3, {})
-    assert out["method_version"] == "price 1.2"
+    assert out["method_version"] == "price 1.3"
     assert out["source"] == "USAspending.gov"
     assert out["endpoint"] == "https://api.usaspending.gov/api/v2/search/spending_by_award/"
     assert out["run_started_at"] == "2026-11-27T10:00:00Z"

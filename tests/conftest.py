@@ -188,7 +188,8 @@ class FakeUSAspending:
 
 
 def price_products() -> list[Product]:
-    """Registry rows (shapes copied from the real Nov 26 export) for price tests."""
+    """Registry rows (shapes copied from the real Nov 26 export; row 4's variant "Cytek Aurora
+    Cell Sorter" from the Nov 27 export) for price tests."""
     def p(row, name, *variants, ptype="Instrument", ambiguous=False, must=(), ready=False):
         return Product(name=name, company="Co", variants=variants, row_number=row,
                        product_type=ptype, ambiguous=ambiguous, must_appear_with=must,
@@ -196,7 +197,7 @@ def price_products() -> list[Product]:
     cytek = {"ambiguous": True, "must": ("Cytek",)}
     return [
         p(3, "Aurora", "Cytek Aurora", ready=True, **cytek),
-        p(4, "Aurora CS", "Cytek Aurora CS", ready=True, **cytek),
+        p(4, "Aurora CS", "Cytek Aurora CS", "Cytek Aurora Cell Sorter", ready=True, **cytek),
         p(5, "Borealis", "Cytek Borealis", "Borealis Cytometer", ready=True, **cytek),
         p(6, "Northern Lights", "Cytek Northern Lights", **cytek),
         p(7, "Solo", ambiguous=True, must=("Solo Inc",)),

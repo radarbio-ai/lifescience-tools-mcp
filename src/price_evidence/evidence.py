@@ -6,10 +6,11 @@ Steps, per award group (contracts and grants, separate lists):
      not sent (its records are a subset); it is listed with covered_by.
   2. One count call per term, then the paged search (skipped when the count is 0, or
      over the page cap, which makes the list incomplete with no records).
-  3. Local checks, in order, on the full description: whole-word phrase match (else
-     "prefix_only"), "Must appear with" for ambiguous rows, and siblings named. Then, for
-     grants only: every word of one of the row's terms must be in the title (the text
-     before " - PROJECT SUMMARY/ABSTRACT"), else "named_in_abstract_only". Excluded records
+  3. Local checks, in order, on the full description: whole-word phrase match, where a
+     term ending in a letter may run on into digits ("CS5-LASER") (else "prefix_only"),
+     "Must appear with" for ambiguous rows, and siblings named. Then, for grants only:
+     every word of one of the row's terms must be in the title (grant_title: the text
+     before the first " - "), else "named_in_abstract_only". Excluded records
      are counted and their award IDs listed; they are never silently dropped.
   4. Each kept record is classified (rules, not hand-checked; grants on the title only)
      and flagged. Its award total is total_obligation from the award detail, fetched
@@ -40,7 +41,14 @@ from .classify import (
     grant_title,
 )
 from .siblings import Sibling, find_siblings, siblings_named
-from .textmatch import must_appear_ok, normalize, phrase_in, tokens_in
+from .textmatch import (
+    mask_terms,
+    must_appear_ok,
+    normalize,
+    phrase_in,
+    phrase_in_digits,
+    tokens_in,
+)
 from .usaspending import BeforeCall, ListOutcome, USAspending
 
 GROUP_ORDER = ("contracts", "grants")
@@ -69,18 +77,21 @@ def plan_terms(product: Product) -> tuple[list[str], list[dict], list[dict]]:
 
 def _other_products(description: str, product: Product, products: list[Product],
                     siblings: list[Sibling]) -> tuple[str, ...]:
-    """Other Registry rows named in the description (not this row, not a sibling, and not a
-    term already contained in this row's own names)."""
+    """Other Registry rows named in the description (not this row, not a sibling), outside
+    this row's own names: those names are blanked out first (longest first, as in the own
+    re-check), so "Cytek Aurora" counts for the Aurora CS row only where it is not part of
+    "Cytek Aurora CS" ("CYTEK AURORA 4 AND CYTEK AURORA CS ..."). Bare names of ambiguous
+    rows are not counted."""
     sibling_rows = {s.row for s in siblings}
-    own = product.all_names
+    rest = f" {mask_terms(description, product.all_names)} "
     out: list[str] = []
     for p in products:
         if p.row_number == product.row_number or p.row_number in sibling_rows:
             continue
         for t in p.all_names:
-            if is_bare(p, t) or not normalize(t) or any(phrase_in(t, o) for o in own):
+            if is_bare(p, t) or not normalize(t):
                 continue
-            if phrase_in(t, description):
+            if f" {normalize(t)} " in rest:
                 out.append(f"{p.name} (row {p.row_number})")
                 break
     return tuple(out)
@@ -179,7 +190,7 @@ def _record(row: dict, group: str, product: Product, products: list[Product],
         "recipient": row.get("Recipient Name"), "awarding_agency": _agency(row),
         "description": desc,
         "matched_terms": [t for t in product.all_names
-                          if not is_bare(product, t) and phrase_in(t, desc)],
+                          if not is_bare(product, t) and phrase_in_digits(t, desc)],
         "class": c.label, "class_reasons": list(c.reasons), "class_basis": c.basis,
         "configuration": c.configuration, "laser_count": c.laser_count,
         "amount": amount, "flags": flags,
@@ -217,7 +228,7 @@ def _group_list(group: str, term_outcomes: list[ListOutcome], product: Product,
     for row in merged.values():
         desc = row.get("Description") or ""
         aid = row.get("Award ID")
-        if not any(phrase_in(t, desc) for t in searched):
+        if not any(phrase_in_digits(t, desc) for t in searched):
             excluded["prefix_only"]["count"] += 1
             excluded["prefix_only"]["award_ids"].append(aid)
             continue
