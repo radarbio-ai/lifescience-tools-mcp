@@ -140,7 +140,7 @@ def test_cut_off_does_not_change_other_classes():
     ("ATTUNE NXT ACOUSTIC FOCUSING CYTROMETER BLUE VIOLET YELLOW.", 3),
     ("CYTEK AURORA 5 LASER UV/V/B/YG/R (64 + 3", 5),
     ("CYTEK AURORA FLOW CYTOMETER", None),
-    ("TWO (2) CYTEK AURORA 5 FLOW CYTOMETERS", None),  # "5" alone is not stated as lasers
+    ("TWO (2) CYTEK AURORA 5 FLOW CYTOMETERS", None),  # no names given: "<name> 5" not read
     ("6-MOS SVC SERIAL NUMBER S0147", None),
 ])
 def test_laser_configuration(desc, count):
@@ -171,6 +171,45 @@ D_SHEATH_10L = "4566273502!SHEATH FLUID CYTOFLEX 10 L CUBITAINER"       # CytoFL
 ])
 def test_model_name_then_digit_l_is_lasers(desc, own, expected):
     assert laser_configuration(desc, own) == expected
+
+
+# price 1.4: "<this row's name> 5" (one digit, no L / LASER) for the rows listed in
+# settings.DIGIT_AFTER_NAME_ROWS. Real descriptions (27-28 Nov USAspending lists).
+D_AURORA_5 = "CYTEK AURORA 5 CYTOMETER IN SUPPORT OF COVID-19"                  # 75N93020F00005
+D_TWO_AURORA_5 = "TWO (2) CYTEK AURORA 5 FLOW CYTOMETERS"                       # 75N93021F00265
+D_TWO_AURORA_5_IRF = "TWO (2) CYTEK AURORA 5 FLOW CYTOMETERS FOR THE IRF"       # 75N93022F00093
+D_CS_4 = ("CYTEK AURORA 4 AND CYTEK AURORA CS FULL SPECTRUM SORTER "
+          "CYTEK AURORA CS 4")                                                   # 36C24921P0944
+D_64_3 = "CYTEK AURORA 5 LASER UV/V/B/YG/R (64 + 3 CHANNEL)"                    # 75N92023P00391
+
+
+@pytest.mark.parametrize("desc,own,expected", [
+    (D_AURORA_5, AURORA, ("5", 5)),
+    (D_TWO_AURORA_5, AURORA, ("5", 5)),          # the 5 after the name; never "TWO (2)"
+    (D_TWO_AURORA_5_IRF, AURORA, ("5", 5)),
+    (D_CS_4, CS, ("4", 4)),                      # the 4 after "AURORA CS"; not "AURORA 4"
+    # unchanged with the rule on: L / LASER after the digit is read as before
+    (D_64_3, AURORA, ("5 LASER; UV/V/B/YG/R", 5)),                     # not "(64 + 3"
+    (D_OR_EQUAL, CS, ("5L; 5-LASER; UV/V/B/YG/R", 5)),
+    (D_SORTER_5L, AURORA, (None, None)),          # "AURORA CELL SORTER 5L", "N7-00094"
+    (D_SORTER_5L, CS, ("5L", 5)),
+])
+def test_digit_after_name_is_lasers_for_listed_rows(desc, own, expected):
+    assert laser_configuration(desc, own, digit_after_name=True) == expected
+
+
+@pytest.mark.parametrize("desc,own", [
+    (D_AURORA_5, AURORA), (D_TWO_AURORA_5, AURORA), (D_CS_4, CS),
+])
+def test_digit_after_name_is_not_read_for_other_rows(desc, own):
+    assert laser_configuration(desc, own, digit_after_name=False) == (None, None)
+    assert laser_configuration(desc, own) == (None, None)   # off unless the row is listed
+
+
+def test_classify_passes_digit_after_name_on():
+    c = classify(D_AURORA_5, own_terms=AURORA, digit_after_name=True)
+    assert (c.label, c.configuration, c.laser_count) == ("instrument only", "5", 5)
+    assert c.reasons == ("instrument word: CYTOMETER",)
 
 
 def test_micro_sampling_system_is_an_extra():

@@ -15,7 +15,8 @@ Decision order (first that applies):
   6. bundled      - a consumable joined to an instrument ("... WITH REAGENT KIT")
   7. bundled      - another Registry product named outside this row's own names (they are
                     blanked out first, so "CYTEK AURORA 4 AND CYTEK AURORA CS" names Aurora
-                    for the Aurora CS row); siblings and bare ambiguous names do not count
+                    for the Aurora CS row); siblings do not count, and a bare ambiguous
+                    name counts only with one of its row's "Must appear with" terms
   8. unclear      - "brand name or equal" (no firm model)
   9. accessory / consumable - accessory or consumable words without an instrument
  10. unclear      - no instrument word and more than the model name
@@ -24,7 +25,9 @@ Decision order (first that applies):
 Grants are classified on their title only (grant_title), never on the abstract.
 The laser configuration is quoted from the text; laser_count only when the text states it.
 "<this row's name> 5L" (one digit joined to L, straight after the name) is read as 5 lasers;
-"10 L", "20L" and a "5L" elsewhere are not (litres).
+"10 L", "20L" and a "5L" elsewhere are not (litres). For the rows in
+settings.DIGIT_AFTER_NAME_ROWS only, "<this row's name> 5" (one digit, no L or LASER) is
+read as 5 lasers too ("CYTEK AURORA 5 CYTOMETER", "... CYTEK AURORA CS 4").
 """
 
 from __future__ import annotations
@@ -126,27 +129,40 @@ def _prep(description: str) -> str:
     return re.sub(r"\s+", " ", text).strip()
 
 
-def _model_digit_l(text: str, own_terms: tuple[str, ...]) -> list[tuple[str, int]]:
-    """"<one of this row's names> 5L" as 5 lasers: one digit 1-9 joined to L, straight after
-    the name (spaces or hyphens between: "CYTEK AURORA-CS 5L"). Not read: "10 L CUBITAINER"
-    (space before L), "20L" (two digits), or "5L" anywhere else (litres of sheath fluid)."""
-    out: list[tuple[str, int]] = []
+_NOT_AFTER_DIGIT = r"(?![\s-]*(?:L|LASERS?)\b)"  # "5 L", "5-LASER": not the bare-digit form
+
+
+def _model_digit_l(text: str, own_terms: tuple[str, ...], digit_after_name: bool = False
+                   ) -> list[tuple[str, int, int]]:
+    """(text, lasers, position) for "<one of this row's names> 5L" as 5 lasers: one digit 1-9
+    joined to L, straight after the name (spaces or hyphens between: "CYTEK AURORA-CS 5L").
+    Not read: "10 L CUBITAINER" (space before L), "20L" (two digits), or "5L" anywhere else
+    (litres of sheath fluid). With digit_after_name (rows in settings.DIGIT_AFTER_NAME_ROWS),
+    also "<name> 5": one digit 1-9 after a space or hyphen, then a word break, not followed by
+    L or LASER ("CYTEK AURORA 5 CYTOMETER"; "TWO (2)" and "(64 + 3" are not after the name)."""
+    out: list[tuple[str, int, int]] = []
     for t in own_terms:
         words = re.findall(r"[A-Z0-9]+", _prep(t))
         if not words:
             continue
-        pat = re.compile(r"\b" + r"[\s-]+".join(map(re.escape, words)) + r"[\s-]*([1-9])L\b")
-        for m in pat.finditer(text):
-            out.append((text[m.start(1):m.end()], int(m.group(1))))
+        name = r"\b" + r"[\s-]+".join(map(re.escape, words))
+        for m in re.finditer(name + r"[\s-]*([1-9])L\b", text):
+            out.append((text[m.start(1):m.end()], int(m.group(1)), m.start(1)))
+        if digit_after_name:
+            for m in re.finditer(name + r"[\s-]+([1-9])\b" + _NOT_AFTER_DIGIT, text):
+                out.append((m.group(1), int(m.group(1)), m.start(1)))
     return out
 
 
-def laser_configuration(description: str, own_terms: tuple[str, ...] = ()
-                        ) -> tuple[str | None, int | None]:
+def laser_configuration(description: str, own_terms: tuple[str, ...] = (),
+                        digit_after_name: bool = False) -> tuple[str | None, int | None]:
     """(configuration text as written, number of lasers when the text states it).
-    own_terms (this row's names) are needed only for "<name> 5L"."""
+    own_terms (this row's names) are needed only for "<name> 5L" and, with digit_after_name,
+    "<name> 5"."""
     text = _prep(description)
-    model_l = _model_digit_l(text, own_terms)
+    model = _model_digit_l(text, own_terms, digit_after_name)
+    position = {t: p for t, _, p in model}  # "5" alone: text.find would hit any earlier 5
+    model_l = [(t, n) for t, n, _ in model]
     found: list[tuple[str, int]] = list(model_l)
     for m in _N_LASERS.finditer(text):
         found.append((m.group(0), int(m.group(1))))
@@ -165,9 +181,9 @@ def laser_configuration(description: str, own_terms: tuple[str, ...] = ()
             found.append((m.group(0), len(re.findall(r"[A-Z]+\d*", m.group(0)))))
     if not found:
         return None, None
-    found.sort(key=lambda f: text.find(f[0]))
+    found.sort(key=lambda f: position.get(f[0], text.find(f[0])))
     configuration = "; ".join(dict.fromkeys(f[0] for f in found))
-    stated = {t for t, _ in model_l}  # "5L" after the name states the count, like "5 LASER"
+    stated = {t for t, _ in model_l}  # "5L" / "5" after the name states it, like "5 LASER"
     first_explicit = next((n for t, n in found if _N_LASERS.fullmatch(t) or t in stated), None)
     return configuration, first_explicit if first_explicit is not None else found[0][1]
 
@@ -225,9 +241,10 @@ def _model_only(text: str, own_terms: tuple[str, ...], configuration: str | None
 
 
 def classify(description: str, *, own_terms: tuple[str, ...] = (),
-             other_products: tuple[str, ...] = (), cut_off: bool = False) -> Classification:
+             other_products: tuple[str, ...] = (), cut_off: bool = False,
+             digit_after_name: bool = False) -> Classification:
     text = _prep(description)
-    configuration, laser_count = laser_configuration(description, own_terms)
+    configuration, laser_count = laser_configuration(description, own_terms, digit_after_name)
 
     def result(label: str, *reasons: str) -> Classification:
         return Classification(label, tuple(reasons), configuration, laser_count)

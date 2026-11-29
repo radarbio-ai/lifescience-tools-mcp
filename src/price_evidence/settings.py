@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-METHOD_VERSION = "price 1.3"
+METHOD_VERSION = "price 1.4"
 SOURCE_NAME = "USAspending.gov"
 
 API = "https://api.usaspending.gov/api/v2"
@@ -48,6 +48,11 @@ CUT_OFF_FLAG = "cut off by source"
 DLA_SUB_AGENCY = "Defense Logistics Agency"
 DLA_TEXT_LIMIT = 40  # characters after the 10-digit + "!" prefix
 SIGNED_DATE_FIELD = "Base Obligation Date"
+# Registry rows (by name) where "<this row's name> 5" (one digit, no L / LASER) states the
+# laser count: Cytek names Aurora models by laser number ("CYTEK AURORA 5", "CYTEK AURORA
+# CS 4"). Not general: for other rows the digit can be a model or parameter number (Guava
+# "easyCyte 8"). "<name> 5L" is read for every row.
+DIGIT_AFTER_NAME_ROWS = ("Aurora", "Aurora CS")
 IDVS_NOTE = "IDVs not searched"
 AMOUNT_NOTE = ("Award totals come from the award detail endpoint (total_obligation); the "
                "search's 'Award Amount' and 'base and all options' are not used.")

@@ -242,7 +242,7 @@ Use `--scope local` (this project, only for you; kept outside the repo). Never
 use `--scope project`: it writes a `.mcp.json` with your local paths into the
 repository. `.mcp.json` and `.claude/settings.local.json` are in `.gitignore`.
 
-## Price evidence rules (`get_price_evidence`, method "price 1.3")
+## Price evidence rules (`get_price_evidence`, method "price 1.4")
 
 - **Rows:** any Registry row with `Product Type` = `Instrument` (exact header,
   capital T). Ready = Y rows say "names checked"; Ready = N rows say "names not
@@ -295,12 +295,17 @@ repository. `.mcp.json` and `.claude/settings.local.json` are in `.gitignore`.
   the bare abbreviation "AMS" is not read) make an instrument record
   "bundled". So does another Registry row named outside this row's own names:
   this row's names are blanked out first, so for Aurora CS "CYTEK AURORA 4 AND
-  CYTEK AURORA CS ..." names Aurora (row 3); bare names of ambiguous rows
-  ("AURORA 5-LASER") do not count. Laser configuration: "4 LASER", "5-LASER",
+  CYTEK AURORA CS ..." names Aurora (row 3); a bare name of an ambiguous row
+  counts only with one of that row's "Must appear with" terms, so "... OR EQUAL
+  CYTEK AURORA-CS 5L ... SORTER AND AURORA 5-LASER ..." is "bundled" for Aurora
+  CS. Laser configuration: "4 LASER", "5-LASER",
   "UV/V/B/YG/R" and similar are quoted; "<this row's name> 5L" (one digit joined
   to L, straight after the name, e.g. "CYTEK AURORA-CS 5L") is read as 5 lasers;
   "10 L CUBITAINER", "20L" or a "5L" elsewhere are not (litres of sheath
-  fluid). Grants are classified on their title only.
+  fluid). For the rows in `DIGIT_AFTER_NAME_ROWS` (Aurora, Aurora CS) only,
+  "<this row's name> 5" is read as 5 lasers too ("CYTEK AURORA 5 CYTOMETER",
+  "... CYTEK AURORA CS 4"); quantities such as "TWO (2)" and numbers elsewhere
+  are not. Grants are classified on their title only.
   Each list gives `kept_by_class`: the number of kept records per class (records,
   not amounts).
 - **Amount:** `total_obligation` from the award detail endpoint, labelled

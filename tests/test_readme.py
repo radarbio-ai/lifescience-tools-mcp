@@ -14,11 +14,11 @@ def test_readme_has_no_personal_paths():
 
 
 def test_readme_price_section_is_current():
-    assert 'method "price 1.3"' in README and "price 1.0\")" not in README
+    assert 'method "price 1.4"' in README and "price 1.0\")" not in README
     for phrase in ("named_in_abstract_only", "calling again will not help",
                    "class judged on the title only", "kept_by_class",
                    "middle value of comparable records", "CS5-LASER", "MICRO-SAMPLING",
-                   "10 L CUBITAINER"):
+                   "10 L CUBITAINER", "CYTEK AURORA CS 4", "DIGIT_AFTER_NAME_ROWS"):
         assert phrase in README, phrase
     assert "typical award total" not in README
 

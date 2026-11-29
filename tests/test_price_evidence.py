@@ -373,13 +373,13 @@ def test_real_aurora_cs_list():
     assert {k: v["count"] for k, v in c["excluded"].items()} == {
         "sibling_model": 0, "prefix_only": 0, "must_appear_missing": 0,
         "named_in_abstract_only": 0}
-    assert c["kept_by_class"] == {"instrument only": 1, "bundled": 1, "service": 7,
-                                  "accessory / consumable": 0, "unclear": 1}
+    assert c["kept_by_class"] == {"instrument only": 1, "bundled": 2, "service": 7,
+                                  "accessory / consumable": 0, "unclear": 0}
     got = {r["award_id"]: (r["class"], r["laser_count"]) for r in c["records"]}
     assert got == {
-        "36C24921P0944": ("bundled", None),     # Aurora 4 and Aurora CS
+        "36C24921P0944": ("bundled", 4),        # Aurora 4 and Aurora CS; "... AURORA CS 4"
         "75N91024P00195": ("service", None),
-        "75N92021P00233": ("unclear", 5),       # OR EQUAL; second instrument is bare "AURORA"
+        "75N92021P00233": ("bundled", 5),       # OR EQUAL, but also names Aurora (bare + Cytek)
         "75N92B25P00006": ("service", 5), "75N92B25P00213": ("service", 5),
         "75N92B25P00255": ("service", 5), "75N92B26P00007": ("service", 5),
         "75N93024P00630": ("service", None),    # "CS5-LASER": kept, no laser count read
@@ -409,6 +409,55 @@ def test_another_row_named_outside_this_rows_names_is_bundled():
     rec = out["contracts"]["records"][0]
     assert rec["class"] == "bundled"
     assert rec["class_reasons"] == ["another Registry product named: Aurora (row 3)"]
+
+
+def test_or_equal_naming_a_second_product_by_its_bare_name_is_bundled():
+    # 75N92021P00233: "... OR EQUAL CYTEK AURORA-CS 5L ... SORTER AND AURORA 5-LASER ...".
+    # Aurora (row 3) is named only by its bare name; it counts because its "Must appear
+    # with" term (Cytek) is in the description.
+    row = next(r for r in AURORA_ROWS["contracts"] if r["Award ID"] == "75N92021P00233")
+    out, _ = run(4, {"Cytek Aurora CS": {"contracts": [row]}}, details_for([row]))
+    rec = out["contracts"]["records"][0]
+    assert rec["class"] == "bundled"
+    assert rec["class_reasons"] == ["another Registry product named: Aurora (row 3)"]
+    assert (rec["configuration"], rec["laser_count"]) == ("5L; 5-LASER; UV/V/B/YG/R", 5)
+    # Aurora view: unchanged, excluded as naming the sibling Aurora CS
+    out3, _ = run(3, {"Cytek Aurora": {"contracts": [row]}}, details_for([row]))
+    assert out3["contracts"]["excluded"]["sibling_model"]["award_ids"] == ["75N92021P00233"]
+    assert out3["contracts"]["kept"] == 0
+
+
+# Real Aurora records with "CYTEK AURORA 5" (no L / LASER): 3 purchases, 5 services.
+AURORA_5 = ("75N93020F00005", "75N93021F00265", "75N93022F00093", "36C24422P0925",
+            "75N93023P01198", "75N93024P00421", "75N93024P00719", "75N93025P00252")
+
+
+def test_real_aurora_digit_after_name_is_lasers():
+    rows = AURORA_ROWS["contracts"]
+    out, _ = run(3, {"Cytek Aurora": {"contracts": rows}}, details_for(rows))
+    c = out["contracts"]
+    got = {r["award_id"]: (r["class"], r["configuration"], r["laser_count"])
+           for r in c["records"] if r["award_id"] in AURORA_5}
+    assert got == {
+        "75N93020F00005": ("instrument only", "5", 5),
+        "75N93021F00265": ("bundled", "5", 5), "75N93022F00093": ("bundled", "5", 5),
+        **{a: ("service", "5", 5) for a in AURORA_5[3:]}}
+    assert c["kept_by_class"] == {"instrument only": 15, "bundled": 7, "service": 51,
+                                  "accessory / consumable": 1, "unclear": 2}
+
+
+def test_digit_after_name_is_not_read_for_a_row_not_listed(monkeypatch):
+    # Same real records; Aurora taken off the list: "<name> 5" gives no laser count.
+    monkeypatch.setattr(settings, "DIGIT_AFTER_NAME_ROWS", ("Aurora CS",))
+    rows = [r for r in AURORA_ROWS["contracts"] if r["Award ID"] in AURORA_5]
+    out, _ = run(3, {"Cytek Aurora": {"contracts": rows}}, details_for(rows))
+    recs = out["contracts"]["records"]
+    assert len(recs) == len(AURORA_5)
+    assert {(r["configuration"], r["laser_count"]) for r in recs} == {(None, None)}
+
+
+def test_digit_after_name_rows_setting():
+    assert settings.DIGIT_AFTER_NAME_ROWS == ("Aurora", "Aurora CS")
 
 
 def test_a_description_naming_only_this_row_is_not_bundled():
@@ -610,7 +659,7 @@ def test_ready_labels():
 
 def test_provenance_and_notes():
     out, _ = run(3, {})
-    assert out["method_version"] == "price 1.3"
+    assert out["method_version"] == "price 1.4"
     assert out["source"] == "USAspending.gov"
     assert out["endpoint"] == "https://api.usaspending.gov/api/v2/search/spending_by_award/"
     assert out["run_started_at"] == "2026-11-27T10:00:00Z"

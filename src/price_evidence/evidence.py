@@ -80,8 +80,10 @@ def _other_products(description: str, product: Product, products: list[Product],
     """Other Registry rows named in the description (not this row, not a sibling), outside
     this row's own names: those names are blanked out first (longest first, as in the own
     re-check), so "Cytek Aurora" counts for the Aurora CS row only where it is not part of
-    "Cytek Aurora CS" ("CYTEK AURORA 4 AND CYTEK AURORA CS ..."). Bare names of ambiguous
-    rows are not counted."""
+    "Cytek Aurora CS" ("CYTEK AURORA 4 AND CYTEK AURORA CS ..."). A bare name of an
+    ambiguous row counts only when one of that row's "Must appear with" terms is in the
+    description (as in BROAD): "... CYTEK AURORA-CS 5L ... SORTER AND AURORA 5-LASER ..."
+    names Aurora (row 3) for the Aurora CS row."""
     sibling_rows = {s.row for s in siblings}
     rest = f" {mask_terms(description, product.all_names)} "
     out: list[str] = []
@@ -89,7 +91,9 @@ def _other_products(description: str, product: Product, products: list[Product],
         if p.row_number == product.row_number or p.row_number in sibling_rows:
             continue
         for t in p.all_names:
-            if is_bare(p, t) or not normalize(t):
+            if not normalize(t):
+                continue
+            if is_bare(p, t) and not any(phrase_in(m, description) for m in p.must_appear_with):
                 continue
             if f" {normalize(t)} " in rest:
                 out.append(f"{p.name} (row {p.row_number})")
@@ -163,7 +167,8 @@ def _record(row: dict, group: str, product: Product, products: list[Product],
     own = tuple(product.all_names)
     judged = grant_title(desc) if group == "grants" else desc
     c = classify(judged, own_terms=own, cut_off=cut,
-                 other_products=_other_products(judged, product, products, siblings))
+                 other_products=_other_products(judged, product, products, siblings),
+                 digit_after_name=product.name in settings.DIGIT_AFTER_NAME_ROWS)
     flags: list[str] = []
     if cut:
         flags.append(settings.CUT_OFF_FLAG)
