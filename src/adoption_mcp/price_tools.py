@@ -10,6 +10,7 @@ from __future__ import annotations
 from instrument_adoption.lookup import lookup_product
 from instrument_adoption.registry import COL_PRODUCT_TYPE, Product, RegistryLoad
 from price_evidence import settings as price_settings
+from price_evidence.class_accuracy import class_accuracy
 from price_evidence.evidence import price_evidence
 
 from . import tools
@@ -53,6 +54,9 @@ def get_price_evidence(deps: Deps, product: str, budget: Budget) -> dict:
     p = resolve_instrument(load, product)
     out = price_evidence(p, load.products, deps.usaspending, today=deps.today(),
                          before_call=budget.before_call)
+    out["class_accuracy"] = class_accuracy(
+        p.name, deps.price_handcheck_dir, current_method=price_settings.METHOD_VERSION,
+        current_records={g: out[g].get("records") for g in ("contracts", "grants") if g in out})
     out["reporting_rules"] = tools.REPORTING_RULES
     out["time_limit_seconds"] = budget.seconds
     if budget.calls_skipped:

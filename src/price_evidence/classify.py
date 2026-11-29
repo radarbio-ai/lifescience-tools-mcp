@@ -38,7 +38,7 @@ from dataclasses import dataclass
 from . import settings
 from .textmatch import normalize, phrase_in
 
-BASIS = "automatic (rules), not hand-checked"
+BASIS = "automatic (rules); see class_accuracy"
 
 INSTRUMENT_ONLY = "instrument only"
 BUNDLED = "bundled"

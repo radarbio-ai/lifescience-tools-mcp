@@ -12,6 +12,7 @@ AWARD_URL = f"{API}/awards/{{id}}/"
 AWARD_PAGE_URL = "https://www.usaspending.gov/award/{id}"
 
 ENV_RATE_LIMIT = "USASPENDING_RATE_LIMIT"
+ENV_HANDCHECK_DIR = "PRICE_HANDCHECK_DIR"  # folder with class hand-check files; no default
 DEFAULT_RATE_LIMIT = 1.0  # requests per second
 
 START_DATE = "2018-10-01"  # FY2019

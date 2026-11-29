@@ -46,6 +46,7 @@ its results "sample Registry".
 | `INSTRUMENT_PARTIAL_CUTOFF` | no | `MM-DD` until which last year is "partial" (default `07-01`) |
 | `INSTRUMENT_SAMPLES_DIR` | for samples and accuracy | Folder for saved sample JSON |
 | `INSTRUMENT_VERDICTS_DIR` | for accuracy | Folder holding hand-check verdict files (`*_verdicts_YYYY-MM-DD.csv`) |
+| `PRICE_HANDCHECK_DIR` | for price class accuracy | Folder holding the price class hand-check (verdict CSV and service sample JSON) |
 | `LSTOOLS_LIVE_TESTS` | no | `1` to run the live smoke tests (one Europe PMC, one USAspending) |
 
 Use full paths in `.env`. An MCP client starts the server in a folder you
@@ -136,7 +137,9 @@ are appended to the server instructions and returned as `reporting_rules` by
 figures one by one as given; counts only as the result states them (per year,
 set or class), never added across them; each award record by its class as
 given, so only "instrument only" and "bundled" records are purchases; asked for
-a range, total or trend, say the tool does not give one and list the figures.
+a range, total or trend, say the tool does not give one and list the figures;
+never combine an accuracy figure with counts or amounts (not applied to
+`kept_by_class` or award totals, never restated as a percentage).
 Tool descriptions say only what each tool does. The rules are text for the
 model; no test can make a model follow them.
 
@@ -285,7 +288,8 @@ repository. `.mcp.json` and `.claude/settings.local.json` are in `.gitignore`.
   not name the instrument (e.g. "FULL SPECTRUM FLOW CYTOMETER") goes to
   `named_in_abstract_only` even if it bought one; it is listed there with its
   award ID.
-- **Class** (automatic, rules, not hand-checked): instrument only / bundled /
+- **Class** (automatic, rules; each record's `class_basis` reads
+  "automatic (rules); see class_accuracy"): instrument only / bundled /
   service / accessory / consumable / unclear, with the reasons and the laser
   configuration when the description states it. A service word makes a record
   "service", whatever the number of units, unless the service is an add-on to
@@ -308,6 +312,34 @@ repository. `.mcp.json` and `.claude/settings.local.json` are in `.gitignore`.
   are not. Grants are classified on their title only.
   Each list gives `kept_by_class`: the number of kept records per class (records,
   not amounts).
+- **Class accuracy** (`price_evidence/class_accuracy.py`, output `class_accuracy`).
+  It is read from the hand-check folder named by `PRICE_HANDCHECK_DIR`. Unset or
+  missing gives "not hand-checked" with the reason; it is never an error and never
+  a path. Only the `award_id`, `product`, `group`, `auto_class` and `verdict`
+  columns of `*_verdicts_YYYY-MM-DD.csv` are read. Notes, the correct class and
+  descriptions are never read into results, and neither are file names. The
+  judged date comes from the file name. Three sets per product, never pooled:
+  non-service contracts (all kept ones checked), grants (all kept ones checked)
+  and service contracts (a random sample). The service sample file is the JSON
+  whose (product, award_id) pairs equal the verdict file's service rows; seed,
+  draw size, pool size, method and search end date come from it. One draw covers
+  every product in the file, so the text says "17 of this product's records were
+  in a seed-1 draw of 20 from 58 service contracts of Aurora and Aurora CS
+  together". Each set reads "N of M checked were correct (incl. K classed unclear)
+  (Q '?' excluded)", where the "incl." part appears only when K > 0. It then gives
+  the method, search end date and judged date; a check made under an older method
+  adds, for example, "measured on price 1.3; current method price 1.4". Each set is
+  compared with the current list by award ID (`changed_under_current`,
+  `not_in_current_list`). Only when at least one checked record has a different
+  class now or is no longer in the list (either is enough) does the text add a
+  line: "1 of the 3 records in this check has a different class under price 1.4;
+  its verdict was on the price 1.3 class" and/or "1 of the 2 records in this
+  check is not in the current list". An incomplete current list says
+  "not compared". Verdicts: `Y`/`y` correct, `N`/`n` wrong, `?` unclear
+  (excluded). An empty or unknown verdict, an unknown group or class, a missing
+  column, one award listed twice with different values, or service rows matching
+  no sample rejects the whole file; the bad value is not echoed. A product with no
+  rows says "not hand-checked".
 - **Amount:** `total_obligation` from the award detail endpoint, labelled
   "award total (total obligation)", fetched for every record that is not
   service. Never "price"; the search's "Award Amount" and "base and all options"

@@ -61,7 +61,8 @@ AURORA_ROW = search_row("75N93023P01165", "CYTEK AURORA 4 LASER FLOW CYTOMETER")
 AURORA_GID = AURORA_ROW["generated_internal_id"]
 
 
-def make_deps(tmp_path, *, registry=None, fake=None, clock=None, usaspending=True):
+def make_deps(tmp_path, *, registry=None, fake=None, clock=None, usaspending=True,
+              price_handcheck_dir=None):
     reg = registry or write_csv(tmp_path / "registry.csv", rows(), headers=WITH_TYPE)
     clock = clock or FakeClock()
     fake = fake or FakeUSAspending(
@@ -70,7 +71,8 @@ def make_deps(tmp_path, *, registry=None, fake=None, clock=None, usaspending=Tru
     usa = (USAspending(make_http(fake, clock, max_retries=0), Cache(None), clock=lambda: NOW)
            if usaspending else None)
     deps = Deps(epmc=EuropePMC(make_http(Fake(), clock, max_retries=0), Cache(None)),
-                registry_path=reg, today=lambda: TODAY, monotonic=clock, usaspending=usa)
+                registry_path=reg, today=lambda: TODAY, monotonic=clock, usaspending=usa,
+                price_handcheck_dir=price_handcheck_dir)
     return deps, fake
 
 
@@ -109,6 +111,46 @@ async def test_price_tool_output_has_reporting_rules_and_kept_by_class(tmp_path)
     assert out["contracts"]["kept_by_class"]["instrument only"] == 1
     assert out["grants"]["kept_by_class"] == {"instrument only": 0, "bundled": 0, "service": 0,
                                               "accessory / consumable": 0, "unclear": 0}
+
+
+async def test_price_tool_class_accuracy_not_hand_checked_when_unset(tmp_path):
+    deps, _ = make_deps(tmp_path)
+    acc = (await call(deps, {"product": "Aurora"})).structured_content["class_accuracy"]
+    for s in ("non_service_contracts", "grants", "service_contracts"):
+        assert acc[s] == [{"status": "not_hand_checked",
+                           "text": "not hand-checked (PRICE_HANDCHECK_DIR is not set)"}]
+
+
+async def test_price_tool_class_accuracy_compares_with_current_class(tmp_path):
+    from .test_price_class_accuracy import row, sample_for, write_folder
+    rows = [row("Aurora", "contract", "75N93023P01165", "unclear", "y"),
+            row("Aurora", "contract", "A-S-0", "service", "y")]
+    folder = write_folder(tmp_path, rows, sample=sample_for(rows, pool_size=58))
+    deps, _ = make_deps(tmp_path, price_handcheck_dir=folder)
+    out = (await call(deps, {"product": "Aurora"})).structured_content
+    ns = out["class_accuracy"]["non_service_contracts"][0]
+    assert ns["status"] == "measured" and (ns["correct"], ns["checked"]) == (1, 1)
+    assert "measured on price 1.3; current method price 1.4" in ns["text"]
+    assert ns["text"].endswith("; 1 of the 1 records in this check has a different class "
+                               "under price 1.4; its verdict was on the price 1.3 class")
+    sv = out["class_accuracy"]["service_contracts"][0]
+    assert sv["not_in_current_list"] == 1
+    assert sv["text"].endswith("; 1 of the 1 records in this check is not in the current list")
+    assert out["contracts"]["records"][0]["class_basis"] == "automatic (rules); see class_accuracy"
+    dumped = json.dumps(out)
+    assert str(tmp_path) not in dumped and "CANARY" not in dumped
+
+
+def test_from_env_reads_price_handcheck_dir(tmp_path, monkeypatch):
+    from adoption_mcp import deps as deps_mod
+    reg = write_csv(tmp_path / "registry.csv", rows(), headers=WITH_TYPE)
+    folder = tmp_path / "hc"
+    folder.mkdir()
+    monkeypatch.setenv("INSTRUMENT_REGISTRY_CSV", str(reg))
+    monkeypatch.setenv("PRICE_HANDCHECK_DIR", str(folder))
+    assert deps_mod.from_env().price_handcheck_dir == folder.resolve()
+    monkeypatch.delenv("PRICE_HANDCHECK_DIR")
+    assert deps_mod.from_env().price_handcheck_dir is None
 
 
 async def test_ready_n_instrument_is_allowed_and_labelled(tmp_path):

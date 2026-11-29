@@ -46,7 +46,7 @@ def test_class(desc, own, label):
     c = classify(desc, own_terms=own)
     assert c.label == label, c.reasons
     assert c.reasons
-    assert c.basis == BASIS == "automatic (rules), not hand-checked"
+    assert c.basis == BASIS == "automatic (rules); see class_accuracy"
 
 
 # Real Aurora service contracts (USAspending, 27 Nov cache) that price 1.0 called "bundled"

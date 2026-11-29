@@ -37,6 +37,22 @@ def test_readme_has_reporting_rules_and_new_label():
     assert "not checked: no year before launch was searched" in README
 
 
+def test_readme_price_class_accuracy_section():
+    assert "**Class accuracy**" in README and "class_accuracy" in README
+    assert "`PRICE_HANDCHECK_DIR`" in README
+    for phrase in ("non-service contracts", "random sample", "(incl. K classed unclear)",
+                   "measured on price 1.3; current method price 1.4",
+                   "automatic (rules); see class_accuracy",
+                   "never combine an accuracy figure with counts or amounts"):
+        assert phrase in README, phrase
+    assert "(automatic, rules, not hand-checked)" not in README
+
+
+def test_env_example_has_price_handcheck_dir():
+    env_example = (ROOT / ".env.example").read_text("utf-8")
+    assert "\nPRICE_HANDCHECK_DIR=\n" in env_example
+
+
 def test_readme_client_setup_uses_placeholders():
     assert "## Use in Claude Desktop" in README and "## Use in Claude Code" in README
     assert "Settings → Desktop app → Extensions → Local MCP servers" in README

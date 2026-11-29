@@ -94,7 +94,7 @@ def test_found_record_has_every_field():
     assert rec["description"] == "CYTEK AURORA 4 LASER FLOW CYTOMETER"
     assert rec["matched_terms"] == ["Cytek Aurora"]
     assert rec["class"] == "instrument only"
-    assert rec["class_basis"] == "automatic (rules), not hand-checked"
+    assert rec["class_basis"] == "automatic (rules); see class_accuracy"
     assert rec["configuration"] == "4 LASER" and rec["laser_count"] == 4
     assert rec["amount"] == {"status": "fetched", "award_total_total_obligation": 247248.34,
                              "fetched_at": "2026-11-27T10:00:00Z", "from_cache": False}

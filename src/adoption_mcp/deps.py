@@ -38,6 +38,7 @@ class Deps:
     monotonic: Callable[[], float] = time.monotonic
     cache_is_persistent: bool = False
     usaspending: USAspending | None = None  # price evidence; its own rate limit
+    price_handcheck_dir: Path | None = None  # price class hand-check files
 
 
 def _path_from_env(name: str) -> Path | None:
@@ -71,4 +72,5 @@ def from_env() -> Deps:
         samples_dir=_path_from_env(ENV_SAMPLES_DIR),
         verdicts_dir=_path_from_env(settings.ENV_VERDICTS_DIR),
         cache_is_persistent=cache_path is not None,
+        price_handcheck_dir=_path_from_env(price_settings.ENV_HANDCHECK_DIR),
     )

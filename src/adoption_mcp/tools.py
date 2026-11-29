@@ -46,8 +46,10 @@ REPORTING_RULES = (
     "class); never add counts across years, classes, sets or products. Describe each award "
     "record by its class as given: only 'instrument only' and 'bundled' records may be called "
     "purchases of the instrument; 'service', 'accessory / consumable' and 'unclear' records "
-    "are not, and a grant's amount is the whole grant. If asked for a range, total, average "
-    "or trend, say the tool does not give one and list the figures.")
+    "are not, and a grant's amount is the whole grant. Never combine an accuracy figure with "
+    "counts or amounts: do not apply it to kept_by_class or to award totals (no 'about N "
+    "real purchases'), and do not restate it as a percentage. If asked for a range, total, "
+    "average or trend, say the tool does not give one and list the figures.")
 PRE_LAUNCH_NOT_SEARCHED = "not checked: no year before launch was searched"
 PRE_LAUNCH_NO_LAUNCH_YEAR = "not checked: launch year empty"
 MAX_COMPARE = 4

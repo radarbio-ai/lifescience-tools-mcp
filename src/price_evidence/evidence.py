@@ -12,7 +12,8 @@ Steps, per award group (contracts and grants, separate lists):
      every word of one of the row's terms must be in the title (grant_title: the text
      before the first " - "), else "named_in_abstract_only". Excluded records
      are counted and their award IDs listed; they are never silently dropped.
-  4. Each kept record is classified (rules, not hand-checked; grants on the title only)
+  4. Each kept record is classified (rules; grants on the title only; measured accuracy
+     is in class_accuracy, added by the tool wrapper)
      and flagged. Its award total is total_obligation from the award detail, fetched
      unless it is a service record.
 No range, average, sum or ranking is computed for output. kept_by_class counts the kept

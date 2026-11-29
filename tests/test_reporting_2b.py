@@ -42,6 +42,12 @@ def test_reporting_rules_wording():
         assert phrase in r, phrase
 
 
+def test_reporting_rules_never_combine_accuracy_with_counts_or_amounts():
+    assert ("Never combine an accuracy figure with counts or amounts: do not apply it to "
+            "kept_by_class or to award totals (no 'about N real purchases'), and do not "
+            "restate it as a percentage.") in tools.REPORTING_RULES
+
+
 def test_server_instructions_keep_the_text_and_add_the_rules(env_dirs):
     server = build_server(make_deps(env_dirs))
     assert server.instructions.startswith(SERVER_TEXT)
