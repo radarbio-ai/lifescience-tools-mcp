@@ -1,4 +1,5 @@
-"""Automatic classification of one award description. Rules only, never hand-checked.
+"""Automatic classification of one award description. Classes come from rules; their
+measured accuracy (hand-check) is reported in class_accuracy.
 
 Classes: "instrument only", "bundled", "service", "accessory / consumable", "unclear".
 Decision order (first that applies):

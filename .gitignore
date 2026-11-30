@@ -7,6 +7,7 @@ __pycache__/
 *.db
 .env
 dist/
+.DS_Store
 build/
 *.egg-info/
 

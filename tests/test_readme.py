@@ -65,3 +65,30 @@ def test_readme_client_setup_uses_placeholders():
 def test_gitignore_keeps_local_client_files_out():
     lines = (ROOT / ".gitignore").read_text("utf-8").splitlines()
     assert ".mcp.json" in lines and ".claude/settings.local.json" in lines
+
+
+def test_readme_price_rules_match_code_2026_11_30():
+    for phrase in ("one of five classes",
+                   "`accessory / consumable`",
+                   "S10OD038286",
+                   "No new Europe PMC or USAspending request starts after it",
+                   'Renaming the "Aurora" or "Aurora CS" row switches it off',
+                   "otherwise all instrument-only records of $5,000 or more",
+                   "Defense Logistics Agency",
+                   "has no `Product Type` column",
+                   "needs a Registry with a `Product Type` column",
+                   "never reports a range"):
+        assert phrase in README, phrase
+    assert "otherwise the whole list" not in README
+
+
+def test_gitignore_has_ds_store():
+    lines = (ROOT / ".gitignore").read_text("utf-8").splitlines()
+    assert ".DS_Store" in lines
+
+
+def test_classify_docstring_mentions_measured_accuracy():
+    import ast
+    source = (ROOT / "src" / "price_evidence" / "classify.py").read_text("utf-8")
+    doc = ast.get_docstring(ast.parse(source)) or ""
+    assert "never hand-checked" not in doc

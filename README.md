@@ -103,8 +103,10 @@ whenever the client restarts the server.
 - **Full text that is not open access:** Europe PMC usually times out or
   returns 500 for it, so it gets one try and is labelled "not open access".
 
-`data/registry_sample.csv` is a 5-row sample with the real sheet headers.
-Fields that aren't needed for counting are left blank.
+`data/registry_sample.csv` is a 5-row sample (plus the sheet's "you fill in"
+row) with the sheet's counting headers. Fields that aren't needed for counting
+are left blank. It has no `Product Type` column, so `get_price_evidence`
+refuses every row.
 
 ## MCP server (server 1)
 
@@ -129,8 +131,9 @@ Registry. Every tool is read-only (`readOnlyHint: true`).
 
 ## Reporting rules
 
-The server never computes a range, minimum or maximum, average, total, growth
-rate, "typical" value or ranking. So that the model reading a result does not
+The server never reports a range, minimum or maximum, average, total, growth
+rate, "typical" value or ranking (the outlier flag uses a middle value
+internally; it is never shown). So that the model reading a result does not
 add them either, the same rules (`REPORTING_RULES` in `adoption_mcp/tools.py`)
 are appended to the server instructions and returned as `reporting_rules` by
 `count_platform_adoption`, `compare_platforms` and `get_price_evidence`: report
@@ -144,10 +147,11 @@ Tool descriptions say only what each tool does. The rules are text for the
 model; no test can make a model follow them.
 
 **Time limit.** `count_platform_adoption`, `compare_platforms`,
-`get_adoption_evidence` and `get_price_evidence` take `time_limit_seconds` (default 45, 5-600). No
-new Europe PMC request starts after it; every count not fetched is
-unavailable with "not attempted: time limit of N s reached" (never 0), the
-result says `complete: false`, and calling again with the same arguments
+`get_adoption_evidence` and `get_price_evidence` take `time_limit_seconds` (default 45, 5-600).
+No new Europe PMC or USAspending request starts after it; every count not fetched is
+unavailable with "not attempted: time limit of N s reached" (never 0); price
+lists and award totals not fetched are unavailable, not 0; the
+result says `complete: false`; and calling again with the same arguments
 fetches only what is missing, since counts already fetched come back from the
 cache. A request already running is not interrupted (one count can take up to
 about two minutes with retries). Requests are made one at a time. Progress is
@@ -205,6 +209,8 @@ npx @modelcontextprotocol/inspector@latest uv run --directory "$PWD" --env-file 
    sum, range or ranking. If USAspending's count and search disagree, the list
    says so and `next_step` says calling again will not help. `Cytek Reagents` is
    refused (Product Type is not Instrument).
+   This step needs a Registry with a `Product Type` column (the 5-row sample
+   refuses every price call).
 
 If a long call times out in Inspector, raise its request timeout under
 **Configuration**, or use a smaller `time_limit_seconds`.
@@ -270,8 +276,9 @@ repository. `.mcp.json` and `.claude/settings.local.json` are in `.gitignore`.
   digits, so "AURORA CS5-LASER" contains "Cytek Aurora CS" (a term ending in a
   digit still needs a word break: "A5" is not in "A50" or "A5SE").
   `matched_terms` uses the same match. Ambiguous rows also need a "Must appear
-  with" term. Records naming a **sibling** (another Registry row whose name
-  contains this row's name, e.g. Aurora CS for Aurora) are excluded as
+  with" term. Records naming a **sibling** (another Registry row whose name or a
+  variant contains one of this row's names as whole words, e.g. Aurora CS for
+  Aurora) are excluded as
   `sibling_model`, even when they also name this row (a purchase of an Aurora
   and an Aurora CS is excluded from Aurora); for this check only, a word joining
   letters and digits is split ("AURORA CS5-LASER" names Aurora CS). These checks
@@ -285,13 +292,13 @@ repository. `.mcp.json` and `.claude/settings.local.json` are in `.gitignore`.
   is excluded as `named_in_abstract_only` (the abstract only mentions the
   instrument). Every exclusion is counted with its award IDs. Limitation: a
   grant whose title does
-  not name the instrument (e.g. "FULL SPECTRUM FLOW CYTOMETER") goes to
+  not name the instrument (e.g. S10OD038286, "FULL SPECTRUM FLOW CYTOMETER") goes to
   `named_in_abstract_only` even if it bought one; it is listed there with its
   award ID.
 - **Class** (automatic, rules; each record's `class_basis` reads
-  "automatic (rules); see class_accuracy"): instrument only / bundled /
-  service / accessory / consumable / unclear, with the reasons and the laser
-  configuration when the description states it. A service word makes a record
+  "automatic (rules); see class_accuracy"): one of five classes, `instrument only`,
+  `bundled`, `service`, `accessory / consumable`, `unclear`, with the reasons and
+  the laser configuration when the description states it. A service word makes a record
   "service", whatever the number of units, unless the service is an add-on to
   an instrument ("... A5 SE WITH A5 SERVICE CONTRACT") or a purchase word comes
   with an instrument word before it. Extras such as a loader, autosampler or
@@ -302,14 +309,21 @@ repository. `.mcp.json` and `.claude/settings.local.json` are in `.gitignore`.
   CYTEK AURORA CS ..." names Aurora (row 3); a bare name of an ambiguous row
   counts only with one of that row's "Must appear with" terms, so "... OR EQUAL
   CYTEK AURORA-CS 5L ... SORTER AND AURORA 5-LASER ..." is "bundled" for Aurora
-  CS. Laser configuration: "4 LASER", "5-LASER",
+  CS. More than one unit, or a consumable joined to an instrument, also makes a
+  record "bundled"; "or equal" without a firm model makes it "unclear"; accessory
+  or consumable words with no instrument word give `accessory / consumable`.
+  Laser configuration: "4 LASER", "5-LASER",
   "UV/V/B/YG/R" and similar are quoted; "<this row's name> 5L" (one digit joined
   to L, straight after the name, e.g. "CYTEK AURORA-CS 5L") is read as 5 lasers;
   "10 L CUBITAINER", "20L" or a "5L" elsewhere are not (litres of sheath
   fluid). For the rows in `DIGIT_AFTER_NAME_ROWS` (Aurora, Aurora CS) only,
   "<this row's name> 5" is read as 5 lasers too ("CYTEK AURORA 5 CYTOMETER",
   "... CYTEK AURORA CS 4"); quantities such as "TWO (2)" and numbers elsewhere
-  are not. Grants are classified on their title only.
+  are not. The rule is keyed on the exact Registry name.
+  Renaming the "Aurora" or "Aurora CS" row switches it off for that row, and no
+  error is shown. The
+  same applies to the display label and the never-add notes keyed on "Aurora".
+  Grants are classified on their title only.
   Each list gives `kept_by_class`: the number of kept records per class (records,
   not amounts).
 - **Class accuracy** (`price_evidence/class_accuracy.py`, output `class_accuracy`).
@@ -344,14 +358,18 @@ repository. `.mcp.json` and `.claude/settings.local.json` are in `.gitignore`.
   "award total (total obligation)", fetched for every record that is not
   service. Never "price"; the search's "Award Amount" and "base and all options"
   are not used. Nothing is summed, averaged, given as a range or ranked.
-- **Flags** (records are never dropped): DLA text "cut off by source" (exactly
-  40 characters after the 10-digit + "!" prefix); grants ("award total of the
+- **Flags** (records are never dropped): DLA text (sub-agency
+  Defense Logistics Agency) "cut off by source" (exactly 40 characters after the
+  10-digit + "!" prefix; a record that would otherwise be instrument only is then classed
+  unclear); grants ("award total of the
   whole grant, not a purchase" and "class judged on the title only");
   signed-date mismatch with the award detail; zero or negative obligation;
   under $5,000 for a non-service, non-accessory record; outlier (more than 2x,
   or less than half, the middle value of comparable records (value not shown):
-  instrument-only records with the same laser count when 4 or more such records
-  exist, otherwise the whole list; fewer than 4 says the check is not possible).
+  only instrument-only records are checked, each against the middle value of
+  the other comparable records: instrument-only records of $5,000 or more with
+  the same laser count when 4 or more exist, otherwise all instrument-only records of $5,000 or more
+  in this list; fewer than 4 says the check is not possible).
 - **Outcomes per list:** found / nothing found / unavailable (the reason, never
   0) / rejected (USAspending's own message: `message` or `detail`). 503s are
   retried by the shared client. Every request is listed with its exact body,
