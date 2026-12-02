@@ -115,9 +115,10 @@ whenever the client restarts the server.
   returns 500 for it, so it gets one try and is labelled "not open access".
 
 `data/registry_sample.csv` is a 5-row sample (plus the sheet's "you fill in"
-row) with the sheet's counting headers. Fields that aren't needed for counting
-are left blank. It has no `Product Type` column, so `get_price_evidence`
-refuses every row.
+row) with the sheet's counting headers and, last, `Product Type` (`Instrument`
+on every row), so `get_price_evidence` runs on its rows. Fields that aren't
+needed for counting are left blank. The sample has no Aurora CS row, so price
+evidence on the sample's Aurora row cannot exclude Aurora CS awards as siblings.
 
 ## MCP server (server 1)
 
@@ -220,8 +221,9 @@ npx @modelcontextprotocol/inspector@latest uv run --directory "$PWD" --env-file 
    sum, range or ranking. If USAspending's count and search disagree, the list
    says so and `next_step` says calling again will not help. `Cytek Reagents` is
    refused (Product Type is not Instrument).
-   This step needs a Registry with a `Product Type` column (the 5-row sample
-   refuses every price call).
+   This step needs a Registry with a `Product Type` column and the full product
+   list: on the 5-row sample there is no Aurora CS row (so no sibling records
+   are excluded) and no Cytek Reagents row (so nothing is refused).
 
 If a long call times out in Inspector, raise its request timeout under
 **Configuration**, or use a smaller `time_limit_seconds`.
@@ -266,8 +268,8 @@ repository. `.mcp.json` and `.claude/settings.local.json` are in `.gitignore`.
 
 - **Rows:** any Registry row with `Product Type` = `Instrument` (exact header,
   capital T). Ready = Y rows say "names checked"; Ready = N rows say "names not
-  yet checked". Other types, an empty type, a Registry without the column (such
-  as the 5-row sample), unknown names and names on several rows are refused
+  yet checked". Other types, an empty type, a Registry that
+  has no `Product Type` column, unknown names and names on several rows are refused
   before any request.
 - **Search:** `spending_by_award`, `description` filter, FY2019 (2018-10-01) to
   today, `date_type` = `date_signed`. Contracts (A, B, C, D) and grants

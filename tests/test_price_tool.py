@@ -16,7 +16,6 @@ from lstools_common.cache import Cache
 from price_evidence.usaspending import USAspending
 
 from .conftest import (
-    SAMPLE_CSV,
     FakeClock,
     FakeUSAspending,
     detail_body,
@@ -25,6 +24,7 @@ from .conftest import (
 )
 from .test_mcp_server import MAC_HOME, Fake
 from .test_registry import HEADERS, write_csv
+from .test_sample_registry import sample_without_product_type
 
 TODAY = dt.date(2026, 11, 27)
 NOW = dt.datetime(2026, 11, 27, 10, 0, tzinfo=dt.timezone.utc)
@@ -192,7 +192,8 @@ async def test_registry_without_the_column_is_refused_naming_the_header(tmp_path
 
 
 async def test_sample_registry_is_refused(tmp_path):
-    deps, _ = make_deps(tmp_path, registry=SAMPLE_CSV)
+    # The sample now has the column; this checks a copy without it.
+    deps, _ = make_deps(tmp_path, registry=sample_without_product_type(tmp_path / "no_type.csv"))
     r = await call(deps, {"product": "Aurora"})
     assert r.is_error and 'no "Product Type" column' in text(r)
 

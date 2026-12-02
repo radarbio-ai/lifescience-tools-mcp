@@ -2,8 +2,8 @@
 
 from instrument_adoption.registry import COL_PRODUCT_TYPE, load_registry
 
-from .conftest import SAMPLE_CSV
 from .test_registry import HEADERS, write_csv
+from .test_sample_registry import sample_without_product_type
 
 WITH_TYPE = HEADERS + ["Product Type"]
 
@@ -31,8 +31,9 @@ def test_product_type_is_read(tmp_path):
     assert load.warnings == []
 
 
-def test_missing_column_is_silent_and_recorded():
-    load = load_registry(SAMPLE_CSV)
+def test_missing_column_is_silent_and_recorded(tmp_path):
+    # The sample now has the column; this checks a copy without it.
+    load = load_registry(sample_without_product_type(tmp_path / "no_type.csv"))
     assert load.has_product_type is False
     assert load.warnings == []
     assert all(p.product_type == "" for p in load.products)

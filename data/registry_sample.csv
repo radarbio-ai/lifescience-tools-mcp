@@ -1,7 +1,7 @@
-Platform / product name,Company (owner today),Subcategory,Technology type,Name variant 1,Name variant 2,Name variant 3,Name variant 4,Ambiguous name? (Y/N),Must appear with (for ambiguous names),PubMed search string - formula,Status,Launch year,FDA regulated? (Y/N),Priority (1-3),Primary source URL,As-of date,Checked by,Ready for server 1? - formula,Notes / doubts
-you fill in,you fill in,you fill in,you fill in,you fill in,you fill in,you fill in,you fill in,you fill in,you fill in,formula - do not edit,you fill in,you fill in,you fill in,you fill in,you fill in,you fill in,you fill in,formula - do not edit,you fill in
-Aurora,Cytek Biosciences,Flow cytometer,Spectral flow cytometry,Cytek Aurora,,,,Y,"""Cytek""",,,2017,,,,,,Y,
-ID7000,Sony Biotechnology,Flow cytometer,Spectral flow cytometry,,,,,N,,,,2019,,,,,,Y,
-CytoFLEX,Beckman Coulter,Flow cytometer,Conventional flow cytometry,,,,,N,,,,2015,,,,,,Y,
-Attune NxT,Thermo Fisher Scientific,Flow cytometer,Conventional flow cytometry,,,,,N,,,,2014,,,,,,Y,
-FACSymphony A5,BD,Flow cytometer,Conventional flow cytometry,,,,,N,,,,2016,,,,,,Y,
+Platform / product name,Company (owner today),Subcategory,Technology type,Name variant 1,Name variant 2,Name variant 3,Name variant 4,Ambiguous name? (Y/N),Must appear with (for ambiguous names),PubMed search string - formula,Status,Launch year,FDA regulated? (Y/N),Priority (1-3),Primary source URL,As-of date,Checked by,Ready for server 1? - formula,Notes / doubts,Product Type
+you fill in,you fill in,you fill in,you fill in,you fill in,you fill in,you fill in,you fill in,you fill in,you fill in,formula - do not edit,you fill in,you fill in,you fill in,you fill in,you fill in,you fill in,you fill in,formula - do not edit,you fill in,you fill in
+Aurora,Cytek Biosciences,Flow cytometer,Spectral flow cytometry,Cytek Aurora,,,,Y,"""Cytek""",,,2017,,,,,,Y,,Instrument
+ID7000,Sony Biotechnology,Flow cytometer,Spectral flow cytometry,,,,,N,,,,2019,,,,,,Y,,Instrument
+CytoFLEX,Beckman Coulter,Flow cytometer,Conventional flow cytometry,,,,,N,,,,2015,,,,,,Y,,Instrument
+Attune NxT,Thermo Fisher Scientific,Flow cytometer,Conventional flow cytometry,,,,,N,,,,2014,,,,,,Y,,Instrument
+FACSymphony A5,BD,Flow cytometer,Conventional flow cytometry,,,,,N,,,,2016,,,,,,Y,,Instrument
