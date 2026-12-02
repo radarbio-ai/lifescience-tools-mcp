@@ -6,9 +6,12 @@
 - Only rows with "Ready for server 1? - formula" = Y are used, unless
   include_not_ready=True (used by the name lookup); those rows carry ready=False.
 - "Checked by" and "As-of date" are optional columns, copied as written.
-- "Product Type" (exact header) is read silently into Product.product_type for
-  price evidence; RegistryLoad.has_product_type says whether the column exists.
-  It is not an optional column: a file without it raises no warning.
+- "Product Type" (exact header) is read into Product.product_type;
+  RegistryLoad.has_product_type says whether the column exists. It is not an
+  optional column: a file without it raises no warning. When it exists, the
+  loader warns (never errors) about a value outside settings.PRODUCT_TYPES
+  (any named row, Ready or not) and about a Ready = Y row that is not
+  Instrument (such rows are refused by the adoption tools).
 - (TM) and (R) symbols are stripped from all text.
 - Every load records which file was read (RegistryInfo: file name only,
   product rows, Ready rows); each Product carries it so every result can
@@ -26,7 +29,13 @@ from pathlib import Path
 
 from lstools_common.config import ConfigError, env
 
-from .settings import ENV_REGISTRY_CSV
+from .settings import (
+    ENV_REGISTRY_CSV,
+    INSTRUMENT_TYPE,
+    PRODUCT_TYPES,
+    is_instrument_type,
+    is_known_product_type,
+)
 
 COL_NAME = "Platform / product name"
 COL_COMPANY = "Company (owner today)"
@@ -40,7 +49,7 @@ COL_PRIORITY = "Priority (1-3)"
 COL_READY = "Ready for server 1? - formula"
 COL_CHECKED_BY = "Checked by"
 COL_AS_OF = "As-of date"
-COL_PRODUCT_TYPE = "Product Type"  # exact header; read only by price evidence
+COL_PRODUCT_TYPE = "Product Type"  # exact header (capital T)
 OPTIONAL_COLUMNS = (COL_CHECKED_BY, COL_AS_OF)
 
 REQUIRED_COLUMNS = (
@@ -227,6 +236,10 @@ def load_registry(
             if clean_text(cell(row, COL_NAME)):
                 product_rows += 1
                 ready_rows += ready
+                if result.has_product_type:
+                    result.warnings.extend(_product_type_warnings(
+                        line_no, clean_text(cell(row, COL_NAME)),
+                        clean_text(cell(row, COL_PRODUCT_TYPE)), ready))
             if not ready and not include_not_ready:
                 continue
 
@@ -275,6 +288,18 @@ def load_registry(
     result.info = info
     result.products = [replace(p, registry=info) for p in result.products]
     return result
+
+
+def _product_type_warnings(line_no: int, name: str, ptype: str, ready: bool) -> list[str]:
+    out = []
+    if ptype and not is_known_product_type(ptype):
+        out.append(f"row {line_no} ({name}): {ptype!r} is not a known Product Type "
+                   f"(known: {', '.join(PRODUCT_TYPES)})")
+    if ready and not is_instrument_type(ptype):
+        shown = f"is {ptype!r}" if ptype else "is empty"
+        out.append(f"row {line_no} ({name}): Ready = Y but Product Type {shown}, not "
+                   f"{INSTRUMENT_TYPE}; the adoption tools do not include it")
+    return out
 
 
 def _same_file(a: Path, b: Path) -> bool:

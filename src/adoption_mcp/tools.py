@@ -96,8 +96,13 @@ def _load(deps: Deps) -> RegistryLoad:
     return load_registry(deps.registry_path, include_not_ready=True)
 
 
-def _product_dict(p: Product) -> dict:
-    return {
+def _lookup(load: RegistryLoad, name: str):
+    """lookup_product, refusing non-Instrument rows when the Registry has Product Type."""
+    return lookup_product(name, load.products, product_types=load.has_product_type)
+
+
+def _product_dict(p: Product, product_type: bool = False) -> dict:
+    out = {
         "name": p.name, "label": settings.DISPLAY_LABELS.get(p.name, p.name),
         "company": p.company, "subcategory": p.subcategory,
         "technology_type": p.technology_type, "variants": list(p.variants),
@@ -106,19 +111,25 @@ def _product_dict(p: Product) -> dict:
         "checked_by": p.checked_by, "as_of_date": p.as_of_date,
         "notes": list(settings.PRODUCT_NOTES.get(p.name, ())),
     }
+    if product_type:
+        out["product_type"] = p.product_type
+    return out
 
 
 def resolve_ready(load: RegistryLoad, name: str) -> Product:
-    """The Ready product with exactly this name or variant, or InputError."""
+    """The Ready product with exactly this name or variant, or InputError. When the
+    Registry has a Product Type column, a row that is not Instrument is refused."""
     if not name or not name.strip():
         raise InputError("product name is empty")
-    r = lookup_product(name, load.products)
+    r = _lookup(load, name)
     if r.status == "ready" and r.product is not None:
         return r.product
     where = load.info.label if load.info else "Registry"
     if r.status == "not_in_registry":
         raise InputError(f"{name!r}: not in Registry ({where}). Names must match a product "
                          "name or variant exactly.")
+    if r.status == "not_included":
+        raise InputError(f"{name!r}: {r.message} (row {r.matches[0]['row']}); not counted.")
     if r.status == "not_yet_checked":
         row = r.matches[0]["row"]
         raise InputError(f"{name!r}: in Registry, not yet checked (row {row}: Ready for "
@@ -139,11 +150,11 @@ def lookup_registry_product(deps: Deps, name: str) -> dict:
     if not name or not name.strip():
         raise InputError("name is empty")
     load = _load(deps)
-    r = lookup_product(name, load.products)
+    r = _lookup(load, name)
     out = {
         "query": name, "status": r.status, "message": r.message,
         "registry": load.info.to_dict() if load.info else None,
-        "product": _product_dict(r.product) if r.product else None,
+        "product": _product_dict(r.product, load.has_product_type) if r.product else None,
         "matches": r.matches,
     }
     if r.product is not None:
@@ -391,7 +402,7 @@ def get_adoption_evidence(deps: Deps, sample_id: str, offset: int, limit: int,
         raise InputError(f"offset {offset} is past the end; the sample has "
                          f"{len(saved.papers)} papers (offsets 0-{len(saved.papers) - 1})")
     load = _load(deps)
-    r = lookup_product(saved.product, load.products)
+    r = _lookup(load, saved.product)
     if r.status not in ("ready", "not_yet_checked") or len(r.matches) != 1:
         raise InputError(f"saved sample {sample_id!r} is of {saved.product!r}, which is "
                          f"{r.message} ({load.info.label if load.info else 'Registry'}); "

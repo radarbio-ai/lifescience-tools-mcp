@@ -41,6 +41,22 @@ FAMILY_MEMBERS = {"Aurora": ("Aurora CS", "Aurora Evo")}
 # counted as real for that row and shown as "(incl. N Aurora CS)".
 FAMILY_MEMBER_VERDICTS = {"Aurora": {"CS": "Aurora CS"}}
 
+# Known values of the Registry's "Product Type" column (compared case-insensitively,
+# trimmed). Only INSTRUMENT_TYPE rows are covered by counts, compare, lookup and evidence;
+# this applies only when the column exists.
+PRODUCT_TYPES = ("Instrument", "Module", "Software", "Consumable",
+                 "Sample Prep instrument", "Bead reader")
+INSTRUMENT_TYPE = PRODUCT_TYPES[0]
+
+
+def is_instrument_type(value: str) -> bool:
+    return value.strip().casefold() == INSTRUMENT_TYPE.casefold()
+
+
+def is_known_product_type(value: str) -> bool:
+    return value.strip().casefold() in {t.casefold() for t in PRODUCT_TYPES}
+
+
 TTL_COMPLETE_YEAR = 7 * 24 * 3600
 TTL_PARTIAL_YEAR = 24 * 3600
 

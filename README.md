@@ -97,6 +97,17 @@ whenever the client restarts the server.
 - **Lookup by name** (`lookup.py`): exact match on name or variant only;
   "not in Registry", "in Registry, not yet checked" (Ready = N), or several
   rows listed without choosing.
+- **Product Type exclusion:** when the Registry has a `Product Type` column,
+  only rows whose Product Type is `Instrument` (any case, trimmed) are covered
+  by `lookup_registry_product`, `count_platform_adoption`, `compare_platforms`
+  and `get_adoption_evidence`. Any other row is refused even if Ready = Y,
+  with "in Registry, not included: Product Type is '<value>'; only Instrument
+  rows are covered" (this takes precedence over "not yet checked"; an empty
+  cell reads "is empty"). Lookup then also shows `product_type`. The loader
+  warns, without refusing, about a value outside the known set (`Instrument`,
+  `Module`, `Software`, `Consumable`, `Sample Prep instrument`, `Bead reader`;
+  `settings.PRODUCT_TYPES`) and about a Ready = Y row that is not Instrument.
+  A Registry without the column behaves as before.
 - **Saved samples** (`saved_samples.py`): the sampled paper IDs are saved as
   JSON, and a saved sample is shown by loading those IDs (a seed alone does
   not reproduce a sample, because the result set grows).
