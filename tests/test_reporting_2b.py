@@ -63,8 +63,9 @@ async def test_instructions_reach_the_client(env_dirs):
 DESCRIPTIONS = {
     "lookup_registry_product": (
         "Finds a product in the instrument Registry by exact name or name variant (case and "
-        "TM/R symbols ignored). Returns 'not in Registry', 'in Registry, not yet checked', the "
-        "product, or every matching row when more than one matches."),
+        "TM/R symbols ignored). Returns 'not in Registry', 'in Registry, not yet checked', 'in "
+        "Registry, not included' (Product Type is not Instrument), the product, or every "
+        "matching row when more than one matches."),
     "count_platform_adoption": (
         "Counts, per year, papers whose Methods section names a Ready Registry product (STRICT "
         "and BROAD, side by side) and a technology baseline, with coverage (papers whose full "

@@ -14,7 +14,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from instrument_adoption import accuracy, settings
+from instrument_adoption import accuracy, families, settings
 from instrument_adoption.counts import check_years, count_adoption, is_partial
 from instrument_adoption.coverage import LABEL_FULL_TEXT, CoverageResult, coverage_by_year
 from instrument_adoption.europepmc import METHOD_VERSION
@@ -101,7 +101,13 @@ def _lookup(load: RegistryLoad, name: str):
     return lookup_product(name, load.products, product_types=load.has_product_type)
 
 
-def _product_dict(p: Product, product_type: bool = False) -> dict:
+def _families(load: RegistryLoad) -> list[families.FamilyLink]:
+    return families.derive_families(load.products, product_types=load.has_product_type)
+
+
+def _product_dict(p: Product, product_type: bool = False,
+                  links: list[families.FamilyLink] | None = None) -> dict:
+    links = links or []
     out = {
         "name": p.name, "label": settings.DISPLAY_LABELS.get(p.name, p.name),
         "company": p.company, "subcategory": p.subcategory,
@@ -109,7 +115,8 @@ def _product_dict(p: Product, product_type: bool = False) -> dict:
         "ambiguous": p.ambiguous, "must_appear_with": list(p.must_appear_with),
         "launch_year": p.launch_year, "registry_row": p.row_number,
         "checked_by": p.checked_by, "as_of_date": p.as_of_date,
-        "notes": list(settings.PRODUCT_NOTES.get(p.name, ())),
+        "notes": [*settings.PRODUCT_NOTES.get(p.name, ()), *families.family_notes(p, links)],
+        "family": families.family_dict(p.row_number, links),
     }
     if product_type:
         out["product_type"] = p.product_type
@@ -154,7 +161,8 @@ def lookup_registry_product(deps: Deps, name: str) -> dict:
     out = {
         "query": name, "status": r.status, "message": r.message,
         "registry": load.info.to_dict() if load.info else None,
-        "product": _product_dict(r.product, load.has_product_type) if r.product else None,
+        "product": (_product_dict(r.product, load.has_product_type, _families(load))
+                    if r.product else None),
         "matches": r.matches,
     }
     if r.product is not None:
@@ -235,10 +243,12 @@ def _pre_launch(product: Product, res) -> dict:
 
 
 def _count_one(deps: Deps, product: Product, load: RegistryLoad, start_year: int | None,
-               end_year: int | None, budget: Budget, detail: bool) -> dict:
+               end_year: int | None, budget: Budget, detail: bool,
+               links: list[families.FamilyLink]) -> dict:
     skipped_before = budget.calls_skipped
     res = count_adoption(product, deps.epmc, today=deps.today, start_year=start_year,
-                         end_year=end_year, before_call=budget.before_call)
+                         end_year=end_year, before_call=budget.before_call,
+                         family_notes=families.family_notes(product, links))
     years = [yc.year for yc in res.years]
     cov: CoverageResult = coverage_by_year(
         deps.epmc, years, check_year=_last_complete_year(deps),
@@ -283,6 +293,7 @@ def _count_one(deps: Deps, product: Product, load: RegistryLoad, start_year: int
     out = {
         "product": res.product, "label": res.label, "company": res.company,
         "launch_year": res.launch_year,
+        "family": families.family_dict(product.row_number, links),
         "complete": skipped == 0,
         "never_add": NEVER_ADD,
         "coverage_wording": COVERAGE_WORDING,
@@ -322,7 +333,7 @@ def count_platform_adoption(deps: Deps, product: str, start_year: int | None,
     _check_years(deps, start_year, end_year)
     load = _load(deps)
     p = resolve_ready(load, product)
-    out = _count_one(deps, p, load, start_year, end_year, budget, detail)
+    out = _count_one(deps, p, load, start_year, end_year, budget, detail, _families(load))
     out["reporting_rules"] = REPORTING_RULES
     out["time_limit_seconds"] = budget.seconds
     if not out["complete"]:
@@ -358,7 +369,9 @@ def compare_platforms(deps: Deps, products: list[str], start_year: int | None,
                 label = settings.DISPLAY_LABELS.get(family, family)
                 notes.append(f"{label} already includes {member} papers; never add the "
                              f"{family} and {member} rows.")
-    results = [_count_one(deps, p, load, start_year, end_year, budget, detail)
+    links = _families(load)
+    notes.extend(families.compare_notes(resolved, links))
+    results = [_count_one(deps, p, load, start_year, end_year, budget, detail, links)
                for p in resolved]
     out = {
         "never_combine": NEVER_COMBINE,

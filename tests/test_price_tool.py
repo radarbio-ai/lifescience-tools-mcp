@@ -191,7 +191,7 @@ async def test_registry_without_the_column_is_refused_naming_the_header(tmp_path
     assert fake.requests == []
 
 
-async def test_sample_registry_is_refused(tmp_path):
+async def test_registry_without_product_type_column_is_refused(tmp_path):
     # The sample now has the column; this checks a copy without it.
     deps, _ = make_deps(tmp_path, registry=sample_without_product_type(tmp_path / "no_type.csv"))
     r = await call(deps, {"product": "Aurora"})

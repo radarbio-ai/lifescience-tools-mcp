@@ -69,6 +69,19 @@ whenever the client restarts the server.
   matches "Cytek Aurora CS" and "Cytek Aurora Evo", which have their own rows.
   Never add either of them to the Aurora row. These notes do not depend on the
   Registry; the Aurora Evo row's own note shows once that row is Ready.
+- **Families** (`families.py`) come from the Registry: when one row's name or
+  variant appears, as whole words, inside another row's name or variant, the
+  first row (the family row) also counts papers of the second (a member):
+  "CytoFLEX" is inside "CytoFLEX S". Same rule as price siblings, except that a
+  term both rows contain makes no family. Only `Instrument` rows take part when
+  the Registry has a `Product Type` column. Every product keeps its own name;
+  lookup, count and compare give it a `family` field (`members`, `member_of`,
+  and `basis`: which name is inside which), or `null`. The family row gets a
+  note per member ("Some CytoFlex S Flow Cytometer papers
+  are also counted here: ... never add the two."), each member a note naming the family row,
+  and compare a note when both rows are compared. Aurora, Aurora CS and Aurora
+  Evo keep their hand-written label and notes above; their `family` field is
+  still derived from the Registry.
 - **BROAD** is STRICT OR (bare ambiguous name AND a "Must appear with" term).
   In a row with `Ambiguous = Y`, the product name and every one-word variant
   are bare. STRICT and BROAD are separate numbers and are **never added together**.
@@ -135,7 +148,7 @@ Registry. Every tool is read-only (`readOnlyHint: true`).
 
 | Tool | What it returns |
 |---|---|
-| `lookup_registry_product` | "not in Registry", "in Registry, not yet checked", the product, or every row when more than one matches. Exact name or variant only. Lists the product's saved sample IDs. |
+| `lookup_registry_product` | "not in Registry", "in Registry, not yet checked", "in Registry, not included" (Product Type is not Instrument), the product, or every row when more than one matches. Exact name or variant only. Lists the product's saved sample IDs. |
 | `count_platform_adoption` | Per year: STRICT, BROAD and baseline side by side (never added), each counted / unavailable (`None` + reason) / rejected (`None` + message); coverage ("papers whose full text Europe PMC holds"); the queries (once, as templates; `detail: true` adds the exact query per count); `method_version`; `fetched_at`; Registry label; hand-check accuracy. |
 | `get_adoption_evidence` | A saved sample by ID (file name without `.json`), 10 papers per call by default (`offset`, `limit` up to 25): links, and the sentence from Europe PMC's full text or "quote unavailable" with the reason. |
 | `compare_platforms` | 2-4 products in the order given, each with its own counts, method, coverage, labels and accuracy. No totals, ranking or trend wording. Notes when a family row and its member row are both shown. |

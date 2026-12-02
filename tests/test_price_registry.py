@@ -1,4 +1,5 @@
-"""The Registry's "Product Type" column (read silently, used only by price evidence)."""
+"""The Registry's "Product Type" column as the loader reads it: exact header, values kept as
+written, no warning when the column is absent."""
 
 from instrument_adoption.registry import COL_PRODUCT_TYPE, load_registry
 

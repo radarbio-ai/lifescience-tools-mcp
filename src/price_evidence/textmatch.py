@@ -10,23 +10,8 @@ from __future__ import annotations
 
 import re
 
+from instrument_adoption.names import normalize, phrase_in  # moved there unchanged
 from instrument_adoption.registry import Product
-
-_NON_WORD = re.compile(r"[^0-9a-z]+")
-
-
-def normalize(text: str) -> str:
-    """casefold, drop TM/R symbols, every other non-alphanumeric -> space, collapse."""
-    text = (text or "").replace("™", "").replace("®", "").casefold()
-    return _NON_WORD.sub(" ", text).strip()
-
-
-def phrase_in(term: str, text: str) -> bool:
-    """term appears in text as whole words, in order."""
-    t = normalize(term)
-    if not t:
-        return False
-    return f" {t} " in f" {normalize(text)} "
 
 
 def _own_pattern(term: str) -> re.Pattern | None:

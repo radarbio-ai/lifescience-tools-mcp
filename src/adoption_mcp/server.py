@@ -92,8 +92,9 @@ def build_server(deps: Deps) -> MCPServer:
         name="lookup_registry_product", title="Look up a Registry product",
         description=("Finds a product in the instrument Registry by exact name or name "
                      "variant (case and TM/R symbols ignored). Returns 'not in Registry', "
-                     "'in Registry, not yet checked', the product, or every matching row "
-                     "when more than one matches."),
+                     "'in Registry, not yet checked', 'in Registry, not included' (Product "
+                     "Type is not Instrument), the product, or every matching row when more "
+                     "than one matches."),
         annotations=LOCAL,
     )
     def lookup_registry_product(name: Product) -> dict[str, Any]:

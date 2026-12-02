@@ -1,0 +1,586 @@
+{
+ "compare Aurora, Aurora CS": {
+  "complete": true,
+  "never_add": "STRICT and BROAD are separate numbers; never add them together.",
+  "never_combine": "Each product's numbers stand alone, with its own method, coverage and labels. Never sum them, rank them or read a trend from them; the order is the order requested.",
+  "notes": [
+   "Aurora family (incl. CS, Evo) already includes Aurora CS papers; never add the Aurora and Aurora CS rows."
+  ],
+  "products": [
+   {
+    "accuracy": {
+     "BROAD": [
+      {
+       "checked": 3,
+       "drawn": "2026-11-23",
+       "incl_members": {
+        "Aurora CS": 1
+       },
+       "judged": "2026-11-23",
+       "measures": "papers matched by STRICT",
+       "method_version": "1.0",
+       "real": 3,
+       "sample_id": "Aurora_strict_seed1_2026-11-23",
+       "seed": 1,
+       "set": "strict",
+       "set_size": 3616,
+       "status": "measured",
+       "text": "3 of 3 checked were real uses (incl. 1 Aurora CS) (1 unclear excluded), seed 1, method 1.0 (counts now use method 1.1), set size 3616, all years, drawn 2026-11-23, judged 2026-11-23",
+       "unclear": 1
+      },
+      {
+       "checked": 3,
+       "drawn": "2026-11-23",
+       "judged": "2026-11-24",
+       "measures": "papers matched by BROAD but not by STRICT (BROAD minus STRICT)",
+       "method_version": "1.1",
+       "real": 2,
+       "sample_id": "Aurora_broad_only_seed2_2026-11-23",
+       "seed": 2,
+       "set": "broad_only",
+       "set_size": 1409,
+       "status": "measured",
+       "text": "2 of 3 checked were real uses (0 unclear excluded), seed 2, method 1.1, set size 1409, all years, drawn 2026-11-23, judged 2026-11-24",
+       "unclear": 0
+      }
+     ],
+     "STRICT": [
+      {
+       "checked": 3,
+       "drawn": "2026-11-23",
+       "incl_members": {
+        "Aurora CS": 1
+       },
+       "judged": "2026-11-23",
+       "measures": "papers matched by STRICT",
+       "method_version": "1.0",
+       "real": 3,
+       "sample_id": "Aurora_strict_seed1_2026-11-23",
+       "seed": 1,
+       "set": "strict",
+       "set_size": 3616,
+       "status": "measured",
+       "text": "3 of 3 checked were real uses (incl. 1 Aurora CS) (1 unclear excluded), seed 1, method 1.0 (counts now use method 1.1), set size 3616, all years, drawn 2026-11-23, judged 2026-11-23",
+       "unclear": 1
+      }
+     ],
+     "note": "Hand-checked samples, per set. BROAD has no single accuracy figure: the broad_only set is BROAD minus STRICT, not all of BROAD. Separate checks are listed separately and never pooled.",
+     "pre_launch": [
+      {
+       "measures": "papers matched by BROAD in years before the launch year",
+       "set": "pre_launch",
+       "status": "not_hand_checked",
+       "text": "not hand-checked"
+      }
+     ]
+    },
+    "baseline_term": "flow cytometry",
+    "company": "Cytek Biosciences",
+    "complete": true,
+    "coverage_field_check": {
+     "ok": true,
+     "problems": [],
+     "year": 2025
+    },
+    "coverage_wording": "Counts are out of papers whose full text Europe PMC holds (the Methods search sees only those), so they are a lower bound, not a share of all papers.",
+    "endpoint": "https://www.ebi.ac.uk/europepmc/webservices/rest/search",
+    "label": "Aurora family (incl. CS, Evo)",
+    "launch_year": 2017,
+    "method_version": "1.1",
+    "never_add": "STRICT and BROAD are separate numbers; never add them together.",
+    "notes": [
+     "Counts include Aurora CS papers (\"Cytek Aurora\" also matches \"Cytek Aurora CS\"). Aurora CS is also counted on its own row; never add the two.",
+     "Counts include Aurora Evo papers (\"Cytek Aurora\" also matches \"Cytek Aurora Evo\"). Aurora Evo has its own Registry row; never add the two."
+    ],
+    "pre_launch_years_with_hits": "not checked: no year before launch was searched",
+    "product": "Aurora",
+    "queries": {
+     "baseline": "METHODS:\"flow cytometry\" AND PUB_YEAR:{year} AND NOT SRC:PPR",
+     "broad": "(METHODS:\"Cytek Aurora\" OR METHODS:\"Cytek™ Aurora\" OR METHODS:\"Cytek® Aurora\" OR (METHODS:\"Aurora\" AND METHODS:\"Cytek\")) AND PUB_YEAR:{year} AND NOT SRC:PPR",
+     "full_text": "PUB_YEAR:{year} AND NOT SRC:PPR AND HAS_FT:Y",
+     "open_access": "PUB_YEAR:{year} AND NOT SRC:PPR AND HAS_FT:Y AND OPEN_ACCESS:Y",
+     "records": "PUB_YEAR:{year} AND NOT SRC:PPR",
+     "strict": "(METHODS:\"Cytek Aurora\" OR METHODS:\"Cytek™ Aurora\" OR METHODS:\"Cytek® Aurora\") AND PUB_YEAR:{year} AND NOT SRC:PPR"
+    },
+    "registry": {
+     "as_of_date": "2026-11-23",
+     "checked_by": "SP",
+     "file": "registry.csv",
+     "is_sample": false,
+     "label": "registry.csv: 7 rows, 6 Ready",
+     "product_rows": 7,
+     "ready_rows": 6,
+     "row": 3
+    },
+    "source": "Europe PMC",
+    "years": [
+     {
+      "baseline": {
+       "count": 7,
+       "status": "counted"
+      },
+      "broad": {
+       "count": 7,
+       "status": "counted"
+      },
+      "coverage": {
+       "open_access_share_of_full_text": 0.8333,
+       "papers_whose_full_text_europe_pmc_holds": {
+        "count": 600,
+        "status": "counted"
+       },
+       "records_in_europe_pmc": {
+        "count": 1000,
+        "status": "counted"
+       }
+      },
+      "partial": false,
+      "pre_launch": false,
+      "strict": {
+       "count": 7,
+       "status": "counted"
+      },
+      "year": 2024
+     }
+    ]
+   },
+   {
+    "accuracy": {
+     "BROAD": [
+      {
+       "measures": "papers matched by STRICT",
+       "set": "strict",
+       "status": "not_hand_checked",
+       "text": "not hand-checked"
+      },
+      {
+       "measures": "papers matched by BROAD but not by STRICT (BROAD minus STRICT)",
+       "set": "broad_only",
+       "status": "not_hand_checked",
+       "text": "not hand-checked"
+      }
+     ],
+     "STRICT": [
+      {
+       "measures": "papers matched by STRICT",
+       "set": "strict",
+       "status": "not_hand_checked",
+       "text": "not hand-checked"
+      }
+     ],
+     "note": "Hand-checked samples, per set. BROAD has no single accuracy figure: the broad_only set is BROAD minus STRICT, not all of BROAD. Separate checks are listed separately and never pooled.",
+     "pre_launch": [
+      {
+       "measures": "papers matched by BROAD in years before the launch year",
+       "set": "pre_launch",
+       "status": "not_hand_checked",
+       "text": "not hand-checked"
+      }
+     ]
+    },
+    "baseline_term": "flow cytometry",
+    "company": "Cytek Biosciences",
+    "complete": true,
+    "coverage_field_check": {
+     "ok": true,
+     "problems": [],
+     "year": 2025
+    },
+    "coverage_wording": "Counts are out of papers whose full text Europe PMC holds (the Methods search sees only those), so they are a lower bound, not a share of all papers.",
+    "endpoint": "https://www.ebi.ac.uk/europepmc/webservices/rest/search",
+    "label": "Aurora CS",
+    "launch_year": 2021,
+    "method_version": "1.1",
+    "never_add": "STRICT and BROAD are separate numbers; never add them together.",
+    "notes": [
+     "Aurora CS papers are also counted in the Aurora family row (\"Aurora family (incl. CS, Evo)\"); never add the two."
+    ],
+    "pre_launch_years_with_hits": "not checked: no year before launch was searched",
+    "product": "Aurora CS",
+    "queries": {
+     "baseline": "METHODS:\"flow cytometry\" AND PUB_YEAR:{year} AND NOT SRC:PPR",
+     "broad": "(METHODS:\"Cytek Aurora CS\" OR METHODS:\"Cytek™ Aurora CS\" OR METHODS:\"Cytek Aurora™ CS\" OR METHODS:\"Cytek® Aurora CS\" OR METHODS:\"Cytek Aurora® CS\" OR (METHODS:\"Aurora CS\" AND METHODS:\"Cytek\")) AND PUB_YEAR:{year} AND NOT SRC:PPR",
+     "full_text": "PUB_YEAR:{year} AND NOT SRC:PPR AND HAS_FT:Y",
+     "open_access": "PUB_YEAR:{year} AND NOT SRC:PPR AND HAS_FT:Y AND OPEN_ACCESS:Y",
+     "records": "PUB_YEAR:{year} AND NOT SRC:PPR",
+     "strict": "(METHODS:\"Cytek Aurora CS\" OR METHODS:\"Cytek™ Aurora CS\" OR METHODS:\"Cytek Aurora™ CS\" OR METHODS:\"Cytek® Aurora CS\" OR METHODS:\"Cytek Aurora® CS\") AND PUB_YEAR:{year} AND NOT SRC:PPR"
+    },
+    "registry": {
+     "as_of_date": "",
+     "checked_by": "",
+     "file": "registry.csv",
+     "is_sample": false,
+     "label": "registry.csv: 7 rows, 6 Ready",
+     "product_rows": 7,
+     "ready_rows": 6,
+     "row": 4
+    },
+    "source": "Europe PMC",
+    "years": [
+     {
+      "baseline": {
+       "count": 7,
+       "status": "counted"
+      },
+      "broad": {
+       "count": 7,
+       "status": "counted"
+      },
+      "coverage": {
+       "open_access_share_of_full_text": 0.8333,
+       "papers_whose_full_text_europe_pmc_holds": {
+        "count": 600,
+        "status": "counted"
+       },
+       "records_in_europe_pmc": {
+        "count": 1000,
+        "status": "counted"
+       }
+      },
+      "partial": false,
+      "pre_launch": false,
+      "strict": {
+       "count": 7,
+       "status": "counted"
+      },
+      "year": 2024
+     }
+    ]
+   }
+  ],
+  "reporting_rules": "Report figures one by one, exactly as given. Do not compute or state ranges ('from X to Y', 'about X-Y'), minimum or maximum, averages or medians, totals or sums, differences, ratios, growth rates or percentage changes, 'typical' values, or rankings, even approximately. Give counts only as this result states them (per year, per set, per class); never add counts across years, classes, sets or products. Describe each award record by its class as given: only 'instrument only' and 'bundled' records may be called purchases of the instrument; 'service', 'accessory / consumable' and 'unclear' records are not, and a grant's amount is the whole grant. Never combine an accuracy figure with counts or amounts: do not apply it to kept_by_class or to award totals (no 'about N real purchases'), and do not restate it as a percentage. If asked for a range, total, average or trend, say the tool does not give one and list the figures.",
+  "time_limit_seconds": 45
+ },
+ "count Aurora": {
+  "accuracy": {
+   "BROAD": [
+    {
+     "checked": 3,
+     "drawn": "2026-11-23",
+     "incl_members": {
+      "Aurora CS": 1
+     },
+     "judged": "2026-11-23",
+     "measures": "papers matched by STRICT",
+     "method_version": "1.0",
+     "real": 3,
+     "sample_id": "Aurora_strict_seed1_2026-11-23",
+     "seed": 1,
+     "set": "strict",
+     "set_size": 3616,
+     "status": "measured",
+     "text": "3 of 3 checked were real uses (incl. 1 Aurora CS) (1 unclear excluded), seed 1, method 1.0 (counts now use method 1.1), set size 3616, all years, drawn 2026-11-23, judged 2026-11-23",
+     "unclear": 1
+    },
+    {
+     "checked": 3,
+     "drawn": "2026-11-23",
+     "judged": "2026-11-24",
+     "measures": "papers matched by BROAD but not by STRICT (BROAD minus STRICT)",
+     "method_version": "1.1",
+     "real": 2,
+     "sample_id": "Aurora_broad_only_seed2_2026-11-23",
+     "seed": 2,
+     "set": "broad_only",
+     "set_size": 1409,
+     "status": "measured",
+     "text": "2 of 3 checked were real uses (0 unclear excluded), seed 2, method 1.1, set size 1409, all years, drawn 2026-11-23, judged 2026-11-24",
+     "unclear": 0
+    }
+   ],
+   "STRICT": [
+    {
+     "checked": 3,
+     "drawn": "2026-11-23",
+     "incl_members": {
+      "Aurora CS": 1
+     },
+     "judged": "2026-11-23",
+     "measures": "papers matched by STRICT",
+     "method_version": "1.0",
+     "real": 3,
+     "sample_id": "Aurora_strict_seed1_2026-11-23",
+     "seed": 1,
+     "set": "strict",
+     "set_size": 3616,
+     "status": "measured",
+     "text": "3 of 3 checked were real uses (incl. 1 Aurora CS) (1 unclear excluded), seed 1, method 1.0 (counts now use method 1.1), set size 3616, all years, drawn 2026-11-23, judged 2026-11-23",
+     "unclear": 1
+    }
+   ],
+   "note": "Hand-checked samples, per set. BROAD has no single accuracy figure: the broad_only set is BROAD minus STRICT, not all of BROAD. Separate checks are listed separately and never pooled.",
+   "pre_launch": [
+    {
+     "measures": "papers matched by BROAD in years before the launch year",
+     "set": "pre_launch",
+     "status": "not_hand_checked",
+     "text": "not hand-checked"
+    }
+   ]
+  },
+  "baseline_term": "flow cytometry",
+  "company": "Cytek Biosciences",
+  "complete": true,
+  "coverage_field_check": {
+   "ok": true,
+   "problems": [],
+   "year": 2025
+  },
+  "coverage_wording": "Counts are out of papers whose full text Europe PMC holds (the Methods search sees only those), so they are a lower bound, not a share of all papers.",
+  "endpoint": "https://www.ebi.ac.uk/europepmc/webservices/rest/search",
+  "label": "Aurora family (incl. CS, Evo)",
+  "launch_year": 2017,
+  "method_version": "1.1",
+  "never_add": "STRICT and BROAD are separate numbers; never add them together.",
+  "notes": [
+   "Counts include Aurora CS papers (\"Cytek Aurora\" also matches \"Cytek Aurora CS\"). Aurora CS is also counted on its own row; never add the two.",
+   "Counts include Aurora Evo papers (\"Cytek Aurora\" also matches \"Cytek Aurora Evo\"). Aurora Evo has its own Registry row; never add the two."
+  ],
+  "pre_launch_years_with_hits": "not checked: no year before launch was searched",
+  "product": "Aurora",
+  "queries": {
+   "baseline": "METHODS:\"flow cytometry\" AND PUB_YEAR:{year} AND NOT SRC:PPR",
+   "broad": "(METHODS:\"Cytek Aurora\" OR METHODS:\"Cytek™ Aurora\" OR METHODS:\"Cytek® Aurora\" OR (METHODS:\"Aurora\" AND METHODS:\"Cytek\")) AND PUB_YEAR:{year} AND NOT SRC:PPR",
+   "full_text": "PUB_YEAR:{year} AND NOT SRC:PPR AND HAS_FT:Y",
+   "open_access": "PUB_YEAR:{year} AND NOT SRC:PPR AND HAS_FT:Y AND OPEN_ACCESS:Y",
+   "records": "PUB_YEAR:{year} AND NOT SRC:PPR",
+   "strict": "(METHODS:\"Cytek Aurora\" OR METHODS:\"Cytek™ Aurora\" OR METHODS:\"Cytek® Aurora\") AND PUB_YEAR:{year} AND NOT SRC:PPR"
+  },
+  "registry": {
+   "as_of_date": "2026-11-23",
+   "checked_by": "SP",
+   "file": "registry.csv",
+   "is_sample": false,
+   "label": "registry.csv: 7 rows, 6 Ready",
+   "product_rows": 7,
+   "ready_rows": 6,
+   "row": 3
+  },
+  "reporting_rules": "Report figures one by one, exactly as given. Do not compute or state ranges ('from X to Y', 'about X-Y'), minimum or maximum, averages or medians, totals or sums, differences, ratios, growth rates or percentage changes, 'typical' values, or rankings, even approximately. Give counts only as this result states them (per year, per set, per class); never add counts across years, classes, sets or products. Describe each award record by its class as given: only 'instrument only' and 'bundled' records may be called purchases of the instrument; 'service', 'accessory / consumable' and 'unclear' records are not, and a grant's amount is the whole grant. Never combine an accuracy figure with counts or amounts: do not apply it to kept_by_class or to award totals (no 'about N real purchases'), and do not restate it as a percentage. If asked for a range, total, average or trend, say the tool does not give one and list the figures.",
+  "source": "Europe PMC",
+  "time_limit_seconds": 45,
+  "years": [
+   {
+    "baseline": {
+     "count": 7,
+     "status": "counted"
+    },
+    "broad": {
+     "count": 7,
+     "status": "counted"
+    },
+    "coverage": {
+     "open_access_share_of_full_text": 0.8333,
+     "papers_whose_full_text_europe_pmc_holds": {
+      "count": 600,
+      "status": "counted"
+     },
+     "records_in_europe_pmc": {
+      "count": 1000,
+      "status": "counted"
+     }
+    },
+    "partial": false,
+    "pre_launch": false,
+    "strict": {
+     "count": 7,
+     "status": "counted"
+    },
+    "year": 2024
+   }
+  ]
+ },
+ "count Aurora CS": {
+  "accuracy": {
+   "BROAD": [
+    {
+     "measures": "papers matched by STRICT",
+     "set": "strict",
+     "status": "not_hand_checked",
+     "text": "not hand-checked"
+    },
+    {
+     "measures": "papers matched by BROAD but not by STRICT (BROAD minus STRICT)",
+     "set": "broad_only",
+     "status": "not_hand_checked",
+     "text": "not hand-checked"
+    }
+   ],
+   "STRICT": [
+    {
+     "measures": "papers matched by STRICT",
+     "set": "strict",
+     "status": "not_hand_checked",
+     "text": "not hand-checked"
+    }
+   ],
+   "note": "Hand-checked samples, per set. BROAD has no single accuracy figure: the broad_only set is BROAD minus STRICT, not all of BROAD. Separate checks are listed separately and never pooled.",
+   "pre_launch": [
+    {
+     "measures": "papers matched by BROAD in years before the launch year",
+     "set": "pre_launch",
+     "status": "not_hand_checked",
+     "text": "not hand-checked"
+    }
+   ]
+  },
+  "baseline_term": "flow cytometry",
+  "company": "Cytek Biosciences",
+  "complete": true,
+  "coverage_field_check": {
+   "ok": true,
+   "problems": [],
+   "year": 2025
+  },
+  "coverage_wording": "Counts are out of papers whose full text Europe PMC holds (the Methods search sees only those), so they are a lower bound, not a share of all papers.",
+  "endpoint": "https://www.ebi.ac.uk/europepmc/webservices/rest/search",
+  "label": "Aurora CS",
+  "launch_year": 2021,
+  "method_version": "1.1",
+  "never_add": "STRICT and BROAD are separate numbers; never add them together.",
+  "notes": [
+   "Aurora CS papers are also counted in the Aurora family row (\"Aurora family (incl. CS, Evo)\"); never add the two."
+  ],
+  "pre_launch_years_with_hits": "not checked: no year before launch was searched",
+  "product": "Aurora CS",
+  "queries": {
+   "baseline": "METHODS:\"flow cytometry\" AND PUB_YEAR:{year} AND NOT SRC:PPR",
+   "broad": "(METHODS:\"Cytek Aurora CS\" OR METHODS:\"Cytek™ Aurora CS\" OR METHODS:\"Cytek Aurora™ CS\" OR METHODS:\"Cytek® Aurora CS\" OR METHODS:\"Cytek Aurora® CS\" OR (METHODS:\"Aurora CS\" AND METHODS:\"Cytek\")) AND PUB_YEAR:{year} AND NOT SRC:PPR",
+   "full_text": "PUB_YEAR:{year} AND NOT SRC:PPR AND HAS_FT:Y",
+   "open_access": "PUB_YEAR:{year} AND NOT SRC:PPR AND HAS_FT:Y AND OPEN_ACCESS:Y",
+   "records": "PUB_YEAR:{year} AND NOT SRC:PPR",
+   "strict": "(METHODS:\"Cytek Aurora CS\" OR METHODS:\"Cytek™ Aurora CS\" OR METHODS:\"Cytek Aurora™ CS\" OR METHODS:\"Cytek® Aurora CS\" OR METHODS:\"Cytek Aurora® CS\") AND PUB_YEAR:{year} AND NOT SRC:PPR"
+  },
+  "registry": {
+   "as_of_date": "",
+   "checked_by": "",
+   "file": "registry.csv",
+   "is_sample": false,
+   "label": "registry.csv: 7 rows, 6 Ready",
+   "product_rows": 7,
+   "ready_rows": 6,
+   "row": 4
+  },
+  "reporting_rules": "Report figures one by one, exactly as given. Do not compute or state ranges ('from X to Y', 'about X-Y'), minimum or maximum, averages or medians, totals or sums, differences, ratios, growth rates or percentage changes, 'typical' values, or rankings, even approximately. Give counts only as this result states them (per year, per set, per class); never add counts across years, classes, sets or products. Describe each award record by its class as given: only 'instrument only' and 'bundled' records may be called purchases of the instrument; 'service', 'accessory / consumable' and 'unclear' records are not, and a grant's amount is the whole grant. Never combine an accuracy figure with counts or amounts: do not apply it to kept_by_class or to award totals (no 'about N real purchases'), and do not restate it as a percentage. If asked for a range, total, average or trend, say the tool does not give one and list the figures.",
+  "source": "Europe PMC",
+  "time_limit_seconds": 45,
+  "years": [
+   {
+    "baseline": {
+     "count": 7,
+     "status": "counted"
+    },
+    "broad": {
+     "count": 7,
+     "status": "counted"
+    },
+    "coverage": {
+     "open_access_share_of_full_text": 0.8333,
+     "papers_whose_full_text_europe_pmc_holds": {
+      "count": 600,
+      "status": "counted"
+     },
+     "records_in_europe_pmc": {
+      "count": 1000,
+      "status": "counted"
+     }
+    },
+    "partial": false,
+    "pre_launch": false,
+    "strict": {
+     "count": 7,
+     "status": "counted"
+    },
+    "year": 2024
+   }
+  ]
+ },
+ "lookup Aurora": {
+  "matches": [
+   {
+    "matched_on": "name",
+    "name": "Aurora",
+    "ready": true,
+    "row": 3
+   }
+  ],
+  "message": "in Registry, checked",
+  "product": {
+   "ambiguous": true,
+   "as_of_date": "2026-11-23",
+   "checked_by": "SP",
+   "company": "Cytek Biosciences",
+   "label": "Aurora family (incl. CS, Evo)",
+   "launch_year": 2017,
+   "must_appear_with": [
+    "Cytek"
+   ],
+   "name": "Aurora",
+   "notes": [
+    "Counts include Aurora CS papers (\"Cytek Aurora\" also matches \"Cytek Aurora CS\"). Aurora CS is also counted on its own row; never add the two.",
+    "Counts include Aurora Evo papers (\"Cytek Aurora\" also matches \"Cytek Aurora Evo\"). Aurora Evo has its own Registry row; never add the two."
+   ],
+   "registry_row": 3,
+   "subcategory": "",
+   "technology_type": "",
+   "variants": [
+    "Cytek Aurora"
+   ]
+  },
+  "query": "Aurora",
+  "registry": {
+   "file": "registry.csv",
+   "is_sample": false,
+   "label": "registry.csv: 7 rows, 6 Ready",
+   "product_rows": 7,
+   "ready_rows": 6
+  },
+  "saved_sample_ids": [
+   "Aurora_broad_only_seed2_2026-11-23",
+   "Aurora_strict_seed1_2026-11-23"
+  ],
+  "status": "ready"
+ },
+ "lookup Aurora CS": {
+  "matches": [
+   {
+    "matched_on": "name",
+    "name": "Aurora CS",
+    "ready": true,
+    "row": 4
+   }
+  ],
+  "message": "in Registry, checked",
+  "product": {
+   "ambiguous": true,
+   "as_of_date": "",
+   "checked_by": "",
+   "company": "Cytek Biosciences",
+   "label": "Aurora CS",
+   "launch_year": 2021,
+   "must_appear_with": [
+    "Cytek"
+   ],
+   "name": "Aurora CS",
+   "notes": [
+    "Aurora CS papers are also counted in the Aurora family row (\"Aurora family (incl. CS, Evo)\"); never add the two."
+   ],
+   "registry_row": 4,
+   "subcategory": "",
+   "technology_type": "",
+   "variants": [
+    "Cytek Aurora CS"
+   ]
+  },
+  "query": "Aurora CS",
+  "registry": {
+   "file": "registry.csv",
+   "is_sample": false,
+   "label": "registry.csv: 7 rows, 6 Ready",
+   "product_rows": 7,
+   "ready_rows": 6
+  },
+  "saved_sample_ids": [],
+  "status": "ready"
+ }
+}

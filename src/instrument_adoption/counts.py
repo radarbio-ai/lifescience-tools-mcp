@@ -12,7 +12,7 @@ query sent and the UTC time Europe PMC answered (fetched_at).
 from __future__ import annotations
 
 import datetime as dt
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import asdict, dataclass, field
 
 from . import queries, settings
@@ -110,8 +110,11 @@ def count_adoption(
     start_year: int | None = None,
     end_year: int | None = None,
     before_call: BeforeCall | None = None,
+    family_notes: Sequence[str] = (),
 ) -> AdoptionResult:
     """before_call: see EuropePMC.count (used for time limits and progress).
+    family_notes: never-add notes from the Registry's families (families.family_notes),
+    shown right after the hand-written notes.
 
     Raises ValueError for a year after the current year (Europe PMC would
     answer 0, which would look like "nothing found") or start > end."""
@@ -147,6 +150,7 @@ def count_adoption(
         },
     )
     result.notes.extend(settings.PRODUCT_NOTES.get(product.name, ()))
+    result.notes.extend(family_notes)
     if clauses.strict_equals_broad:
         result.notes.append("STRICT and BROAD are the same query for this product.")
     if clauses.strict is None:
