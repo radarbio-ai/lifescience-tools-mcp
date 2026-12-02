@@ -133,6 +133,26 @@ on every row), so `get_price_evidence` runs on its rows. Fields that aren't
 needed for counting are left blank. The sample has no Aurora CS row, so price
 evidence on the sample's Aurora row cannot exclude Aurora CS awards as siblings.
 
+## Release check
+
+`scripts/check_ready_rows.py` counts every Ready row in 2024 and 2025 (rows
+launched in 2025 or later also in 2026) and flags rows a person should look at:
+0 papers, very large counts, BROAD far above STRICT, hits before launch,
+rejected queries, unavailable counts and large family overlaps. The thresholds
+are constants in `instrument_adoption/release_check.py` and are repeated in
+every output line. The ratios are internal checks only, never results.
+
+```sh
+uv run --env-file .env python scripts/check_ready_rows.py                      # plan only: nothing sent or written
+uv run --env-file .env python scripts/check_ready_rows.py --go --limit-min 60  # live
+```
+
+Output goes to `local/release_check/` (not committed), one CSV line per row and
+year plus an `_overlap.csv`, saved as each row finishes. Run the same command
+again to continue after a stop: finished rows are kept and unavailable counts
+are asked again. Exit codes: 0 finished, 2 stopped by the time limit or Ctrl-C,
+1 could not run.
+
 ## MCP server (server 1)
 
 ```sh
@@ -178,8 +198,9 @@ unavailable with "not attempted: time limit of N s reached" (never 0); price
 lists and award totals not fetched are unavailable, not 0; the
 result says `complete: false`; and calling again with the same arguments
 fetches only what is missing, since counts already fetched come back from the
-cache. A request already running is not interrupted (one count can take up to
-about two minutes with retries). Requests are made one at a time. Progress is
+cache. A request already running is not interrupted: with retries, one count can
+take about two minutes, or about three and a half minutes when Europe PMC
+asks for longer waits (`Retry-After`, up to 30 s per retry). Requests are made one at a time. Progress is
 reported after each request.
 
 **Accuracy** (`instrument_adoption/accuracy.py`). It is read from the verdict
