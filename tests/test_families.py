@@ -150,6 +150,11 @@ CYTOFLEX_NOTES = [f"Some {n} papers are also counted here: \"CytoFLEX\" also mat
                   for r, n, t in MEMBERS]
 S_NOTE = (f"Some CytoFlex S Flow Cytometer papers are also counted in the {CYTOFLEX} row "
           "(row 55): \"CytoFLEX\" also matches \"CytoFLEX S\". Never add the two.")
+BOREALIS_NOTE = (
+    "BROAD for Borealis also matches papers that write 'Cytek Aurora Borealis', a name some labs "
+    "use for the Cytek Aurora; those are Aurora papers and are counted in the Aurora row. Checked "
+    "by hand on 2 Dec 2026: 2 of the BROAD papers from 2024 (before Borealis launched in 2026) "
+    "were read, and both were Aurora papers. BROAD papers from 2025 and 2026 were not checked.")
 COMPARE_NOTE = (f"Some CytoFlex S Flow Cytometer papers are also counted in {CYTOFLEX}; never "
                 f"add the {CYTOFLEX} and CytoFlex S Flow Cytometer rows.")
 
@@ -234,7 +239,7 @@ async def test_lookup_no_family(tmp_path):
     out = (await call(make_deps(family_registry(tmp_path)), "lookup_registry_product",
                       {"name": "Borealis"})).structured_content
     assert out["product"]["family"] is None
-    assert out["product"]["notes"] == []
+    assert out["product"]["notes"] == [BOREALIS_NOTE]
 
 
 async def test_count_family_row_and_member(tmp_path):
@@ -289,6 +294,44 @@ async def test_twin_rows_have_no_family(env_dirs):
     out = (await call(make_deps(env_dirs), "lookup_registry_product",
                       {"name": "Twin A"})).structured_content
     assert out["product"]["family"] is None
+
+
+# ---- Borealis: a hand-written note, no family ---------------------------------------------
+
+def test_only_these_rows_have_hand_written_notes():
+    assert set(settings.PRODUCT_NOTES) == {"Aurora", "Aurora CS", "Aurora Evo", "Borealis"}
+    assert settings.PRODUCT_NOTES["Borealis"] == (BOREALIS_NOTE,)
+
+
+async def test_borealis_note_in_lookup_by_variant(tmp_path):
+    out = (await call(make_deps(family_registry(tmp_path)), "lookup_registry_product",
+                      {"name": "Cytek Borealis"})).structured_content
+    assert out["product"]["name"] == "Borealis"
+    assert out["product"]["notes"] == [BOREALIS_NOTE]
+
+
+async def test_borealis_note_comes_first_and_once_in_count(tmp_path):
+    out = (await call(make_deps(family_registry(tmp_path)), "count_platform_adoption",
+                      {"product": "Borealis", "start_year": 2024, "end_year": 2024})
+           ).structured_content
+    assert out["notes"][0] == BOREALIS_NOTE and out["notes"].count(BOREALIS_NOTE) == 1
+
+
+async def test_borealis_note_stays_with_borealis_in_compare(tmp_path):
+    out = (await call(make_deps(family_registry(tmp_path)), "compare_platforms",
+                      {"products": ["Aurora", "Borealis"], "start_year": 2024,
+                       "end_year": 2024})).structured_content
+    aurora, borealis = out["products"]
+    assert borealis["notes"][0] == BOREALIS_NOTE
+    assert aurora["notes"][:2] == list(settings.PRODUCT_NOTES["Aurora"])
+    assert not any("Borealis" in n for n in aurora["notes"])
+    assert out["notes"] == []
+
+
+def test_readme_says_the_borealis_note_is_keyed_by_the_row_name():
+    from .test_readme import README
+    text = " ".join(README.split())
+    assert 'keyed by the row name "Borealis"' in text and "renaming the row switches it off" in text
 
 
 # ---- 9. the sample Registry -------------------------------------------------------------

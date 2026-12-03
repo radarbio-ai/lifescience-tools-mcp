@@ -69,6 +69,8 @@ whenever the client restarts the server.
   matches "Cytek Aurora CS" and "Cytek Aurora Evo", which have their own rows.
   Never add either of them to the Aurora row. These notes do not depend on the
   Registry; the Aurora Evo row's own note shows once that row is Ready.
+- **Borealis** has a hand-written note about "Cytek Aurora Borealis" papers. It is
+  keyed by the row name "Borealis": renaming the row switches it off, with no warning.
 - **Families** (`families.py`) come from the Registry: when one row's name or
   variant appears, as whole words, inside another row's name or variant, the
   first row (the family row) also counts papers of the second (a member):

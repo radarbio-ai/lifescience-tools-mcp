@@ -23,6 +23,9 @@ _AURORA_FAMILY = DISPLAY_LABELS["Aurora"]
 # Registry: "Cytek Aurora" matches CS and Evo papers whether or not those rows exist or
 # are Ready. The Aurora Evo note is shown once that row is Ready (lookup and counts show
 # notes only for Ready rows).
+# The Borealis note explains BROAD hits that are Aurora papers; it does not change the count.
+# Every entry is keyed by the exact row name: renaming the row switches its notes off, with no
+# warning.
 PRODUCT_NOTES: dict[str, tuple[str, ...]] = {
     "Aurora": (
         "Counts include Aurora CS papers (\"Cytek Aurora\" also matches \"Cytek Aurora CS\"). "
@@ -34,6 +37,13 @@ PRODUCT_NOTES: dict[str, tuple[str, ...]] = {
                   f"(\"{_AURORA_FAMILY}\"); never add the two.",),
     "Aurora Evo": (f"Aurora Evo papers are also counted in the Aurora family row "
                    f"(\"{_AURORA_FAMILY}\"); never add the two.",),
+    "Borealis": (
+        "BROAD for Borealis also matches papers that write 'Cytek Aurora Borealis', a name some "
+        "labs use for the Cytek Aurora; those are Aurora papers and are counted in the Aurora "
+        "row. Checked by hand on 2 Dec 2026: 2 of the BROAD papers from 2024 (before Borealis "
+        "launched in 2026) were read, and both were Aurora papers. BROAD papers from 2025 and "
+        "2026 were not checked.",
+    ),
 }
 # Family row -> member rows whose papers it already counts. Never add them.
 FAMILY_MEMBERS = {"Aurora": ("Aurora CS", "Aurora Evo")}
