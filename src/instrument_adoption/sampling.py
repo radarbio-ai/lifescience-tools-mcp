@@ -18,13 +18,20 @@ from __future__ import annotations
 import datetime as dt
 import random
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import asdict, dataclass, field
 from typing import Literal
 
 from . import queries
-from .counts import registry_provenance, year_range
-from .europepmc import ARTICLE_URL, DOI_URL, METHOD_VERSION, EuropePMC, PopulationTooLarge
+from .counts import check_years, registry_provenance, year_range
+from .europepmc import (
+    ARTICLE_URL,
+    DOI_URL,
+    METHOD_VERSION,
+    EuropePMC,
+    PopulationTooLarge,
+    QueryRejected,
+)
 from .fulltext import extract_sentences
 from .registry import Product
 from lstools_common.http import Result
@@ -78,27 +85,45 @@ def _terms_for(product: Product, which: str, clauses: queries.ProductClauses) ->
                                *clauses.strict_terms]))
 
 
+def _requested_years(year: int | None, years: Sequence[int] | None,
+                     today: dt.date) -> list[int] | None:
+    """The years asked for, sorted, each once; None = not limited. Raises ValueError."""
+    if year is not None and years is not None:
+        raise ValueError("give year or years, not both")
+    if years is not None and not years:
+        raise ValueError("years is empty")
+    asked = [year] if year is not None else years
+    if asked is None:
+        return None
+    for y in asked:  # the query check lets PUB_YEAR:[2024, 2025] through
+        if type(y) is not int:
+            raise ValueError(f"a year must be a whole number, got {y!r}")
+    if years is not None:
+        check_years(min(asked), max(asked), today.year)
+    return sorted(set(asked))
+
+
 def _clause_and_years(
-    product: Product, which: str, year: int | None, today: dt.date,
+    product: Product, which: str, asked: list[int] | None, today: dt.date,
     clauses: queries.ProductClauses,
 ) -> tuple[str | None, list[int] | None, list[str]]:
     notes: list[str] = []
     if which == "strict":
         if clauses.strict is None:
             notes.append("No STRICT terms for this product; nothing to sample.")
-        return clauses.strict, [year] if year else None, notes
+        return clauses.strict, asked, notes
     if which == "broad_only":
         clause = queries.broad_only_clause(clauses)
         if clause is None:
             notes.append("STRICT and BROAD are the same query; broad_only is empty.")
-        return clause, [year] if year else None, notes
+        return clause, asked, notes
     if which == "pre_launch":
         if product.launch_year is None:
             raise ValueError("pre_launch needs a Launch year for this product.")
-        if year is not None:
-            if year >= product.launch_year:
-                raise ValueError(f"{year} is not before launch year {product.launch_year}.")
-            years = [year]
+        if asked is not None:
+            if asked[-1] >= product.launch_year:
+                raise ValueError(f"{asked[-1]} is not before launch year {product.launch_year}.")
+            years = asked
         else:
             years = list(range(year_range(product.launch_year, today.year).start,
                                product.launch_year))
@@ -120,10 +145,11 @@ def sample(
     today: Callable[[], dt.date] = dt.date.today,
     max_population: int = 20000,
     max_sentences: int = 4,
+    years: Sequence[int] | None = None,
 ) -> SampleResult:
     """Pick papers and load title / links / Methods sentences for each."""
     result = select(product, which, n, year, epmc=epmc, seed=seed, today=today,
-                    max_population=max_population)
+                    max_population=max_population, years=years)
     result.papers = [
         load_paper(epmc, product, p, max_sentences=max_sentences) for p in result.papers
     ]
@@ -140,17 +166,23 @@ def select(
     seed: int | None = None,
     today: Callable[[], dt.date] = dt.date.today,
     max_population: int = 20000,
+    years: Sequence[int] | None = None,
 ) -> SampleResult:
-    """Phase 1: pick the papers (IDs only; no metadata or full-text calls)."""
+    """Phase 1: pick the papers (IDs only; no metadata or full-text calls).
+
+    years: draw one sample from several publication years together (instead of year). The
+    years are not balanced: each paper in them is equally likely to be drawn."""
     if n < 1:
         raise ValueError("n must be >= 1")
     if seed is None:
         seed = random.SystemRandom().randrange(2**32)
 
     clauses = queries.build_clauses(product)
-    clause, years, notes = _clause_and_years(product, which, year, today(), clauses)
-    query = queries.with_years(clause, years) if clause else None
-    result = SampleResult(product=product.name, which=which, year=year, years_searched=years,
+    now = today()
+    clause, searched, notes = _clause_and_years(product, which, _requested_years(year, years, now),
+                                                now, clauses)
+    query = queries.with_years(clause, searched) if clause else None
+    result = SampleResult(product=product.name, which=which, year=year, years_searched=searched,
                           seed=seed, query=query, population=None, n_requested=n, notes=notes,
                           registry=registry_provenance(product))
     if query is None:
@@ -161,6 +193,9 @@ def select(
         ids = epmc.fetch_ids(query, max_results=max_population)
     except PopulationTooLarge as exc:
         result.notes.append(f"Not sampled: {exc}. Narrow with a year.")
+        return result
+    except QueryRejected as exc:
+        result.notes.append(f"Not sampled: query {exc}.")
         return result
     if ids is None:
         result.notes.append("ID list unavailable (Europe PMC call failed); nothing sampled.")

@@ -155,6 +155,38 @@ again to continue after a stop: finished rows are kept and unavailable counts
 are asked again. Exit codes: 0 finished, 2 stopped by the time limit or Ctrl-C,
 1 could not run.
 
+## Hand-check sheets
+
+`scripts/handcheck_row.py <Registry row>` makes the sheet for hand-checking one
+Ready Instrument row: 20 papers drawn from its STRICT set in 2024 and 2025
+together (seed 1), with links and the sentence naming the product.
+
+```sh
+uv run --env-file .env python scripts/handcheck_row.py 16                      # plan only: nothing sent or written
+uv run --env-file .env python scripts/handcheck_row.py 16 --go --limit-min 20  # live
+```
+
+The paper IDs are saved in `INSTRUMENT_SAMPLES_DIR` before any paper is fetched;
+the sheet is `local/handcheck_rows/handcheck_row<row>_2024-2025.csv` (not
+committed), saved as each row finishes. Run the same command again to continue:
+the saved IDs are used and never drawn again, calls that failed are tried again,
+and a row in which a person filled in `verdict`, `notes` or `model_checked`, or
+pasted a sentence, is never changed. Close the sheet during a run. Exit codes are
+those of the release check.
+
+Extra columns, read from every paragraph that names the instrument:
+- `s_match` (CytoFLEX S row): `S`, `'s straight` or `’s curly` (only the
+  possessive "CytoFLEX's"), `S + possessive`, `S other` (other punctuation, such
+  as "CytoFLEX-S"), `none`. The sentence search of this row also looks for
+  "CytoFLEX"; the count query does not.
+- `models_named` (CytoFLEX and FACSymphony A5 rows, whose counts include other
+  models): the models the text names. `none named` does not mean the base model.
+- `model_checked`: filled in by a person.
+
+When every verdict is filled in (`Y`, `N` or `?`), save a copy as UTF-8 CSV in
+`INSTRUMENT_VERDICTS_DIR` with `_verdicts_YYYY-MM-DD.csv` at the end of its name;
+the counts then show "N of M" for that row.
+
 ## MCP server (server 1)
 
 ```sh

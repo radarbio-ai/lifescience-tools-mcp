@@ -171,7 +171,11 @@ class EuropePMC:
         """All (source, id, pmcid) for a query via cursorMark + resultType=idlist.
 
         Returns None if any page fails (a partial list is never returned).
+        Raises QueryRejected, before sending anything, for a query check_query refuses.
         """
+        problem = check_query(query)
+        if problem is not None:
+            raise QueryRejected(f"rejected (local check): {problem}")
         cursor = "*"
         records: dict[tuple[str, str], str | None] = {}
         hit_count: int | None = None
@@ -232,6 +236,10 @@ class EuropePMC:
         return self.http.get_text_result(
             f"{REST_BASE}/{pmcid}/fullTextXML", max_retries=max_retries
         )
+
+
+class QueryRejected(ValueError):
+    """The query was refused by the local check; nothing was sent."""
 
 
 class PopulationTooLarge(RuntimeError):

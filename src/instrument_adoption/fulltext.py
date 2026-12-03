@@ -129,6 +129,23 @@ def _matching(paragraphs: list[str], terms: list[str], max_sentences: int) -> tu
     return [h[2] for h in chosen], max(0, len(hits) - max_sentences)
 
 
+def matching_paragraphs(xml_text: str, pattern: re.Pattern[str]) -> list[str] | None:
+    """Every paragraph that matches, with ™ and ® replaced by a space: those in Methods
+    sections, or, when none matches there, those in the whole body (as extract_sentences).
+    None when the XML cannot be read."""
+    try:
+        root = ET.fromstring(xml_text)
+    except ET.ParseError:
+        return None
+    bodies = [b for b in root.iter() if _local(b.tag) == "body"]
+    for sections in (_methods_sections(root), bodies):
+        found = [t for sec in sections for p in _paragraphs(sec)
+                 if pattern.search(t := strip_marks(p))]
+        if found:
+            return found
+    return []
+
+
 def extract_sentences(xml_text: str, terms: list[str], *, max_sentences: int = 4) -> Extraction:
     try:
         root = ET.fromstring(xml_text)

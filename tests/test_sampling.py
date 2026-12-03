@@ -286,3 +286,74 @@ def test_row_line_and_header_lines_build_same_table(aurora):
         row_line(i, p, flag_term="Aurora CS") for i, p in enumerate(res.papers, 1)
     ] + [""]
     assert "\n".join(incremental) == to_markdown([res], title="T", flag_term="Aurora CS")
+
+
+# ---- several years (years=) and the query check -----------------------------------
+
+def test_select_several_years(aurora):
+    res, api = run(aurora, "strict", 3, years=[2025, 2024, 2025])
+    assert res.year is None and res.years_searched == [2024, 2025]
+    assert res.query.endswith("AND (PUB_YEAR:2024 OR PUB_YEAR:2025) AND NOT SRC:PPR")
+    assert api.search_queries[0] == res.query
+
+
+def test_one_year_in_years_is_the_same_query_as_year(aurora):
+    a, _ = run(aurora, "strict", 3, years=[2024])
+    b, _ = run(aurora, "strict", 3, year=2024)
+    assert a.query == b.query and a.years_searched == b.years_searched == [2024]
+
+
+def test_broad_only_takes_years_too(aurora):
+    res, _ = run(aurora, "broad_only", 3, years=[2024, 2025])
+    assert res.years_searched == [2024, 2025] and "PUB_YEAR:2024 OR PUB_YEAR:2025" in res.query
+
+
+def test_pre_launch_years_must_all_be_before_launch(aurora):  # launch 2017
+    res, _ = run(aurora, "pre_launch", 3, years=[2014, 2016])
+    assert res.years_searched == [2014, 2016]
+    with pytest.raises(ValueError, match="2017"):
+        run(aurora, "pre_launch", 3, years=[2016, 2017])
+
+
+@pytest.mark.parametrize("kw, message", [
+    ({"year": 2024, "years": [2024]}, "not both"),
+    ({"years": []}, "empty"),
+    ({"years": ["2024"]}, "whole number"),
+    ({"years": [2024, 2027]}, "current year"),
+    ({"year": [2024, 2025]}, "whole number"),   # was sent as PUB_YEAR:[2024, 2025]
+])
+def test_bad_years_are_refused_before_any_call(aurora, kw, message):
+    api = FakeAPI(["1", "2"])
+    with pytest.raises(ValueError, match=message):
+        run(aurora, "strict", 1, api=api, **kw)
+    assert api.search_queries == []
+
+
+def test_saved_sample_keeps_the_years(aurora, tmp_path):
+    from instrument_adoption.accuracy import hand_checks
+    from instrument_adoption.saved_samples import read_sample, save_sample
+
+    res, _ = run(aurora, "strict", 2, years=[2024, 2025])
+    path = save_sample(res, tmp_path, today=lambda: TODAY)
+    assert read_sample(path).years_searched == [2024, 2025]
+    ids = [p.id for p in res.papers]
+    (tmp_path / "x_verdicts_2026-12-03.csv").write_text(
+        f"id,verdict\n{ids[0]},Y\n{ids[1]},N\n", encoding="utf-8")
+    text = hand_checks("Aurora", tmp_path, tmp_path).for_set("strict")[0]["text"]
+    assert text.startswith("1 of 2 checked") and "years 2024, 2025" in text
+
+
+def test_fetch_ids_refuses_a_malformed_query_without_sending_it():
+    from instrument_adoption.europepmc import QueryRejected
+
+    api = FakeAPI(["1"])
+    with pytest.raises(QueryRejected, match="unclosed double quote"):
+        make_epmc(api).fetch_ids('METHODS:"Cytek Aurora')
+    assert api.search_queries == []
+
+
+def test_select_says_when_the_query_is_refused():
+    api = FakeAPI(["1"])
+    res, _ = run(Product(name=" ".join(["Verylongword"] * 12), company="C"), "strict", 1, api=api)
+    assert res.population is None and res.papers == [] and api.search_queries == []
+    assert any("rejected (local check)" in n and "1500" in n for n in res.notes)
