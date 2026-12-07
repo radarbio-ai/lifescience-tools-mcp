@@ -47,6 +47,8 @@ its results "sample Registry".
 | `INSTRUMENT_SAMPLES_DIR` | for samples and accuracy | Folder for saved sample JSON |
 | `INSTRUMENT_VERDICTS_DIR` | for accuracy | Folder holding hand-check verdict files (`*_verdicts_YYYY-MM-DD.csv`) |
 | `PRICE_HANDCHECK_DIR` | for price class accuracy | Folder holding the price class hand-check (verdict CSV and service sample JSON) |
+| `LSTOOLS_PUBLISHER_NAME` | no | Publisher name: hand-check accuracy reads "N of M hand-checked by <name> were ..." (see "Publisher wording") |
+| `LSTOOLS_PUBLISHER_CONTACT` | no | With the name: contact given in messages about products not covered |
 | `LSTOOLS_LIVE_TESTS` | no | `1` to run the live smoke tests (one Europe PMC, one USAspending) |
 
 Use full paths in `.env`. An MCP client starts the server in a folder you
@@ -111,7 +113,8 @@ whenever the client restarts the server.
   open-access share of those, after checking the fields live.
 - **Lookup by name** (`lookup.py`): exact match on name or variant only;
   "not in Registry", "in Registry, not yet checked" (Ready = N), or several
-  rows listed without choosing.
+  rows listed without choosing. With a publisher name and contact set, these
+  messages change wording (see "Publisher wording").
 - **Product Type exclusion:** when the Registry has a `Product Type` column,
   only rows whose Product Type is `Instrument` (any case, trimmed) are covered
   by `lookup_registry_product`, `count_platform_adoption`, `compare_platforms`
@@ -207,6 +210,32 @@ Registry. Every tool is read-only (`readOnlyHint: true`).
 | `get_adoption_evidence` | A saved sample by ID (file name without `.json`), 10 papers per call by default (`offset`, `limit` up to 25): links, and the sentence from Europe PMC's full text or "quote unavailable" with the reason. |
 | `compare_platforms` | 2-4 products in the order given, each with its own counts, method, coverage, labels and accuracy. No totals, ranking or trend wording. Notes when a family row and its member row are both shown. |
 | `get_price_evidence` | USAspending.gov contract and grant awards naming one Registry instrument: each record with link, signed date, recipient, agency, the description quoted exactly, an automatic class, laser configuration, flags and the award total (total obligation). See "Price evidence rules". |
+
+## Publisher wording
+
+Two optional variables change the wording of tool output. When both are unset,
+every output is exactly as described elsewhere in this README.
+
+- `LSTOOLS_PUBLISHER_NAME` alone: each hand-check line reads "N of M
+  hand-checked by <name> were real uses ..." (adoption accuracy, in
+  `count_platform_adoption`, `compare_platforms` and `get_adoption_evidence`) or
+  "N of M hand-checked by <name> were correct ..." (price `class_accuracy`).
+  The server logs one warning at start-up that the contact is not set.
+- `LSTOOLS_PUBLISHER_NAME` and `LSTOOLS_PUBLISHER_CONTACT`: in addition, the
+  message for a product that is not covered (not in the Registry; in the
+  Registry but Ready = N; in the Registry but not included by Product Type)
+  names no row number and does not say "Registry", and ends with
+  "To report a missing or wrong product, contact <name> (<contact>)." For example: "'Smruti'
+  is not in RadarBio's checked product list, so it is not counted. To report a
+  missing or wrong product, contact RadarBio (support@example.org)." The end of
+  the first sentence depends on the tool: "it is not counted" (count, compare),
+  "it is not covered" (lookup), "no price evidence is given" (price), "this
+  sample's sentences cannot be searched" (evidence). `compare_platforms` gives
+  the contact sentence once, after every product's sentence.
+  `lookup_registry_product` keeps `status` and the row numbers in `matches`.
+  Unchanged: "in Registry more than once" (several rows), the price result's
+  `names_status` label ("names not yet checked"), tool descriptions, and row
+  numbers in notes.
 
 ## Reporting rules
 

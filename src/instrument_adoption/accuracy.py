@@ -196,15 +196,22 @@ class AccuracyReport:
         return [e.to_dict() for e in entries]
 
 
+def checked_phrase(checked_by: str | None) -> str:
+    """"checked", or "hand-checked by <name>" when the publisher name is set."""
+    return f"hand-checked by {checked_by}" if checked_by else "checked"
+
+
 def describe(real: int, checked: int, unclear: int, members: dict[str, int], s: SampleInfo,
-             judged: str | None, current_method: str = METHOD_VERSION) -> str:
+             judged: str | None, current_method: str = METHOD_VERSION,
+             checked_by: str | None = None) -> str:
     incl = "".join(f" (incl. {n} {name})" for name, n in members.items() if n)
     method = f"method {s.method_version}"
     if s.method_version != current_method:
         method += f" (counts now use method {current_method})"
     years = ("all years" if s.years_searched is None
              else "years " + ", ".join(str(y) for y in s.years_searched))
-    return (f"{real} of {checked} checked were real uses{incl} ({unclear} unclear excluded), "
+    return (f"{real} of {checked} {checked_phrase(checked_by)} were real uses{incl} "
+            f"({unclear} unclear excluded), "
             f"seed {s.seed}, {method}, set size {s.set_size}, {years}, "
             f"drawn {s.drawn}, judged {judged or 'date unknown'}")
 
@@ -234,7 +241,8 @@ def years_note(sampled: list[int] | None, counted: list[int]) -> str | None:
             f"covers {_year_runs(outside)}, which {verb} not sampled.")
 
 
-def _entry(s: SampleInfo, vf: VerdictFile, product: str, current_method: str) -> CheckEntry:
+def _entry(s: SampleInfo, vf: VerdictFile, product: str, current_method: str,
+           checked_by: str | None = None) -> CheckEntry:
     base = dict(set=s.set, measures=SET_MEANING.get(s.set, s.set), sample_id=s.sample_id,
                 verdict_file=vf.name, seed=s.seed, method_version=s.method_version,
                 set_size=s.set_size, drawn=s.drawn, judged=vf.judged,
@@ -272,14 +280,15 @@ def _entry(s: SampleInfo, vf: VerdictFile, product: str, current_method: str) ->
     return CheckEntry(**base, status="measured", real=real, checked=checked, unclear=unclear,
                       incl_members=members,
                       text=describe(real, checked, unclear, members, s, vf.judged,
-                                    current_method))
+                                    current_method, checked_by))
 
 
 def hand_checks(
     product: str, samples_dir: Path | None, verdicts_dir: Path | None, *,
-    current_method: str = METHOD_VERSION,
+    current_method: str = METHOD_VERSION, checked_by: str | None = None,
 ) -> AccuracyReport:
-    """Measured accuracy for one product, per set, from verdict files only."""
+    """Measured accuracy for one product, per set, from verdict files only. checked_by:
+    the publisher name; the text then reads "N of M hand-checked by <name> were ..."."""
     report = AccuracyReport(product)
     if verdicts_dir is None:
         report.not_checked_text = (f"{NOT_HAND_CHECKED} (no verdict folder: "
@@ -305,7 +314,8 @@ def hand_checks(
         if vf.problems and not covered:
             report.problems.append("verdict file not used: " + "; ".join(vf.problems))
         for s in covered:
-            report.by_set.setdefault(s.set, []).append(_entry(s, vf, product, current_method))
+            report.by_set.setdefault(s.set, []).append(_entry(s, vf, product, current_method,
+                                                                 checked_by))
     for entries in report.by_set.values():
         entries.sort(key=lambda e: (e.drawn or "", e.seed or 0, e.verdict_file))
     return report

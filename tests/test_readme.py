@@ -100,3 +100,13 @@ def test_classify_docstring_mentions_measured_accuracy():
     source = (ROOT / "src" / "price_evidence" / "classify.py").read_text("utf-8")
     doc = ast.get_docstring(ast.parse(source)) or ""
     assert "never hand-checked" not in doc
+
+
+def test_env_example_and_readme_have_publisher_vars():
+    env_example = (ROOT / ".env.example").read_text("utf-8")
+    for var in ("LSTOOLS_PUBLISHER_NAME", "LSTOOLS_PUBLISHER_CONTACT"):
+        assert f"\n{var}=\n" in env_example, var
+        assert f"`{var}`" in README, var
+    for phrase in ("hand-checked by <name>",
+                   "To report a missing or wrong product, contact <name> (<contact>)."):
+        assert phrase in README, phrase

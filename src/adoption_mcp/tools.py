@@ -16,7 +16,11 @@ from pathlib import Path
 
 from instrument_adoption import accuracy, families, settings
 from instrument_adoption.counts import check_years, count_adoption, is_partial
-from instrument_adoption.coverage import LABEL_FULL_TEXT, CoverageResult, coverage_by_year
+from instrument_adoption.coverage import (
+    LABEL_FULL_TEXT,
+    CoverageResult,
+    coverage_by_year,
+)
 from instrument_adoption.europepmc import METHOD_VERSION
 from instrument_adoption.handcheck import plain_title
 from instrument_adoption.lookup import lookup_product
@@ -24,8 +28,10 @@ from instrument_adoption.registry import Product, RegistryLoad, load_registry
 from instrument_adoption.sampling import load_paper
 from instrument_adoption.saved_samples import ENV_SAMPLES_DIR, read_sample
 
+from . import publisher as pub
 from .budget import Budget
 from .deps import Deps
+from .publisher import Publisher
 
 NEVER_ADD = "STRICT and BROAD are separate numbers; never add them together."
 COVERAGE_WORDING = (f"Counts are out of {LABEL_FULL_TEXT} (the Methods search sees only "
@@ -74,6 +80,15 @@ class InputError(ValueError):
     """The request was rejected before any Europe PMC call; message says why."""
 
 
+class NotCovered(InputError):
+    """A product that is not covered, in publisher wording. sentence: the message without
+    the contact sentence (compare_platforms gives that sentence once for all products)."""
+
+    def __init__(self, publisher: Publisher, sentence: str):
+        super().__init__(f"{sentence} {publisher.contact_sentence()}")
+        self.sentence = sentence
+
+
 def _scrub_paths(text: str) -> str:
     """Note or error text with every file path or file name replaced by "a local file".
 
@@ -105,6 +120,14 @@ def _lookup(load: RegistryLoad, name: str):
     return lookup_product(name, load.products, product_types=load.has_product_type)
 
 
+_NOT_COVERED = (pub.NOT_IN_REGISTRY, pub.NOT_YET_CHECKED, pub.NOT_INCLUDED)
+
+
+def _matched_type(r) -> str:
+    """The product type of the single matching row ("" when none or not known)."""
+    return r.matches[0].get("product_type", "") if len(r.matches) == 1 else ""
+
+
 def _families(load: RegistryLoad) -> list[families.FamilyLink]:
     return families.derive_families(load.products, product_types=load.has_product_type)
 
@@ -127,14 +150,18 @@ def _product_dict(p: Product, product_type: bool = False,
     return out
 
 
-def resolve_ready(load: RegistryLoad, name: str) -> Product:
+def resolve_ready(load: RegistryLoad, name: str, publisher: Publisher | None = None) -> Product:
     """The Ready product with exactly this name or variant, or InputError. When the
-    Registry has a Product Type column, a row that is not Instrument is refused."""
+    Registry has a Product Type column, a row that is not Instrument is refused. With a
+    contactable publisher, a product not covered raises NotCovered (no row, no "Registry")."""
     if not name or not name.strip():
         raise InputError("product name is empty")
     r = _lookup(load, name)
     if r.status == "ready" and r.product is not None:
         return r.product
+    if publisher is not None and publisher.contactable and r.status in _NOT_COVERED:
+        raise NotCovered(publisher, publisher.not_covered(
+            name, r.status, pub.NOT_COUNTED, _matched_type(r)))
     where = load.info.label if load.info else "Registry"
     if r.status == "not_in_registry":
         raise InputError(f"{name!r}: not in Registry ({where}). Names must match a product "
@@ -162,8 +189,11 @@ def lookup_registry_product(deps: Deps, name: str) -> dict:
         raise InputError("name is empty")
     load = _load(deps)
     r = _lookup(load, name)
+    message = r.message
+    if deps.publisher.contactable and r.status in _NOT_COVERED:
+        message = deps.publisher.message(name, r.status, pub.NOT_COVERED, _matched_type(r))
     out = {
-        "query": name, "status": r.status, "message": r.message,
+        "query": name, "status": r.status, "message": message,
         "registry": load.info.to_dict() if load.info else None,
         "product": (_product_dict(r.product, load.has_product_type, _families(load))
                     if r.product else None),
@@ -233,7 +263,8 @@ def _accuracy_block(deps: Deps, product: Product, counted: list[int], one_query:
     """Accuracy per set. counted: the years this count covers (pre_launch entries are
     compared with the ones before the launch year only). one_query: STRICT = BROAD, so
     BROAD shows the strict check and no broad_only line."""
-    report = accuracy.hand_checks(product.name, deps.samples_dir, deps.verdicts_dir)
+    report = accuracy.hand_checks(product.name, deps.samples_dir, deps.verdicts_dir,
+                                  checked_by=deps.publisher_name)
     pre = ([y for y in counted if y < product.launch_year]
            if product.launch_year is not None else [])
 
@@ -363,7 +394,7 @@ def count_platform_adoption(deps: Deps, product: str, start_year: int | None,
                             end_year: int | None, budget: Budget, detail: bool = False) -> dict:
     _check_years(deps, start_year, end_year)
     load = _load(deps)
-    p = resolve_ready(load, product)
+    p = resolve_ready(load, product, deps.publisher)
     out = _count_one(deps, p, load, start_year, end_year, budget, detail, _families(load))
     out["reporting_rules"] = REPORTING_RULES
     out["time_limit_seconds"] = budget.seconds
@@ -379,14 +410,18 @@ def compare_platforms(deps: Deps, products: list[str], start_year: int | None,
     _check_years(deps, start_year, end_year)
     load = _load(deps)
     resolved: list[Product] = []
-    errors: list[str] = []
+    errors: list[InputError] = []
     for name in products:
         try:
-            resolved.append(resolve_ready(load, name))
+            resolved.append(resolve_ready(load, name, deps.publisher))
         except InputError as exc:
-            errors.append(str(exc))
+            errors.append(exc)
+    if errors and any(isinstance(e, NotCovered) for e in errors):
+        # one contact sentence for all products, after their own sentences
+        raise InputError(" ".join(e.sentence if isinstance(e, NotCovered) else str(e)
+                                  for e in errors) + " " + deps.publisher.contact_sentence())
     if errors:
-        raise InputError("; ".join(errors))
+        raise InputError("; ".join(str(e) for e in errors))
     rows = [p.row_number for p in resolved]
     dupes = sorted({p.name for p in resolved if rows.count(p.row_number) > 1})
     if dupes:
@@ -448,6 +483,10 @@ def get_adoption_evidence(deps: Deps, sample_id: str, offset: int, limit: int,
     load = _load(deps)
     r = _lookup(load, saved.product)
     if r.status not in ("ready", "not_yet_checked") or len(r.matches) != 1:
+        if deps.publisher.contactable and r.status in _NOT_COVERED:
+            raise NotCovered(deps.publisher, f"saved sample {sample_id!r}: " + (
+                deps.publisher.not_covered(saved.product, r.status,
+                                           pub.SENTENCES_NOT_SEARCHED, _matched_type(r))))
         raise InputError(f"saved sample {sample_id!r} is of {saved.product!r}, which is "
                          f"{r.message} ({load.info.label if load.info else 'Registry'}); "
                          "its sentences cannot be searched")
@@ -474,7 +513,8 @@ def get_adoption_evidence(deps: Deps, sample_id: str, offset: int, limit: int,
     if saved.method_version != METHOD_VERSION:
         notes.append(f"sample was drawn under method {saved.method_version}; counts now use "
                      f"method {METHOD_VERSION}, so the set it was drawn from may differ")
-    check = accuracy.hand_checks(saved.product, deps.samples_dir, deps.verdicts_dir)
+    check = accuracy.hand_checks(saved.product, deps.samples_dir, deps.verdicts_dir,
+                                 checked_by=deps.publisher_name)
     mine = [e.text for e in check.by_set.get(saved.which, []) if e.sample_id == sample_id]
     out = {
         "sample_id": sample_id, "product": saved.product,

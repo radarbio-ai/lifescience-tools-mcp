@@ -211,7 +211,7 @@ def _comparison(rows: list[Row], which: str, current_records: dict | None, metho
 
 
 def _entry(which: str, rows: list[Row], vf: VerdictFile, s: Sample, current_method: str,
-           current_records: dict | None) -> dict:
+           current_records: dict | None, checked_by: str | None = None) -> dict:
     if not rows:
         if which == "service_contracts":
             return {"status": "not_hand_checked",
@@ -224,7 +224,8 @@ def _entry(which: str, rows: list[Row], vf: VerdictFile, s: Sample, current_meth
     unclear = sum(1 for r in rows if r.verdict is None)
     classed_unclear = sum(1 for r in rows if r.verdict is True and r.auto_class == UNCLEAR)
     checked = correct + wrong
-    text = (f"{correct} of {checked} checked were correct"
+    phrase = f"hand-checked by {checked_by}" if checked_by else "checked"
+    text = (f"{correct} of {checked} {phrase} were correct"
             + (f" (incl. {classed_unclear} classed unclear)" if classed_unclear else "")
             + f" ({unclear} '?' excluded); ")
     out: dict = {"status": "measured", "design": DESIGN[which], "correct": correct,
@@ -258,8 +259,10 @@ def _not_checked(text: str, problems: list[str] | None = None) -> dict:
 
 
 def class_accuracy(product: str, folder: Path | None, *, current_method: str,
-                   current_records: dict | None = None) -> dict:
-    """The class_accuracy block for one product. Never raises for a missing or bad file."""
+                   current_records: dict | None = None, checked_by: str | None = None) -> dict:
+    """The class_accuracy block for one product. Never raises for a missing or bad file.
+    checked_by: the publisher name; the text then reads "N of M hand-checked by <name>
+    were correct"."""
     var = settings.ENV_HANDCHECK_DIR
     if folder is None:
         return _not_checked(f"{NOT_HAND_CHECKED} ({var} is not set)")
@@ -288,7 +291,8 @@ def class_accuracy(product: str, folder: Path | None, *, current_method: str,
             continue
         for s in SETS:
             rows = [r for r in mine if r.set == s]
-            by_set[s].append(_entry(s, rows, vf, sample, current_method, current_records))
+            by_set[s].append(_entry(s, rows, vf, sample, current_method, current_records,
+                                    checked_by))
     for s in SETS:
         by_set[s].sort(key=lambda e: e.get("judged") or "")
         if not by_set[s]:
