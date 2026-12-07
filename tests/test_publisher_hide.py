@@ -117,6 +117,18 @@ async def test_lookup_ready_hides_registry_details(env_dirs):
     assert p["checked"] == CHECKED                      # Checked by "SP" is filled
 
 
+@pytest.mark.parametrize("name", ["Aurora", "CytoFLEX"])   # Ambiguous = Y and N
+async def test_lookup_hides_ambiguous_and_must_appear_with(env_dirs, name):
+    keys = ("ambiguous", "must_appear_with")
+    base = make_deps(env_dirs)
+    hidden = (await out_of(publisher(base), "lookup_registry_product",
+                           {"name": name}))["product"]
+    assert [k for k in keys if k in hidden] == [], hidden
+    for deps in (base, publisher(base, contact=None)):          # unset, name only
+        shown = (await out_of(deps, "lookup_registry_product", {"name": name}))["product"]
+        assert all(k in shown for k in keys), shown
+
+
 async def test_lookup_ready_with_empty_checked_by_has_no_attribution(env_dirs):
     out = await out_of(publisher(make_deps(env_dirs)), "lookup_registry_product",
                        {"name": "CytoFLEX"})

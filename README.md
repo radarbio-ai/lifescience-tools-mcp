@@ -268,6 +268,9 @@ every output is exactly as described elsewhere in this README.
     row's Checked by cell is filled. Price `names_status` reads "names checked
     by <name>" (Checked by filled), "names checked" (empty) or "names not yet
     checked" (Ready = N, no attribution).
+  - Lookup's product has no `ambiguous` or `must_appear_with`. The must-appear
+    term is applied only to an ambiguous name, so showing it for a name that
+    is not ambiguous reads as a mismatch with the search.
   - Status codes: `not_in_list` (was `not_in_registry`) and `several_matches`
     (was `several_rows`); `ready`, `not_yet_checked` and `not_included` as before.
   - Messages: a ready lookup reads "'Aurora' is in <name>'s checked product

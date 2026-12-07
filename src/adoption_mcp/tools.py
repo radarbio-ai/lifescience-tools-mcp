@@ -209,9 +209,10 @@ def _families(load: RegistryLoad) -> list[families.FamilyLink]:
 def _product_dict(p: Product, product_type: bool = False,
                   links: list[families.FamilyLink] | None = None,
                   publisher: Publisher | None = None) -> dict:
-    """With a contactable publisher: no registry_row, checked_by or as_of_date; "checked"
-    ("names checked by <name>") when the Checked by cell is filled; notes and family
-    without rows."""
+    """With a contactable publisher: no registry_row, checked_by, as_of_date, ambiguous or
+    must_appear_with (the must-appear term applies only to an ambiguous name, which users
+    read as a mismatch); "checked" ("names checked by <name>") when the Checked by cell is
+    filled; notes and family without rows."""
     links = links or []
     public = publisher is not None and publisher.contactable
     out = {
@@ -222,6 +223,7 @@ def _product_dict(p: Product, product_type: bool = False,
         "launch_year": p.launch_year,
     }
     if public:
+        del out["ambiguous"], out["must_appear_with"]
         checked = publisher.names_checked(p.checked_by)
         if checked:
             out["checked"] = checked
