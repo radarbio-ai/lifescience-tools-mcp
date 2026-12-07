@@ -1,0 +1,2312 @@
+{
+ "cases": {
+  "compare CytoFLEX, CytoFLEX S 2024": {
+   "args": {
+    "end_year": 2024,
+    "products": [
+     "CytoFLEX",
+     "CytoFLEX S"
+    ],
+    "start_year": 2024
+   },
+   "is_error": false,
+   "structured": {
+    "complete": true,
+    "never_add": "STRICT and BROAD are separate numbers; never add them together.",
+    "never_combine": "Each product's numbers stand alone, with its own method, coverage and labels. Never sum them, rank them or read a trend from them; the order is the order requested.",
+    "notes": [
+     "Some CytoFLEX S papers are also counted in CytoFLEX; never add the CytoFLEX and CytoFLEX S rows."
+    ],
+    "products": [
+     {
+      "accuracy": {
+       "BROAD": [
+        {
+         "measures": "papers matched by STRICT",
+         "set": "strict",
+         "status": "not_hand_checked",
+         "text": "not hand-checked"
+        }
+       ],
+       "STRICT": [
+        {
+         "measures": "papers matched by STRICT",
+         "set": "strict",
+         "status": "not_hand_checked",
+         "text": "not hand-checked"
+        }
+       ],
+       "note": "Hand-checked samples, per set. STRICT and BROAD are the same query for this product, so the STRICT check is also the BROAD check. Separate checks are listed separately and never pooled. A real use here means any model of this family (members: CytoFLEX S).",
+       "pre_launch": [
+        {
+         "measures": "papers matched by BROAD in years before the launch year",
+         "set": "pre_launch",
+         "status": "not_hand_checked",
+         "text": "not hand-checked"
+        }
+       ]
+      },
+      "baseline_term": "flow cytometry",
+      "company": "Beckman Coulter",
+      "complete": true,
+      "coverage_field_check": {
+       "ok": true,
+       "problems": [],
+       "year": 2025
+      },
+      "coverage_wording": "Counts are out of papers whose full text Europe PMC holds (the Methods search sees only those), so they are a lower bound, not a share of all papers.",
+      "endpoint": "https://www.ebi.ac.uk/europepmc/webservices/rest/search",
+      "family": {
+       "basis": [
+        {
+         "family_row": 5,
+         "family_term": "CytoFLEX",
+         "member_row": 10,
+         "member_term": "CytoFLEX S"
+        }
+       ],
+       "member_of": [],
+       "members": [
+        {
+         "name": "CytoFLEX S",
+         "row": 10
+        }
+       ]
+      },
+      "label": "CytoFLEX",
+      "launch_year": 2015,
+      "method_version": "1.1",
+      "never_add": "STRICT and BROAD are separate numbers; never add them together.",
+      "notes": [
+       "Some CytoFLEX S papers are also counted here: \"CytoFLEX\" also matches \"CytoFLEX S\". CytoFLEX S has its own Registry row (row 10); never add the two.",
+       "STRICT and BROAD are the same query for this product."
+      ],
+      "pre_launch_years_with_hits": "not checked: no year before launch was searched",
+      "product": "CytoFLEX",
+      "queries": {
+       "baseline": "METHODS:\"flow cytometry\" AND PUB_YEAR:{year} AND NOT SRC:PPR",
+       "broad": "METHODS:\"CytoFLEX\" AND PUB_YEAR:{year} AND NOT SRC:PPR",
+       "full_text": "PUB_YEAR:{year} AND NOT SRC:PPR AND HAS_FT:Y",
+       "open_access": "PUB_YEAR:{year} AND NOT SRC:PPR AND HAS_FT:Y AND OPEN_ACCESS:Y",
+       "records": "PUB_YEAR:{year} AND NOT SRC:PPR",
+       "strict": "METHODS:\"CytoFLEX\" AND PUB_YEAR:{year} AND NOT SRC:PPR"
+      },
+      "registry": {
+       "as_of_date": "",
+       "checked_by": "",
+       "file": "registry.csv",
+       "is_sample": false,
+       "label": "registry.csv: 8 rows, 7 Ready",
+       "product_rows": 8,
+       "ready_rows": 7,
+       "row": 5
+      },
+      "run_started_at": "2026-11-24T09:30:00Z",
+      "source": "Europe PMC",
+      "strict_equals_broad": true,
+      "years": [
+       {
+        "baseline": {
+         "count": 7,
+         "fetched_at": "2026-11-24T09:30:00Z",
+         "status": "counted"
+        },
+        "broad": {
+         "count": 7,
+         "fetched_at": "2026-11-24T09:30:00Z",
+         "status": "counted"
+        },
+        "coverage": {
+         "open_access_share_of_full_text": 0.8333,
+         "papers_whose_full_text_europe_pmc_holds": {
+          "count": 600,
+          "fetched_at": "2026-11-24T09:30:00Z",
+          "status": "counted"
+         },
+         "records_in_europe_pmc": {
+          "count": 1000,
+          "fetched_at": "2026-11-24T09:30:00Z",
+          "status": "counted"
+         }
+        },
+        "partial": false,
+        "pre_launch": false,
+        "strict": {
+         "count": 7,
+         "fetched_at": "2026-11-24T09:30:00Z",
+         "status": "counted"
+        },
+        "year": 2024
+       }
+      ]
+     },
+     {
+      "accuracy": {
+       "BROAD": [
+        {
+         "measures": "papers matched by STRICT",
+         "set": "strict",
+         "status": "not_hand_checked",
+         "text": "not hand-checked"
+        }
+       ],
+       "STRICT": [
+        {
+         "measures": "papers matched by STRICT",
+         "set": "strict",
+         "status": "not_hand_checked",
+         "text": "not hand-checked"
+        }
+       ],
+       "note": "Hand-checked samples, per set. STRICT and BROAD are the same query for this product, so the STRICT check is also the BROAD check. Separate checks are listed separately and never pooled.",
+       "pre_launch": [
+        {
+         "measures": "papers matched by BROAD in years before the launch year",
+         "set": "pre_launch",
+         "status": "not_hand_checked",
+         "text": "not hand-checked"
+        }
+       ]
+      },
+      "baseline_term": "flow cytometry",
+      "company": "Beckman Coulter",
+      "complete": true,
+      "coverage_field_check": {
+       "ok": true,
+       "problems": [],
+       "year": 2025
+      },
+      "coverage_wording": "Counts are out of papers whose full text Europe PMC holds (the Methods search sees only those), so they are a lower bound, not a share of all papers.",
+      "endpoint": "https://www.ebi.ac.uk/europepmc/webservices/rest/search",
+      "family": {
+       "basis": [
+        {
+         "family_row": 5,
+         "family_term": "CytoFLEX",
+         "member_row": 10,
+         "member_term": "CytoFLEX S"
+        }
+       ],
+       "member_of": [
+        {
+         "name": "CytoFLEX",
+         "row": 5
+        }
+       ],
+       "members": []
+      },
+      "label": "CytoFLEX S",
+      "launch_year": 2017,
+      "method_version": "1.1",
+      "never_add": "STRICT and BROAD are separate numbers; never add them together.",
+      "notes": [
+       "Some CytoFLEX S papers are also counted in the CytoFLEX row (row 5): \"CytoFLEX\" also matches \"CytoFLEX S\". Never add the two.",
+       "STRICT and BROAD are the same query for this product."
+      ],
+      "pre_launch_years_with_hits": "not checked: no year before launch was searched",
+      "product": "CytoFLEX S",
+      "queries": {
+       "baseline": "METHODS:\"flow cytometry\" AND PUB_YEAR:{year} AND NOT SRC:PPR",
+       "broad": "(METHODS:\"CytoFLEX S\" OR METHODS:\"CytoFLEX™ S\" OR METHODS:\"CytoFLEX® S\") AND PUB_YEAR:{year} AND NOT SRC:PPR",
+       "full_text": "PUB_YEAR:{year} AND NOT SRC:PPR AND HAS_FT:Y",
+       "open_access": "PUB_YEAR:{year} AND NOT SRC:PPR AND HAS_FT:Y AND OPEN_ACCESS:Y",
+       "records": "PUB_YEAR:{year} AND NOT SRC:PPR",
+       "strict": "(METHODS:\"CytoFLEX S\" OR METHODS:\"CytoFLEX™ S\" OR METHODS:\"CytoFLEX® S\") AND PUB_YEAR:{year} AND NOT SRC:PPR"
+      },
+      "registry": {
+       "as_of_date": "",
+       "checked_by": "",
+       "file": "registry.csv",
+       "is_sample": false,
+       "label": "registry.csv: 8 rows, 7 Ready",
+       "product_rows": 8,
+       "ready_rows": 7,
+       "row": 10
+      },
+      "run_started_at": "2026-11-24T09:30:00Z",
+      "source": "Europe PMC",
+      "strict_equals_broad": true,
+      "years": [
+       {
+        "baseline": {
+         "count": 7,
+         "fetched_at": "2026-11-24T09:30:00Z",
+         "from_cache": true,
+         "status": "counted"
+        },
+        "broad": {
+         "count": 7,
+         "fetched_at": "2026-11-24T09:30:00Z",
+         "status": "counted"
+        },
+        "coverage": {
+         "open_access_share_of_full_text": 0.8333,
+         "papers_whose_full_text_europe_pmc_holds": {
+          "count": 600,
+          "fetched_at": "2026-11-24T09:30:00Z",
+          "from_cache": true,
+          "status": "counted"
+         },
+         "records_in_europe_pmc": {
+          "count": 1000,
+          "fetched_at": "2026-11-24T09:30:00Z",
+          "from_cache": true,
+          "status": "counted"
+         }
+        },
+        "partial": false,
+        "pre_launch": false,
+        "strict": {
+         "count": 7,
+         "fetched_at": "2026-11-24T09:30:00Z",
+         "status": "counted"
+        },
+        "year": 2024
+       }
+      ]
+     }
+    ],
+    "reporting_rules": "Report figures one by one, exactly as given. Do not compute or state ranges ('from X to Y', 'about X-Y'), minimum or maximum, averages or medians, totals or sums, differences, ratios, growth rates or percentage changes, 'typical' values, or rankings, even approximately. Give counts only as this result states them (per year, per set, per class); never add counts across years, classes, sets or products. Describe each award record by its class as given: only 'instrument only' and 'bundled' records may be called purchases of the instrument; 'service', 'accessory / consumable' and 'unclear' records are not, and a grant's amount is the whole grant. Never combine an accuracy figure with counts or amounts: do not apply it to kept_by_class or to award totals (no 'about N real purchases'), and do not restate it as a percentage. If asked for a range, total, average or trend, say the tool does not give one and list the figures.",
+    "time_limit_seconds": 45
+   },
+   "tool": "compare_platforms"
+  },
+  "compare Twin, Nope, ID7000 (mixed refusals)": {
+   "args": {
+    "products": [
+     "Twin",
+     "Nope",
+     "ID7000"
+    ]
+   },
+   "is_error": true,
+   "text": "Error executing tool compare_platforms: 'Twin': in Registry more than once (row 7 (Twin A, matched on variant 'Twin'), row 8 (Twin B, matched on variant 'Twin')); not choosing one.; 'Nope': not in Registry (registry.csv: 8 rows, 7 Ready). Names must match a product name or variant exactly.; 'ID7000': in Registry, not yet checked (row 6: Ready for server 1 is not Y); not counted.",
+   "tool": "compare_platforms"
+  },
+  "compare same row twice": {
+   "args": {
+    "products": [
+     "Aurora",
+     "Cytek Aurora"
+    ]
+   },
+   "is_error": true,
+   "text": "Error executing tool compare_platforms: the same Registry row was asked for twice: ['Aurora']",
+   "tool": "compare_platforms"
+  },
+  "count Aurora 2024": {
+   "args": {
+    "end_year": 2024,
+    "product": "Aurora",
+    "start_year": 2024
+   },
+   "is_error": false,
+   "structured": {
+    "accuracy": {
+     "BROAD": [
+      {
+       "checked": 3,
+       "drawn": "2026-11-23",
+       "incl_members": {
+        "Aurora CS": 1
+       },
+       "judged": "2026-11-23",
+       "measures": "papers matched by STRICT",
+       "method_version": "1.0",
+       "real": 3,
+       "sample_id": "Aurora_strict_seed1_2026-11-23",
+       "seed": 1,
+       "set": "strict",
+       "set_size": 3616,
+       "status": "measured",
+       "text": "3 of 3 checked were real uses (incl. 1 Aurora CS) (1 unclear excluded), seed 1, method 1.0 (counts now use method 1.1), set size 3616, all years, drawn 2026-11-23, judged 2026-11-23",
+       "unclear": 1
+      },
+      {
+       "checked": 3,
+       "drawn": "2026-11-23",
+       "judged": "2026-11-24",
+       "measures": "papers matched by BROAD but not by STRICT (BROAD minus STRICT)",
+       "method_version": "1.1",
+       "real": 2,
+       "sample_id": "Aurora_broad_only_seed2_2026-11-23",
+       "seed": 2,
+       "set": "broad_only",
+       "set_size": 1409,
+       "status": "measured",
+       "text": "2 of 3 checked were real uses (0 unclear excluded), seed 2, method 1.1, set size 1409, all years, drawn 2026-11-23, judged 2026-11-24",
+       "unclear": 0
+      }
+     ],
+     "STRICT": [
+      {
+       "checked": 3,
+       "drawn": "2026-11-23",
+       "incl_members": {
+        "Aurora CS": 1
+       },
+       "judged": "2026-11-23",
+       "measures": "papers matched by STRICT",
+       "method_version": "1.0",
+       "real": 3,
+       "sample_id": "Aurora_strict_seed1_2026-11-23",
+       "seed": 1,
+       "set": "strict",
+       "set_size": 3616,
+       "status": "measured",
+       "text": "3 of 3 checked were real uses (incl. 1 Aurora CS) (1 unclear excluded), seed 1, method 1.0 (counts now use method 1.1), set size 3616, all years, drawn 2026-11-23, judged 2026-11-23",
+       "unclear": 1
+      }
+     ],
+     "note": "Hand-checked samples, per set. BROAD has no single accuracy figure: the broad_only set is BROAD minus STRICT, not all of BROAD. Separate checks are listed separately and never pooled.",
+     "pre_launch": [
+      {
+       "measures": "papers matched by BROAD in years before the launch year",
+       "set": "pre_launch",
+       "status": "not_hand_checked",
+       "text": "not hand-checked"
+      }
+     ]
+    },
+    "baseline_term": "flow cytometry",
+    "company": "Cytek Biosciences",
+    "complete": true,
+    "coverage_field_check": {
+     "ok": true,
+     "problems": [],
+     "year": 2025
+    },
+    "coverage_wording": "Counts are out of papers whose full text Europe PMC holds (the Methods search sees only those), so they are a lower bound, not a share of all papers.",
+    "endpoint": "https://www.ebi.ac.uk/europepmc/webservices/rest/search",
+    "family": {
+     "basis": [
+      {
+       "family_row": 3,
+       "family_term": "Cytek Aurora",
+       "member_row": 4,
+       "member_term": "Cytek Aurora CS"
+      }
+     ],
+     "member_of": [],
+     "members": [
+      {
+       "name": "Aurora CS",
+       "row": 4
+      }
+     ]
+    },
+    "label": "Aurora family (incl. CS, Evo)",
+    "launch_year": 2017,
+    "method_version": "1.1",
+    "never_add": "STRICT and BROAD are separate numbers; never add them together.",
+    "notes": [
+     "Counts include Aurora CS papers (\"Cytek Aurora\" also matches \"Cytek Aurora CS\"). Aurora CS is also counted on its own row; never add the two.",
+     "Counts include Aurora Evo papers (\"Cytek Aurora\" also matches \"Cytek Aurora Evo\"). Aurora Evo has its own Registry row; never add the two."
+    ],
+    "pre_launch_years_with_hits": "not checked: no year before launch was searched",
+    "product": "Aurora",
+    "queries": {
+     "baseline": "METHODS:\"flow cytometry\" AND PUB_YEAR:{year} AND NOT SRC:PPR",
+     "broad": "(METHODS:\"Cytek Aurora\" OR METHODS:\"Cytek™ Aurora\" OR METHODS:\"Cytek® Aurora\" OR (METHODS:\"Aurora\" AND METHODS:\"Cytek\")) AND PUB_YEAR:{year} AND NOT SRC:PPR",
+     "full_text": "PUB_YEAR:{year} AND NOT SRC:PPR AND HAS_FT:Y",
+     "open_access": "PUB_YEAR:{year} AND NOT SRC:PPR AND HAS_FT:Y AND OPEN_ACCESS:Y",
+     "records": "PUB_YEAR:{year} AND NOT SRC:PPR",
+     "strict": "(METHODS:\"Cytek Aurora\" OR METHODS:\"Cytek™ Aurora\" OR METHODS:\"Cytek® Aurora\") AND PUB_YEAR:{year} AND NOT SRC:PPR"
+    },
+    "registry": {
+     "as_of_date": "2026-11-23",
+     "checked_by": "SP",
+     "file": "registry.csv",
+     "is_sample": false,
+     "label": "registry.csv: 8 rows, 7 Ready",
+     "product_rows": 8,
+     "ready_rows": 7,
+     "row": 3
+    },
+    "reporting_rules": "Report figures one by one, exactly as given. Do not compute or state ranges ('from X to Y', 'about X-Y'), minimum or maximum, averages or medians, totals or sums, differences, ratios, growth rates or percentage changes, 'typical' values, or rankings, even approximately. Give counts only as this result states them (per year, per set, per class); never add counts across years, classes, sets or products. Describe each award record by its class as given: only 'instrument only' and 'bundled' records may be called purchases of the instrument; 'service', 'accessory / consumable' and 'unclear' records are not, and a grant's amount is the whole grant. Never combine an accuracy figure with counts or amounts: do not apply it to kept_by_class or to award totals (no 'about N real purchases'), and do not restate it as a percentage. If asked for a range, total, average or trend, say the tool does not give one and list the figures.",
+    "run_started_at": "2026-11-24T09:30:00Z",
+    "source": "Europe PMC",
+    "time_limit_seconds": 45,
+    "years": [
+     {
+      "baseline": {
+       "count": 7,
+       "fetched_at": "2026-11-24T09:30:00Z",
+       "status": "counted"
+      },
+      "broad": {
+       "count": 7,
+       "fetched_at": "2026-11-24T09:30:00Z",
+       "status": "counted"
+      },
+      "coverage": {
+       "open_access_share_of_full_text": 0.8333,
+       "papers_whose_full_text_europe_pmc_holds": {
+        "count": 600,
+        "fetched_at": "2026-11-24T09:30:00Z",
+        "status": "counted"
+       },
+       "records_in_europe_pmc": {
+        "count": 1000,
+        "fetched_at": "2026-11-24T09:30:00Z",
+        "status": "counted"
+       }
+      },
+      "partial": false,
+      "pre_launch": false,
+      "strict": {
+       "count": 7,
+       "fetched_at": "2026-11-24T09:30:00Z",
+       "status": "counted"
+      },
+      "year": 2024
+     }
+    ]
+   },
+   "tool": "count_platform_adoption"
+  },
+  "count Aurora 2024 detail": {
+   "args": {
+    "detail": true,
+    "end_year": 2024,
+    "product": "Aurora",
+    "start_year": 2024
+   },
+   "is_error": false,
+   "structured": {
+    "accuracy": {
+     "BROAD": [
+      {
+       "checked": 3,
+       "drawn": "2026-11-23",
+       "incl_members": {
+        "Aurora CS": 1
+       },
+       "judged": "2026-11-23",
+       "measures": "papers matched by STRICT",
+       "method_version": "1.0",
+       "real": 3,
+       "sample_id": "Aurora_strict_seed1_2026-11-23",
+       "seed": 1,
+       "set": "strict",
+       "set_size": 3616,
+       "status": "measured",
+       "text": "3 of 3 checked were real uses (incl. 1 Aurora CS) (1 unclear excluded), seed 1, method 1.0 (counts now use method 1.1), set size 3616, all years, drawn 2026-11-23, judged 2026-11-23",
+       "unclear": 1
+      },
+      {
+       "checked": 3,
+       "drawn": "2026-11-23",
+       "judged": "2026-11-24",
+       "measures": "papers matched by BROAD but not by STRICT (BROAD minus STRICT)",
+       "method_version": "1.1",
+       "real": 2,
+       "sample_id": "Aurora_broad_only_seed2_2026-11-23",
+       "seed": 2,
+       "set": "broad_only",
+       "set_size": 1409,
+       "status": "measured",
+       "text": "2 of 3 checked were real uses (0 unclear excluded), seed 2, method 1.1, set size 1409, all years, drawn 2026-11-23, judged 2026-11-24",
+       "unclear": 0
+      }
+     ],
+     "STRICT": [
+      {
+       "checked": 3,
+       "drawn": "2026-11-23",
+       "incl_members": {
+        "Aurora CS": 1
+       },
+       "judged": "2026-11-23",
+       "measures": "papers matched by STRICT",
+       "method_version": "1.0",
+       "real": 3,
+       "sample_id": "Aurora_strict_seed1_2026-11-23",
+       "seed": 1,
+       "set": "strict",
+       "set_size": 3616,
+       "status": "measured",
+       "text": "3 of 3 checked were real uses (incl. 1 Aurora CS) (1 unclear excluded), seed 1, method 1.0 (counts now use method 1.1), set size 3616, all years, drawn 2026-11-23, judged 2026-11-23",
+       "unclear": 1
+      }
+     ],
+     "note": "Hand-checked samples, per set. BROAD has no single accuracy figure: the broad_only set is BROAD minus STRICT, not all of BROAD. Separate checks are listed separately and never pooled.",
+     "pre_launch": [
+      {
+       "measures": "papers matched by BROAD in years before the launch year",
+       "set": "pre_launch",
+       "status": "not_hand_checked",
+       "text": "not hand-checked"
+      }
+     ]
+    },
+    "baseline_term": "flow cytometry",
+    "company": "Cytek Biosciences",
+    "complete": true,
+    "coverage_field_check": {
+     "ok": true,
+     "problems": [],
+     "year": 2025
+    },
+    "coverage_wording": "Counts are out of papers whose full text Europe PMC holds (the Methods search sees only those), so they are a lower bound, not a share of all papers.",
+    "endpoint": "https://www.ebi.ac.uk/europepmc/webservices/rest/search",
+    "family": {
+     "basis": [
+      {
+       "family_row": 3,
+       "family_term": "Cytek Aurora",
+       "member_row": 4,
+       "member_term": "Cytek Aurora CS"
+      }
+     ],
+     "member_of": [],
+     "members": [
+      {
+       "name": "Aurora CS",
+       "row": 4
+      }
+     ]
+    },
+    "label": "Aurora family (incl. CS, Evo)",
+    "launch_year": 2017,
+    "method_version": "1.1",
+    "never_add": "STRICT and BROAD are separate numbers; never add them together.",
+    "notes": [
+     "Counts include Aurora CS papers (\"Cytek Aurora\" also matches \"Cytek Aurora CS\"). Aurora CS is also counted on its own row; never add the two.",
+     "Counts include Aurora Evo papers (\"Cytek Aurora\" also matches \"Cytek Aurora Evo\"). Aurora Evo has its own Registry row; never add the two."
+    ],
+    "pre_launch_years_with_hits": "not checked: no year before launch was searched",
+    "product": "Aurora",
+    "queries": {
+     "baseline": "METHODS:\"flow cytometry\" AND PUB_YEAR:{year} AND NOT SRC:PPR",
+     "broad": "(METHODS:\"Cytek Aurora\" OR METHODS:\"Cytek™ Aurora\" OR METHODS:\"Cytek® Aurora\" OR (METHODS:\"Aurora\" AND METHODS:\"Cytek\")) AND PUB_YEAR:{year} AND NOT SRC:PPR",
+     "full_text": "PUB_YEAR:{year} AND NOT SRC:PPR AND HAS_FT:Y",
+     "open_access": "PUB_YEAR:{year} AND NOT SRC:PPR AND HAS_FT:Y AND OPEN_ACCESS:Y",
+     "records": "PUB_YEAR:{year} AND NOT SRC:PPR",
+     "strict": "(METHODS:\"Cytek Aurora\" OR METHODS:\"Cytek™ Aurora\" OR METHODS:\"Cytek® Aurora\") AND PUB_YEAR:{year} AND NOT SRC:PPR"
+    },
+    "registry": {
+     "as_of_date": "2026-11-23",
+     "checked_by": "SP",
+     "file": "registry.csv",
+     "is_sample": false,
+     "label": "registry.csv: 8 rows, 7 Ready",
+     "product_rows": 8,
+     "ready_rows": 7,
+     "row": 3
+    },
+    "reporting_rules": "Report figures one by one, exactly as given. Do not compute or state ranges ('from X to Y', 'about X-Y'), minimum or maximum, averages or medians, totals or sums, differences, ratios, growth rates or percentage changes, 'typical' values, or rankings, even approximately. Give counts only as this result states them (per year, per set, per class); never add counts across years, classes, sets or products. Describe each award record by its class as given: only 'instrument only' and 'bundled' records may be called purchases of the instrument; 'service', 'accessory / consumable' and 'unclear' records are not, and a grant's amount is the whole grant. Never combine an accuracy figure with counts or amounts: do not apply it to kept_by_class or to award totals (no 'about N real purchases'), and do not restate it as a percentage. If asked for a range, total, average or trend, say the tool does not give one and list the figures.",
+    "run_started_at": "2026-11-24T09:30:00Z",
+    "source": "Europe PMC",
+    "time_limit_seconds": 45,
+    "years": [
+     {
+      "baseline": {
+       "count": 7,
+       "fetched_at": "2026-11-24T09:30:00Z",
+       "query": "METHODS:\"flow cytometry\" AND PUB_YEAR:2024 AND NOT SRC:PPR",
+       "status": "counted"
+      },
+      "broad": {
+       "count": 7,
+       "fetched_at": "2026-11-24T09:30:00Z",
+       "query": "(METHODS:\"Cytek Aurora\" OR METHODS:\"Cytek™ Aurora\" OR METHODS:\"Cytek® Aurora\" OR (METHODS:\"Aurora\" AND METHODS:\"Cytek\")) AND PUB_YEAR:2024 AND NOT SRC:PPR",
+       "status": "counted"
+      },
+      "coverage": {
+       "open_access_share_of_full_text": 0.8333,
+       "papers_whose_full_text_europe_pmc_holds": {
+        "count": 600,
+        "fetched_at": "2026-11-24T09:30:00Z",
+        "query": "PUB_YEAR:2024 AND NOT SRC:PPR AND HAS_FT:Y",
+        "status": "counted"
+       },
+       "records_in_europe_pmc": {
+        "count": 1000,
+        "fetched_at": "2026-11-24T09:30:00Z",
+        "query": "PUB_YEAR:2024 AND NOT SRC:PPR",
+        "status": "counted"
+       }
+      },
+      "partial": false,
+      "pre_launch": false,
+      "strict": {
+       "count": 7,
+       "fetched_at": "2026-11-24T09:30:00Z",
+       "query": "(METHODS:\"Cytek Aurora\" OR METHODS:\"Cytek™ Aurora\" OR METHODS:\"Cytek® Aurora\") AND PUB_YEAR:2024 AND NOT SRC:PPR",
+       "status": "counted"
+      },
+      "year": 2024
+     }
+    ]
+   },
+   "tool": "count_platform_adoption"
+  },
+  "count CytoFLEX 2024 (family row)": {
+   "args": {
+    "end_year": 2024,
+    "product": "CytoFLEX",
+    "start_year": 2024
+   },
+   "is_error": false,
+   "structured": {
+    "accuracy": {
+     "BROAD": [
+      {
+       "measures": "papers matched by STRICT",
+       "set": "strict",
+       "status": "not_hand_checked",
+       "text": "not hand-checked"
+      }
+     ],
+     "STRICT": [
+      {
+       "measures": "papers matched by STRICT",
+       "set": "strict",
+       "status": "not_hand_checked",
+       "text": "not hand-checked"
+      }
+     ],
+     "note": "Hand-checked samples, per set. STRICT and BROAD are the same query for this product, so the STRICT check is also the BROAD check. Separate checks are listed separately and never pooled. A real use here means any model of this family (members: CytoFLEX S).",
+     "pre_launch": [
+      {
+       "measures": "papers matched by BROAD in years before the launch year",
+       "set": "pre_launch",
+       "status": "not_hand_checked",
+       "text": "not hand-checked"
+      }
+     ]
+    },
+    "baseline_term": "flow cytometry",
+    "company": "Beckman Coulter",
+    "complete": true,
+    "coverage_field_check": {
+     "ok": true,
+     "problems": [],
+     "year": 2025
+    },
+    "coverage_wording": "Counts are out of papers whose full text Europe PMC holds (the Methods search sees only those), so they are a lower bound, not a share of all papers.",
+    "endpoint": "https://www.ebi.ac.uk/europepmc/webservices/rest/search",
+    "family": {
+     "basis": [
+      {
+       "family_row": 5,
+       "family_term": "CytoFLEX",
+       "member_row": 10,
+       "member_term": "CytoFLEX S"
+      }
+     ],
+     "member_of": [],
+     "members": [
+      {
+       "name": "CytoFLEX S",
+       "row": 10
+      }
+     ]
+    },
+    "label": "CytoFLEX",
+    "launch_year": 2015,
+    "method_version": "1.1",
+    "never_add": "STRICT and BROAD are separate numbers; never add them together.",
+    "notes": [
+     "Some CytoFLEX S papers are also counted here: \"CytoFLEX\" also matches \"CytoFLEX S\". CytoFLEX S has its own Registry row (row 10); never add the two.",
+     "STRICT and BROAD are the same query for this product."
+    ],
+    "pre_launch_years_with_hits": "not checked: no year before launch was searched",
+    "product": "CytoFLEX",
+    "queries": {
+     "baseline": "METHODS:\"flow cytometry\" AND PUB_YEAR:{year} AND NOT SRC:PPR",
+     "broad": "METHODS:\"CytoFLEX\" AND PUB_YEAR:{year} AND NOT SRC:PPR",
+     "full_text": "PUB_YEAR:{year} AND NOT SRC:PPR AND HAS_FT:Y",
+     "open_access": "PUB_YEAR:{year} AND NOT SRC:PPR AND HAS_FT:Y AND OPEN_ACCESS:Y",
+     "records": "PUB_YEAR:{year} AND NOT SRC:PPR",
+     "strict": "METHODS:\"CytoFLEX\" AND PUB_YEAR:{year} AND NOT SRC:PPR"
+    },
+    "registry": {
+     "as_of_date": "",
+     "checked_by": "",
+     "file": "registry.csv",
+     "is_sample": false,
+     "label": "registry.csv: 8 rows, 7 Ready",
+     "product_rows": 8,
+     "ready_rows": 7,
+     "row": 5
+    },
+    "reporting_rules": "Report figures one by one, exactly as given. Do not compute or state ranges ('from X to Y', 'about X-Y'), minimum or maximum, averages or medians, totals or sums, differences, ratios, growth rates or percentage changes, 'typical' values, or rankings, even approximately. Give counts only as this result states them (per year, per set, per class); never add counts across years, classes, sets or products. Describe each award record by its class as given: only 'instrument only' and 'bundled' records may be called purchases of the instrument; 'service', 'accessory / consumable' and 'unclear' records are not, and a grant's amount is the whole grant. Never combine an accuracy figure with counts or amounts: do not apply it to kept_by_class or to award totals (no 'about N real purchases'), and do not restate it as a percentage. If asked for a range, total, average or trend, say the tool does not give one and list the figures.",
+    "run_started_at": "2026-11-24T09:30:00Z",
+    "source": "Europe PMC",
+    "strict_equals_broad": true,
+    "time_limit_seconds": 45,
+    "years": [
+     {
+      "baseline": {
+       "count": 7,
+       "fetched_at": "2026-11-24T09:30:00Z",
+       "status": "counted"
+      },
+      "broad": {
+       "count": 7,
+       "fetched_at": "2026-11-24T09:30:00Z",
+       "status": "counted"
+      },
+      "coverage": {
+       "open_access_share_of_full_text": 0.8333,
+       "papers_whose_full_text_europe_pmc_holds": {
+        "count": 600,
+        "fetched_at": "2026-11-24T09:30:00Z",
+        "status": "counted"
+       },
+       "records_in_europe_pmc": {
+        "count": 1000,
+        "fetched_at": "2026-11-24T09:30:00Z",
+        "status": "counted"
+       }
+      },
+      "partial": false,
+      "pre_launch": false,
+      "strict": {
+       "count": 7,
+       "fetched_at": "2026-11-24T09:30:00Z",
+       "status": "counted"
+      },
+      "year": 2024
+     }
+    ]
+   },
+   "tool": "count_platform_adoption"
+  },
+  "count CytoFLEX S 2024 (member row)": {
+   "args": {
+    "end_year": 2024,
+    "product": "CytoFLEX S",
+    "start_year": 2024
+   },
+   "is_error": false,
+   "structured": {
+    "accuracy": {
+     "BROAD": [
+      {
+       "measures": "papers matched by STRICT",
+       "set": "strict",
+       "status": "not_hand_checked",
+       "text": "not hand-checked"
+      }
+     ],
+     "STRICT": [
+      {
+       "measures": "papers matched by STRICT",
+       "set": "strict",
+       "status": "not_hand_checked",
+       "text": "not hand-checked"
+      }
+     ],
+     "note": "Hand-checked samples, per set. STRICT and BROAD are the same query for this product, so the STRICT check is also the BROAD check. Separate checks are listed separately and never pooled.",
+     "pre_launch": [
+      {
+       "measures": "papers matched by BROAD in years before the launch year",
+       "set": "pre_launch",
+       "status": "not_hand_checked",
+       "text": "not hand-checked"
+      }
+     ]
+    },
+    "baseline_term": "flow cytometry",
+    "company": "Beckman Coulter",
+    "complete": true,
+    "coverage_field_check": {
+     "ok": true,
+     "problems": [],
+     "year": 2025
+    },
+    "coverage_wording": "Counts are out of papers whose full text Europe PMC holds (the Methods search sees only those), so they are a lower bound, not a share of all papers.",
+    "endpoint": "https://www.ebi.ac.uk/europepmc/webservices/rest/search",
+    "family": {
+     "basis": [
+      {
+       "family_row": 5,
+       "family_term": "CytoFLEX",
+       "member_row": 10,
+       "member_term": "CytoFLEX S"
+      }
+     ],
+     "member_of": [
+      {
+       "name": "CytoFLEX",
+       "row": 5
+      }
+     ],
+     "members": []
+    },
+    "label": "CytoFLEX S",
+    "launch_year": 2017,
+    "method_version": "1.1",
+    "never_add": "STRICT and BROAD are separate numbers; never add them together.",
+    "notes": [
+     "Some CytoFLEX S papers are also counted in the CytoFLEX row (row 5): \"CytoFLEX\" also matches \"CytoFLEX S\". Never add the two.",
+     "STRICT and BROAD are the same query for this product."
+    ],
+    "pre_launch_years_with_hits": "not checked: no year before launch was searched",
+    "product": "CytoFLEX S",
+    "queries": {
+     "baseline": "METHODS:\"flow cytometry\" AND PUB_YEAR:{year} AND NOT SRC:PPR",
+     "broad": "(METHODS:\"CytoFLEX S\" OR METHODS:\"CytoFLEX™ S\" OR METHODS:\"CytoFLEX® S\") AND PUB_YEAR:{year} AND NOT SRC:PPR",
+     "full_text": "PUB_YEAR:{year} AND NOT SRC:PPR AND HAS_FT:Y",
+     "open_access": "PUB_YEAR:{year} AND NOT SRC:PPR AND HAS_FT:Y AND OPEN_ACCESS:Y",
+     "records": "PUB_YEAR:{year} AND NOT SRC:PPR",
+     "strict": "(METHODS:\"CytoFLEX S\" OR METHODS:\"CytoFLEX™ S\" OR METHODS:\"CytoFLEX® S\") AND PUB_YEAR:{year} AND NOT SRC:PPR"
+    },
+    "registry": {
+     "as_of_date": "",
+     "checked_by": "",
+     "file": "registry.csv",
+     "is_sample": false,
+     "label": "registry.csv: 8 rows, 7 Ready",
+     "product_rows": 8,
+     "ready_rows": 7,
+     "row": 10
+    },
+    "reporting_rules": "Report figures one by one, exactly as given. Do not compute or state ranges ('from X to Y', 'about X-Y'), minimum or maximum, averages or medians, totals or sums, differences, ratios, growth rates or percentage changes, 'typical' values, or rankings, even approximately. Give counts only as this result states them (per year, per set, per class); never add counts across years, classes, sets or products. Describe each award record by its class as given: only 'instrument only' and 'bundled' records may be called purchases of the instrument; 'service', 'accessory / consumable' and 'unclear' records are not, and a grant's amount is the whole grant. Never combine an accuracy figure with counts or amounts: do not apply it to kept_by_class or to award totals (no 'about N real purchases'), and do not restate it as a percentage. If asked for a range, total, average or trend, say the tool does not give one and list the figures.",
+    "run_started_at": "2026-11-24T09:30:00Z",
+    "source": "Europe PMC",
+    "strict_equals_broad": true,
+    "time_limit_seconds": 45,
+    "years": [
+     {
+      "baseline": {
+       "count": 7,
+       "fetched_at": "2026-11-24T09:30:00Z",
+       "status": "counted"
+      },
+      "broad": {
+       "count": 7,
+       "fetched_at": "2026-11-24T09:30:00Z",
+       "status": "counted"
+      },
+      "coverage": {
+       "open_access_share_of_full_text": 0.8333,
+       "papers_whose_full_text_europe_pmc_holds": {
+        "count": 600,
+        "fetched_at": "2026-11-24T09:30:00Z",
+        "status": "counted"
+       },
+       "records_in_europe_pmc": {
+        "count": 1000,
+        "fetched_at": "2026-11-24T09:30:00Z",
+        "status": "counted"
+       }
+      },
+      "partial": false,
+      "pre_launch": false,
+      "strict": {
+       "count": 7,
+       "fetched_at": "2026-11-24T09:30:00Z",
+       "status": "counted"
+      },
+      "year": 2024
+     }
+    ]
+   },
+   "tool": "count_platform_adoption"
+  },
+  "count ID7000 (not yet checked)": {
+   "args": {
+    "product": "ID7000"
+   },
+   "is_error": true,
+   "text": "Error executing tool count_platform_adoption: 'ID7000': in Registry, not yet checked (row 6: Ready for server 1 is not Y); not counted.",
+   "tool": "count_platform_adoption"
+  },
+  "count PT Add-on Module (not included)": {
+   "args": {
+    "product": "PT Add-on Module"
+   },
+   "is_error": true,
+   "text": "Error executing tool count_platform_adoption: 'PT Add-on Module': in Registry, not included: Product Type is 'Module'; only Instrument rows are covered (row 7); not counted.",
+   "tool": "count_platform_adoption"
+  },
+  "count Smruti (not in Registry)": {
+   "args": {
+    "product": "Smruti"
+   },
+   "is_error": true,
+   "text": "Error executing tool count_platform_adoption: 'Smruti': not in Registry (registry.csv: 8 rows, 7 Ready). Names must match a product name or variant exactly.",
+   "tool": "count_platform_adoption"
+  },
+  "count Twin (several rows)": {
+   "args": {
+    "product": "Twin"
+   },
+   "is_error": true,
+   "text": "Error executing tool count_platform_adoption: 'Twin': in Registry more than once (row 7 (Twin A, matched on variant 'Twin'), row 8 (Twin B, matched on variant 'Twin')); not choosing one.",
+   "tool": "count_platform_adoption"
+  },
+  "count future years": {
+   "args": {
+    "end_year": 2031,
+    "product": "Aurora",
+    "start_year": 2030
+   },
+   "is_error": true,
+   "text": "Error executing tool count_platform_adoption: end year 2031 is after the current year 2026; Europe PMC would answer 0 for it, which is not a count",
+   "tool": "count_platform_adoption"
+  },
+  "evidence Aurora strict, limit 1": {
+   "args": {
+    "limit": 1,
+    "sample_id": "Aurora_strict_seed1_2026-11-23"
+   },
+   "is_error": false,
+   "structured": {
+    "complete": true,
+    "hand_check": [
+     "3 of 3 checked were real uses (incl. 1 Aurora CS) (1 unclear excluded), seed 1, method 1.0 (counts now use method 1.1), set size 3616, all years, drawn 2026-11-23, judged 2026-11-23"
+    ],
+    "label": "Aurora family (incl. CS, Evo)",
+    "measures": "papers matched by STRICT",
+    "method_version": "1.0",
+    "next_offset": 1,
+    "notes": [
+     "saved sample from 2026-11-23, loaded by ID",
+     "sample was drawn under method 1.0; counts now use method 1.1, so the set it was drawn from may differ"
+    ],
+    "offset": 0,
+    "papers": [
+     {
+      "doi_url": "https://doi.org/10.1/s1",
+      "europepmc_url": "https://europepmc.org/article/MED/s1",
+      "id": "s1",
+      "index": 0,
+      "journal": "J",
+      "open_access": true,
+      "pmcid": "PMCs1",
+      "quote": "Cells were acquired on a Cytek Aurora spectral analyzer.",
+      "quote_note": null,
+      "source": "MED",
+      "title": "Paper s1",
+      "year": 2024
+     }
+    ],
+    "papers_in_sample": 4,
+    "product": "Aurora",
+    "query": "Q",
+    "quote_source": "Sentences come from Europe PMC's full text, fetched now; \"quote unavailable\" when it cannot be fetched or has no matching sentence.",
+    "returned": 1,
+    "sample_id": "Aurora_strict_seed1_2026-11-23",
+    "seed": 1,
+    "set": "strict",
+    "set_size": 3616,
+    "years_searched": null
+   },
+   "tool": "get_adoption_evidence"
+  },
+  "evidence Ghost (not in Registry)": {
+   "args": {
+    "sample_id": "Ghost_strict_seed1"
+   },
+   "is_error": true,
+   "text": "Error executing tool get_adoption_evidence: saved sample 'Ghost_strict_seed1' is of 'Ghost', which is not in Registry (registry.csv: 8 rows, 7 Ready); its sentences cannot be searched",
+   "tool": "get_adoption_evidence"
+  },
+  "evidence PT Bead Box (not included)": {
+   "args": {
+    "sample_id": "PT_Bead_Box_strict_seed1"
+   },
+   "is_error": true,
+   "text": "Error executing tool get_adoption_evidence: saved sample 'PT_Bead_Box_strict_seed1' is of 'PT Bead Box', which is in Registry, not included: Product Type is 'Bead reader'; only Instrument rows are covered (typed.csv: 11 rows, 6 Ready); its sentences cannot be searched",
+   "tool": "get_adoption_evidence"
+  },
+  "evidence Twin (several rows)": {
+   "args": {
+    "sample_id": "Twin_strict_seed1"
+   },
+   "is_error": true,
+   "text": "Error executing tool get_adoption_evidence: saved sample 'Twin_strict_seed1' is of 'Twin', which is in Registry more than once; not choosing one (registry.csv: 8 rows, 7 Ready); its sentences cannot be searched",
+   "tool": "get_adoption_evidence"
+  },
+  "evidence unknown sample ID": {
+   "args": {
+    "sample_id": "nope"
+   },
+   "is_error": true,
+   "text": "Error executing tool get_adoption_evidence: no saved sample with ID 'nope'; saved samples: ['Aurora_broad_only_seed2_2026-11-23', 'Aurora_strict_seed1_2026-11-23', 'Ghost_strict_seed1', 'Twin_strict_seed1']",
+   "tool": "get_adoption_evidence"
+  },
+  "lookup Aurora": {
+   "args": {
+    "name": "Aurora"
+   },
+   "is_error": false,
+   "structured": {
+    "matches": [
+     {
+      "matched_on": "name",
+      "name": "Aurora",
+      "ready": true,
+      "row": 3
+     }
+    ],
+    "message": "in Registry, checked",
+    "product": {
+     "ambiguous": true,
+     "as_of_date": "2026-11-23",
+     "checked_by": "SP",
+     "company": "Cytek Biosciences",
+     "family": {
+      "basis": [
+       {
+        "family_row": 3,
+        "family_term": "Cytek Aurora",
+        "member_row": 4,
+        "member_term": "Cytek Aurora CS"
+       }
+      ],
+      "member_of": [],
+      "members": [
+       {
+        "name": "Aurora CS",
+        "row": 4
+       }
+      ]
+     },
+     "label": "Aurora family (incl. CS, Evo)",
+     "launch_year": 2017,
+     "must_appear_with": [
+      "Cytek"
+     ],
+     "name": "Aurora",
+     "notes": [
+      "Counts include Aurora CS papers (\"Cytek Aurora\" also matches \"Cytek Aurora CS\"). Aurora CS is also counted on its own row; never add the two.",
+      "Counts include Aurora Evo papers (\"Cytek Aurora\" also matches \"Cytek Aurora Evo\"). Aurora Evo has its own Registry row; never add the two."
+     ],
+     "registry_row": 3,
+     "subcategory": "",
+     "technology_type": "",
+     "variants": [
+      "Cytek Aurora"
+     ]
+    },
+    "query": "Aurora",
+    "registry": {
+     "file": "registry.csv",
+     "is_sample": false,
+     "label": "registry.csv: 8 rows, 7 Ready",
+     "product_rows": 8,
+     "ready_rows": 7
+    },
+    "saved_sample_ids": [
+     "Aurora_broad_only_seed2_2026-11-23",
+     "Aurora_strict_seed1_2026-11-23"
+    ],
+    "status": "ready"
+   },
+   "tool": "lookup_registry_product"
+  },
+  "lookup Aurora by Cytek": {
+   "args": {
+    "name": "Aurora by Cytek"
+   },
+   "is_error": false,
+   "structured": {
+    "matches": [],
+    "message": "not in Registry",
+    "product": null,
+    "query": "Aurora by Cytek",
+    "registry": {
+     "file": "registry.csv",
+     "is_sample": false,
+     "label": "registry.csv: 8 rows, 7 Ready",
+     "product_rows": 8,
+     "ready_rows": 7
+    },
+    "status": "not_in_registry"
+   },
+   "tool": "lookup_registry_product"
+  },
+  "lookup Cytek Aurora": {
+   "args": {
+    "name": "Cytek Aurora"
+   },
+   "is_error": false,
+   "structured": {
+    "matches": [
+     {
+      "matched_on": "variant 'Cytek Aurora'",
+      "name": "Aurora",
+      "ready": true,
+      "row": 3
+     }
+    ],
+    "message": "in Registry, checked",
+    "product": {
+     "ambiguous": true,
+     "as_of_date": "2026-11-23",
+     "checked_by": "SP",
+     "company": "Cytek Biosciences",
+     "family": {
+      "basis": [
+       {
+        "family_row": 3,
+        "family_term": "Cytek Aurora",
+        "member_row": 4,
+        "member_term": "Cytek Aurora CS"
+       }
+      ],
+      "member_of": [],
+      "members": [
+       {
+        "name": "Aurora CS",
+        "row": 4
+       }
+      ]
+     },
+     "label": "Aurora family (incl. CS, Evo)",
+     "launch_year": 2017,
+     "must_appear_with": [
+      "Cytek"
+     ],
+     "name": "Aurora",
+     "notes": [
+      "Counts include Aurora CS papers (\"Cytek Aurora\" also matches \"Cytek Aurora CS\"). Aurora CS is also counted on its own row; never add the two.",
+      "Counts include Aurora Evo papers (\"Cytek Aurora\" also matches \"Cytek Aurora Evo\"). Aurora Evo has its own Registry row; never add the two."
+     ],
+     "registry_row": 3,
+     "subcategory": "",
+     "technology_type": "",
+     "variants": [
+      "Cytek Aurora"
+     ]
+    },
+    "query": "Cytek Aurora",
+    "registry": {
+     "file": "registry.csv",
+     "is_sample": false,
+     "label": "registry.csv: 8 rows, 7 Ready",
+     "product_rows": 8,
+     "ready_rows": 7
+    },
+    "saved_sample_ids": [
+     "Aurora_broad_only_seed2_2026-11-23",
+     "Aurora_strict_seed1_2026-11-23"
+    ],
+    "status": "ready"
+   },
+   "tool": "lookup_registry_product"
+  },
+  "lookup CytoFLEX (family row)": {
+   "args": {
+    "name": "CytoFLEX"
+   },
+   "is_error": false,
+   "structured": {
+    "matches": [
+     {
+      "matched_on": "name",
+      "name": "CytoFLEX",
+      "ready": true,
+      "row": 5
+     }
+    ],
+    "message": "in Registry, checked",
+    "product": {
+     "ambiguous": false,
+     "as_of_date": "",
+     "checked_by": "",
+     "company": "Beckman Coulter",
+     "family": {
+      "basis": [
+       {
+        "family_row": 5,
+        "family_term": "CytoFLEX",
+        "member_row": 10,
+        "member_term": "CytoFLEX S"
+       }
+      ],
+      "member_of": [],
+      "members": [
+       {
+        "name": "CytoFLEX S",
+        "row": 10
+       }
+      ]
+     },
+     "label": "CytoFLEX",
+     "launch_year": 2015,
+     "must_appear_with": [],
+     "name": "CytoFLEX",
+     "notes": [
+      "Some CytoFLEX S papers are also counted here: \"CytoFLEX\" also matches \"CytoFLEX S\". CytoFLEX S has its own Registry row (row 10); never add the two."
+     ],
+     "registry_row": 5,
+     "subcategory": "",
+     "technology_type": "",
+     "variants": []
+    },
+    "query": "CytoFLEX",
+    "registry": {
+     "file": "registry.csv",
+     "is_sample": false,
+     "label": "registry.csv: 8 rows, 7 Ready",
+     "product_rows": 8,
+     "ready_rows": 7
+    },
+    "saved_sample_ids": [],
+    "status": "ready"
+   },
+   "tool": "lookup_registry_product"
+  },
+  "lookup CytoFLEX S (member row)": {
+   "args": {
+    "name": "CytoFLEX S"
+   },
+   "is_error": false,
+   "structured": {
+    "matches": [
+     {
+      "matched_on": "name",
+      "name": "CytoFLEX S",
+      "ready": true,
+      "row": 10
+     }
+    ],
+    "message": "in Registry, checked",
+    "product": {
+     "ambiguous": false,
+     "as_of_date": "",
+     "checked_by": "",
+     "company": "Beckman Coulter",
+     "family": {
+      "basis": [
+       {
+        "family_row": 5,
+        "family_term": "CytoFLEX",
+        "member_row": 10,
+        "member_term": "CytoFLEX S"
+       }
+      ],
+      "member_of": [
+       {
+        "name": "CytoFLEX",
+        "row": 5
+       }
+      ],
+      "members": []
+     },
+     "label": "CytoFLEX S",
+     "launch_year": 2017,
+     "must_appear_with": [],
+     "name": "CytoFLEX S",
+     "notes": [
+      "Some CytoFLEX S papers are also counted in the CytoFLEX row (row 5): \"CytoFLEX\" also matches \"CytoFLEX S\". Never add the two."
+     ],
+     "registry_row": 10,
+     "subcategory": "",
+     "technology_type": "",
+     "variants": []
+    },
+    "query": "CytoFLEX S",
+    "registry": {
+     "file": "registry.csv",
+     "is_sample": false,
+     "label": "registry.csv: 8 rows, 7 Ready",
+     "product_rows": 8,
+     "ready_rows": 7
+    },
+    "saved_sample_ids": [],
+    "status": "ready"
+   },
+   "tool": "lookup_registry_product"
+  },
+  "lookup ID7000 (not yet checked)": {
+   "args": {
+    "name": "ID7000"
+   },
+   "is_error": false,
+   "structured": {
+    "matches": [
+     {
+      "matched_on": "name",
+      "name": "ID7000",
+      "ready": false,
+      "row": 6
+     }
+    ],
+    "message": "in Registry, not yet checked",
+    "product": null,
+    "query": "ID7000",
+    "registry": {
+     "file": "registry.csv",
+     "is_sample": false,
+     "label": "registry.csv: 8 rows, 7 Ready",
+     "product_rows": 8,
+     "ready_rows": 7
+    },
+    "status": "not_yet_checked"
+   },
+   "tool": "lookup_registry_product"
+  },
+  "lookup PT Add-on Module (not included)": {
+   "args": {
+    "name": "PT Add-on Module"
+   },
+   "is_error": false,
+   "structured": {
+    "matches": [
+     {
+      "matched_on": "name",
+      "name": "PT Add-on Module",
+      "product_type": "Module",
+      "ready": true,
+      "row": 7
+     }
+    ],
+    "message": "in Registry, not included: Product Type is 'Module'; only Instrument rows are covered",
+    "product": null,
+    "query": "PT Add-on Module",
+    "registry": {
+     "file": "typed.csv",
+     "is_sample": false,
+     "label": "typed.csv: 11 rows, 6 Ready",
+     "product_rows": 11,
+     "ready_rows": 6
+    },
+    "registry_warnings": [
+     "row 5 (PT Prep Station): Ready = Y but Product Type is 'Sample Prep instrument', not Instrument; the adoption tools do not include it",
+     "row 7 (PT Add-on Module): Ready = Y but Product Type is 'Module', not Instrument; the adoption tools do not include it",
+     "row 10 (PT Blank Type): Ready = Y but Product Type is empty, not Instrument; the adoption tools do not include it",
+     "row 11 (PT Mystery): 'Gadget' is not a known Product Type (known: Instrument, Module, Software, Consumable, Sample Prep instrument, Bead reader)",
+     "row 12 (PT Mystery Ready): 'gadget' is not a known Product Type (known: Instrument, Module, Software, Consumable, Sample Prep instrument, Bead reader)",
+     "row 12 (PT Mystery Ready): Ready = Y but Product Type is 'gadget', not Instrument; the adoption tools do not include it"
+    ],
+    "status": "not_included"
+   },
+   "tool": "lookup_registry_product"
+  },
+  "lookup Smruti (not in Registry)": {
+   "args": {
+    "name": "Smruti"
+   },
+   "is_error": false,
+   "structured": {
+    "matches": [],
+    "message": "not in Registry",
+    "product": null,
+    "query": "Smruti",
+    "registry": {
+     "file": "registry.csv",
+     "is_sample": false,
+     "label": "registry.csv: 8 rows, 7 Ready",
+     "product_rows": 8,
+     "ready_rows": 7
+    },
+    "status": "not_in_registry"
+   },
+   "tool": "lookup_registry_product"
+  },
+  "lookup Twin (several rows)": {
+   "args": {
+    "name": "Twin"
+   },
+   "is_error": false,
+   "structured": {
+    "matches": [
+     {
+      "matched_on": "variant 'Twin'",
+      "name": "Twin A",
+      "ready": true,
+      "row": 7
+     },
+     {
+      "matched_on": "variant 'Twin'",
+      "name": "Twin B",
+      "ready": true,
+      "row": 8
+     }
+    ],
+    "message": "in Registry more than once; not choosing one",
+    "product": null,
+    "query": "Twin",
+    "registry": {
+     "file": "registry.csv",
+     "is_sample": false,
+     "label": "registry.csv: 8 rows, 7 Ready",
+     "product_rows": 8,
+     "ready_rows": 7
+    },
+    "status": "several_rows"
+   },
+   "tool": "lookup_registry_product"
+  },
+  "lookup cytek aurora": {
+   "args": {
+    "name": "cytek aurora"
+   },
+   "is_error": false,
+   "structured": {
+    "matches": [
+     {
+      "matched_on": "variant 'Cytek Aurora'",
+      "name": "Aurora",
+      "ready": true,
+      "row": 3
+     }
+    ],
+    "message": "in Registry, checked",
+    "product": {
+     "ambiguous": true,
+     "as_of_date": "2026-11-23",
+     "checked_by": "SP",
+     "company": "Cytek Biosciences",
+     "family": {
+      "basis": [
+       {
+        "family_row": 3,
+        "family_term": "Cytek Aurora",
+        "member_row": 4,
+        "member_term": "Cytek Aurora CS"
+       }
+      ],
+      "member_of": [],
+      "members": [
+       {
+        "name": "Aurora CS",
+        "row": 4
+       }
+      ]
+     },
+     "label": "Aurora family (incl. CS, Evo)",
+     "launch_year": 2017,
+     "must_appear_with": [
+      "Cytek"
+     ],
+     "name": "Aurora",
+     "notes": [
+      "Counts include Aurora CS papers (\"Cytek Aurora\" also matches \"Cytek Aurora CS\"). Aurora CS is also counted on its own row; never add the two.",
+      "Counts include Aurora Evo papers (\"Cytek Aurora\" also matches \"Cytek Aurora Evo\"). Aurora Evo has its own Registry row; never add the two."
+     ],
+     "registry_row": 3,
+     "subcategory": "",
+     "technology_type": "",
+     "variants": [
+      "Cytek Aurora"
+     ]
+    },
+    "query": "cytek aurora",
+    "registry": {
+     "file": "registry.csv",
+     "is_sample": false,
+     "label": "registry.csv: 8 rows, 7 Ready",
+     "product_rows": 8,
+     "ready_rows": 7
+    },
+    "saved_sample_ids": [
+     "Aurora_broad_only_seed2_2026-11-23",
+     "Aurora_strict_seed1_2026-11-23"
+    ],
+    "status": "ready"
+   },
+   "tool": "lookup_registry_product"
+  },
+  "lookup empty name": {
+   "args": {
+    "name": " "
+   },
+   "is_error": true,
+   "text": "Error executing tool lookup_registry_product: name is empty",
+   "tool": "lookup_registry_product"
+  },
+  "price Aurora (sibling and other product named)": {
+   "args": {
+    "product": "Aurora"
+   },
+   "is_error": false,
+   "structured": {
+    "amount_label": "award total (total obligation)",
+    "award_groups": {
+     "contracts": [
+      "A",
+      "B",
+      "C",
+      "D"
+     ],
+     "grants": [
+      "02",
+      "03",
+      "04",
+      "05",
+      "F001",
+      "F002"
+     ]
+    },
+    "class_accuracy": {
+     "grants": [
+      {
+       "status": "not_hand_checked",
+       "text": "not hand-checked (PRICE_HANDCHECK_DIR is not set)"
+      }
+     ],
+     "non_service_contracts": [
+      {
+       "status": "not_hand_checked",
+       "text": "not hand-checked (PRICE_HANDCHECK_DIR is not set)"
+      }
+     ],
+     "note": "Hand-check of the automatic classes, per set; sets and separate checks are never pooled. Accuracy is not applied to kept_by_class or to award totals.",
+     "service_contracts": [
+      {
+       "status": "not_hand_checked",
+       "text": "not hand-checked (PRICE_HANDCHECK_DIR is not set)"
+      }
+     ]
+    },
+    "company": "Cytek Biosciences",
+    "complete": true,
+    "contracts": {
+     "api_total": 3,
+     "calling_again_helps": false,
+     "complete": true,
+     "excluded": {
+      "must_appear_missing": {
+       "award_ids": [],
+       "count": 0,
+       "must_appear_with": [
+        "Cytek"
+       ]
+      },
+      "named_in_abstract_only": {
+       "award_ids": [],
+       "count": 0
+      },
+      "prefix_only": {
+       "award_ids": [],
+       "count": 0
+      },
+      "sibling_model": {
+       "award_ids": [
+        "SIB1"
+       ],
+       "count": 1,
+       "siblings": [
+        "Aurora CS (row 9)"
+       ]
+      }
+     },
+     "kept": 2,
+     "kept_by_class": {
+      "accessory / consumable": 0,
+      "bundled": 1,
+      "instrument only": 1,
+      "service": 0,
+      "unclear": 0
+     },
+     "records": [
+      {
+       "amount": {
+        "award_total_total_obligation": 247248.34,
+        "fetched_at": "2026-11-27T10:00:00Z",
+        "from_cache": false,
+        "status": "fetched"
+       },
+       "award_id": "75N93023P01165",
+       "awarding_agency": "Department of Health and Human Services / National Institutes of Health",
+       "class": "instrument only",
+       "class_basis": "automatic (rules); see class_accuracy",
+       "class_reasons": [
+        "instrument word: LASER"
+       ],
+       "configuration": "4 LASER",
+       "description": "CYTEK AURORA 4 LASER FLOW CYTOMETER",
+       "flags": [
+        "outlier check not possible (fewer than 4 comparable records)"
+       ],
+       "generated_internal_id": "CONT_AWD_75N93023P01165_7529_-NONE-_-NONE-",
+       "laser_count": 4,
+       "link": "https://www.usaspending.gov/award/CONT_AWD_75N93023P01165_7529_-NONE-_-NONE-",
+       "matched_terms": [
+        "Cytek Aurora"
+       ],
+       "recipient": "CYTEK BIOSCIENCES, INC.",
+       "signed_date": "2023-08-29",
+       "signed_date_field": "Base Obligation Date"
+      },
+      {
+       "amount": {
+        "award_total_total_obligation": 300000.0,
+        "fetched_at": "2026-11-27T10:00:00Z",
+        "from_cache": false,
+        "status": "fetched"
+       },
+       "award_id": "OTH1",
+       "awarding_agency": "Department of Health and Human Services / National Institutes of Health",
+       "class": "bundled",
+       "class_basis": "automatic (rules); see class_accuracy",
+       "class_reasons": [
+        "another Registry product named: ID7000 (row 4)"
+       ],
+       "configuration": "4 LASER",
+       "description": "CYTEK AURORA 4 LASER AND ID7000 SPECTRAL ANALYZER",
+       "flags": [],
+       "generated_internal_id": "CONT_AWD_OTH1_7529_-NONE-_-NONE-",
+       "laser_count": 4,
+       "link": "https://www.usaspending.gov/award/CONT_AWD_OTH1_7529_-NONE-_-NONE-",
+       "matched_terms": [
+        "Cytek Aurora"
+       ],
+       "recipient": "CYTEK BIOSCIENCES, INC.",
+       "signed_date": "2023-08-29",
+       "signed_date_field": "Base Obligation Date"
+      }
+     ],
+     "requests": [
+      {
+       "body": {
+        "fields": [
+         "Award ID",
+         "Description",
+         "Award Amount",
+         "Start Date",
+         "End Date",
+         "Base Obligation Date",
+         "Recipient Name",
+         "Awarding Agency",
+         "Awarding Sub Agency",
+         "generated_internal_id"
+        ],
+        "filters": {
+         "award_type_codes": [
+          "A",
+          "B",
+          "C",
+          "D"
+         ],
+         "description": "Cytek Aurora",
+         "time_period": [
+          {
+           "date_type": "date_signed",
+           "end_date": "2026-11-27",
+           "start_date": "2018-10-01"
+          }
+         ]
+        },
+        "limit": 100,
+        "order": "asc",
+        "page": 1,
+        "sort": "Award ID",
+        "subawards": false
+       },
+       "endpoint": "https://api.usaspending.gov/api/v2/search/spending_by_award/",
+       "fetched_at": "2026-11-27T10:00:00Z",
+       "from_cache": false,
+       "http_status": 200,
+       "method": "POST"
+      }
+     ],
+     "rows_without_id": 0,
+     "status": "found",
+     "term_outcomes": [
+      {
+       "api_total": 3,
+       "complete": true,
+       "reason": null,
+       "status": "found",
+       "term": "Cytek Aurora"
+      }
+     ]
+    },
+    "count_requests": [
+     {
+      "body": {
+       "filters": {
+        "description": "Cytek Aurora",
+        "time_period": [
+         {
+          "date_type": "date_signed",
+          "end_date": "2026-11-27",
+          "start_date": "2018-10-01"
+         }
+        ]
+       },
+       "subawards": false
+      },
+      "endpoint": "https://api.usaspending.gov/api/v2/search/spending_by_award_count/",
+      "fetched_at": "2026-11-27T10:00:00Z",
+      "from_cache": false,
+      "http_status": 200,
+      "method": "POST"
+     }
+    ],
+    "endpoint": "https://api.usaspending.gov/api/v2/search/spending_by_award/",
+    "endpoints": {
+     "award": "https://api.usaspending.gov/api/v2/awards/{id}/",
+     "count": "https://api.usaspending.gov/api/v2/search/spending_by_award_count/",
+     "search": "https://api.usaspending.gov/api/v2/search/spending_by_award/"
+    },
+    "grants": {
+     "api_total": 0,
+     "calling_again_helps": false,
+     "complete": true,
+     "excluded": {
+      "must_appear_missing": {
+       "award_ids": [],
+       "count": 0,
+       "must_appear_with": [
+        "Cytek"
+       ]
+      },
+      "named_in_abstract_only": {
+       "award_ids": [],
+       "count": 0
+      },
+      "prefix_only": {
+       "award_ids": [],
+       "count": 0
+      },
+      "sibling_model": {
+       "award_ids": [],
+       "count": 0,
+       "siblings": []
+      }
+     },
+     "kept": 0,
+     "kept_by_class": {
+      "accessory / consumable": 0,
+      "bundled": 0,
+      "instrument only": 0,
+      "service": 0,
+      "unclear": 0
+     },
+     "records": [],
+     "requests": [],
+     "rows_without_id": 0,
+     "status": "nothing_found",
+     "term_outcomes": [
+      {
+       "api_total": 0,
+       "complete": true,
+       "reason": null,
+       "status": "nothing_found",
+       "term": "Cytek Aurora"
+      }
+     ]
+    },
+    "method_version": "price 1.4",
+    "names_status": "names checked",
+    "never": "Each amount is one award's total obligation, not a price. Amounts are listed one by one and are never combined or ranked.",
+    "notes": [
+     "IDVs not searched",
+     "Award totals come from the award detail endpoint (total_obligation); the search's 'Award Amount' and 'base and all options' are not used."
+    ],
+    "period": {
+     "date_type": "date_signed",
+     "end": "2026-11-27",
+     "start": "2018-10-01"
+    },
+    "product": "Aurora",
+    "product_type": "Instrument",
+    "ready": true,
+    "registry": {
+     "as_of_date": "2026-11-23",
+     "checked_by": "SP",
+     "file": "registry.csv",
+     "is_sample": false,
+     "label": "registry.csv: 7 rows, 2 Ready",
+     "product_rows": 7,
+     "ready_rows": 2,
+     "row": 3
+    },
+    "registry_row": 3,
+    "reporting_rules": "Report figures one by one, exactly as given. Do not compute or state ranges ('from X to Y', 'about X-Y'), minimum or maximum, averages or medians, totals or sums, differences, ratios, growth rates or percentage changes, 'typical' values, or rankings, even approximately. Give counts only as this result states them (per year, per set, per class); never add counts across years, classes, sets or products. Describe each award record by its class as given: only 'instrument only' and 'bundled' records may be called purchases of the instrument; 'service', 'accessory / consumable' and 'unclear' records are not, and a grant's amount is the whole grant. Never combine an accuracy figure with counts or amounts: do not apply it to kept_by_class or to award totals (no 'about N real purchases'), and do not restate it as a percentage. If asked for a range, total, average or trend, say the tool does not give one and list the figures.",
+    "run_started_at": "2026-11-27T10:00:00Z",
+    "siblings": [
+     {
+      "name": "Aurora CS",
+      "product_type": "Instrument",
+      "row": 9
+     }
+    ],
+    "source": "USAspending.gov",
+    "terms_covered": [],
+    "terms_not_sent": [
+     {
+      "term": "Aurora",
+      "why": "ambiguous name (Ambiguous = Y): only multi-word terms are searched, as in STRICT"
+     }
+    ],
+    "terms_searched": [
+     "Cytek Aurora"
+    ],
+    "time_limit_seconds": 45
+   },
+   "tool": "get_price_evidence"
+  },
+  "price Aurora, Registry without Product Type": {
+   "args": {
+    "product": "Aurora"
+   },
+   "is_error": true,
+   "text": "Error executing tool get_price_evidence: 'Aurora': this Registry (registry.csv: 8 rows, 7 Ready) has no \"Product Type\" column, so no row can be confirmed as an instrument. Add the column with the exact header \"Product Type\".",
+   "tool": "get_price_evidence"
+  },
+  "price Cytek Reagents (not an instrument)": {
+   "args": {
+    "product": "Cytek Reagents"
+   },
+   "is_error": true,
+   "text": "Error executing tool get_price_evidence: 'Cytek Reagents': Registry row 5 (Cytek Reagents): Product Type is 'Consumable'; price evidence is only for rows with Product Type = Instrument.",
+   "tool": "get_price_evidence"
+  },
+  "price ID7000 (names not yet checked)": {
+   "args": {
+    "product": "ID7000"
+   },
+   "is_error": false,
+   "structured": {
+    "amount_label": "award total (total obligation)",
+    "award_groups": {
+     "contracts": [
+      "A",
+      "B",
+      "C",
+      "D"
+     ],
+     "grants": [
+      "02",
+      "03",
+      "04",
+      "05",
+      "F001",
+      "F002"
+     ]
+    },
+    "class_accuracy": {
+     "grants": [
+      {
+       "status": "not_hand_checked",
+       "text": "not hand-checked (PRICE_HANDCHECK_DIR is not set)"
+      }
+     ],
+     "non_service_contracts": [
+      {
+       "status": "not_hand_checked",
+       "text": "not hand-checked (PRICE_HANDCHECK_DIR is not set)"
+      }
+     ],
+     "note": "Hand-check of the automatic classes, per set; sets and separate checks are never pooled. Accuracy is not applied to kept_by_class or to award totals.",
+     "service_contracts": [
+      {
+       "status": "not_hand_checked",
+       "text": "not hand-checked (PRICE_HANDCHECK_DIR is not set)"
+      }
+     ]
+    },
+    "company": "Sony",
+    "complete": true,
+    "contracts": {
+     "api_total": 0,
+     "calling_again_helps": false,
+     "complete": true,
+     "excluded": {
+      "must_appear_missing": {
+       "award_ids": [],
+       "count": 0,
+       "must_appear_with": []
+      },
+      "named_in_abstract_only": {
+       "award_ids": [],
+       "count": 0
+      },
+      "prefix_only": {
+       "award_ids": [],
+       "count": 0
+      },
+      "sibling_model": {
+       "award_ids": [],
+       "count": 0,
+       "siblings": []
+      }
+     },
+     "kept": 0,
+     "kept_by_class": {
+      "accessory / consumable": 0,
+      "bundled": 0,
+      "instrument only": 0,
+      "service": 0,
+      "unclear": 0
+     },
+     "records": [],
+     "requests": [],
+     "rows_without_id": 0,
+     "status": "nothing_found",
+     "term_outcomes": [
+      {
+       "api_total": 0,
+       "complete": true,
+       "reason": null,
+       "status": "nothing_found",
+       "term": "ID7000"
+      }
+     ]
+    },
+    "count_requests": [
+     {
+      "body": {
+       "filters": {
+        "description": "ID7000",
+        "time_period": [
+         {
+          "date_type": "date_signed",
+          "end_date": "2026-11-27",
+          "start_date": "2018-10-01"
+         }
+        ]
+       },
+       "subawards": false
+      },
+      "endpoint": "https://api.usaspending.gov/api/v2/search/spending_by_award_count/",
+      "fetched_at": "2026-11-27T10:00:00Z",
+      "from_cache": false,
+      "http_status": 200,
+      "method": "POST"
+     }
+    ],
+    "endpoint": "https://api.usaspending.gov/api/v2/search/spending_by_award/",
+    "endpoints": {
+     "award": "https://api.usaspending.gov/api/v2/awards/{id}/",
+     "count": "https://api.usaspending.gov/api/v2/search/spending_by_award_count/",
+     "search": "https://api.usaspending.gov/api/v2/search/spending_by_award/"
+    },
+    "grants": {
+     "api_total": 0,
+     "calling_again_helps": false,
+     "complete": true,
+     "excluded": {
+      "must_appear_missing": {
+       "award_ids": [],
+       "count": 0,
+       "must_appear_with": []
+      },
+      "named_in_abstract_only": {
+       "award_ids": [],
+       "count": 0
+      },
+      "prefix_only": {
+       "award_ids": [],
+       "count": 0
+      },
+      "sibling_model": {
+       "award_ids": [],
+       "count": 0,
+       "siblings": []
+      }
+     },
+     "kept": 0,
+     "kept_by_class": {
+      "accessory / consumable": 0,
+      "bundled": 0,
+      "instrument only": 0,
+      "service": 0,
+      "unclear": 0
+     },
+     "records": [],
+     "requests": [],
+     "rows_without_id": 0,
+     "status": "nothing_found",
+     "term_outcomes": [
+      {
+       "api_total": 0,
+       "complete": true,
+       "reason": null,
+       "status": "nothing_found",
+       "term": "ID7000"
+      }
+     ]
+    },
+    "method_version": "price 1.4",
+    "names_status": "names not yet checked",
+    "never": "Each amount is one award's total obligation, not a price. Amounts are listed one by one and are never combined or ranked.",
+    "notes": [
+     "IDVs not searched",
+     "Award totals come from the award detail endpoint (total_obligation); the search's 'Award Amount' and 'base and all options' are not used."
+    ],
+    "period": {
+     "date_type": "date_signed",
+     "end": "2026-11-27",
+     "start": "2018-10-01"
+    },
+    "product": "ID7000",
+    "product_type": "Instrument",
+    "ready": false,
+    "registry": {
+     "as_of_date": "",
+     "checked_by": "",
+     "file": "registry.csv",
+     "is_sample": false,
+     "label": "registry.csv: 7 rows, 2 Ready",
+     "product_rows": 7,
+     "ready_rows": 2,
+     "row": 4
+    },
+    "registry_row": 4,
+    "reporting_rules": "Report figures one by one, exactly as given. Do not compute or state ranges ('from X to Y', 'about X-Y'), minimum or maximum, averages or medians, totals or sums, differences, ratios, growth rates or percentage changes, 'typical' values, or rankings, even approximately. Give counts only as this result states them (per year, per set, per class); never add counts across years, classes, sets or products. Describe each award record by its class as given: only 'instrument only' and 'bundled' records may be called purchases of the instrument; 'service', 'accessory / consumable' and 'unclear' records are not, and a grant's amount is the whole grant. Never combine an accuracy figure with counts or amounts: do not apply it to kept_by_class or to award totals (no 'about N real purchases'), and do not restate it as a percentage. If asked for a range, total, average or trend, say the tool does not give one and list the figures.",
+    "run_started_at": "2026-11-27T10:00:00Z",
+    "siblings": [],
+    "source": "USAspending.gov",
+    "terms_covered": [],
+    "terms_not_sent": [],
+    "terms_searched": [
+     "ID7000"
+    ],
+    "time_limit_seconds": 45
+   },
+   "tool": "get_price_evidence"
+  },
+  "price Twin (several rows)": {
+   "args": {
+    "product": "Twin"
+   },
+   "is_error": true,
+   "text": "Error executing tool get_price_evidence: 'Twin': in Registry more than once (row 7 (Twin A, matched on variant 'Twin'), row 8 (Twin B, matched on variant 'Twin')); not choosing one.",
+   "tool": "get_price_evidence"
+  },
+  "price Zorblax (not in Registry)": {
+   "args": {
+    "product": "Zorblax"
+   },
+   "is_error": true,
+   "text": "Error executing tool get_price_evidence: 'Zorblax': not in Registry (registry.csv: 7 rows, 2 Ready). Names must match a product name or variant exactly.",
+   "tool": "get_price_evidence"
+  }
+ },
+ "instructions": "Counts of papers naming a Registry instrument in their Methods section, per year, from Europe PMC, with coverage and hand-check accuracy; and USAspending.gov award records naming a Registry instrument, with award totals (total obligation), never prices. Report figures one by one, exactly as given. Do not compute or state ranges ('from X to Y', 'about X-Y'), minimum or maximum, averages or medians, totals or sums, differences, ratios, growth rates or percentage changes, 'typical' values, or rankings, even approximately. Give counts only as this result states them (per year, per set, per class); never add counts across years, classes, sets or products. Describe each award record by its class as given: only 'instrument only' and 'bundled' records may be called purchases of the instrument; 'service', 'accessory / consumable' and 'unclear' records are not, and a grant's amount is the whole grant. Never combine an accuracy figure with counts or amounts: do not apply it to kept_by_class or to award totals (no 'about N real purchases'), and do not restate it as a percentage. If asked for a range, total, average or trend, say the tool does not give one and list the figures.",
+ "tools_list": [
+  {
+   "description": "Shows 2 to 4 Ready Registry products side by side, in the order given, each with its own per-year counts, method, coverage, labels and hand-check accuracy. No totals or ranking. \"products\" is a JSON list of names, e.g. [\"Aurora\", \"Aurora CS\"].",
+   "input_schema": {
+    "properties": {
+     "detail": {
+      "default": false,
+      "description": "Include the exact query for every count",
+      "title": "Detail",
+      "type": "boolean"
+     },
+     "end_year": {
+      "anyOf": [
+       {
+        "maximum": 2100,
+        "minimum": 1900,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Publication year",
+      "title": "End Year"
+     },
+     "products": {
+      "description": "JSON list of 2 to 4 Registry product names, e.g. [\"Aurora\", \"Aurora CS\"]",
+      "items": {
+       "description": "Registry product name or name variant (exact)",
+       "maxLength": 200,
+       "minLength": 1,
+       "type": "string"
+      },
+      "maxItems": 4,
+      "minItems": 2,
+      "title": "Products",
+      "type": "array"
+     },
+     "start_year": {
+      "anyOf": [
+       {
+        "maximum": 2100,
+        "minimum": 1900,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Publication year",
+      "title": "Start Year"
+     },
+     "time_limit_seconds": {
+      "default": 45,
+      "description": "Seconds after which no new Europe PMC request starts",
+      "maximum": 600,
+      "minimum": 5,
+      "title": "Time Limit Seconds",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "products"
+    ],
+    "title": "compare_platformsArguments",
+    "type": "object"
+   },
+   "name": "compare_platforms",
+   "title": "Compare platforms side by side"
+  },
+  {
+   "description": "Counts, per year, papers whose Methods section names a Ready Registry product (STRICT and BROAD, side by side) and a technology baseline, with coverage (papers whose full text Europe PMC holds), the queries, method version, fetch times, Registry label and hand-check accuracy. Counts not fetched within the time limit are returned as unavailable.",
+   "input_schema": {
+    "properties": {
+     "detail": {
+      "default": false,
+      "description": "Include the exact query for every count",
+      "title": "Detail",
+      "type": "boolean"
+     },
+     "end_year": {
+      "anyOf": [
+       {
+        "maximum": 2100,
+        "minimum": 1900,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Publication year",
+      "title": "End Year"
+     },
+     "product": {
+      "description": "Registry product name or name variant (exact)",
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Product",
+      "type": "string"
+     },
+     "start_year": {
+      "anyOf": [
+       {
+        "maximum": 2100,
+        "minimum": 1900,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Publication year",
+      "title": "Start Year"
+     },
+     "time_limit_seconds": {
+      "default": 45,
+      "description": "Seconds after which no new Europe PMC request starts",
+      "maximum": 600,
+      "minimum": 5,
+      "title": "Time Limit Seconds",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "product"
+    ],
+    "title": "count_platform_adoptionArguments",
+    "type": "object"
+   },
+   "name": "count_platform_adoption",
+   "title": "Count platform adoption per year"
+  },
+  {
+   "description": "Shows the papers of a saved sample by its ID: links, and the sentence naming the product from Europe PMC's full text or 'quote unavailable' with the reason. Pages through the sample with offset and limit.",
+   "input_schema": {
+    "properties": {
+     "limit": {
+      "default": 10,
+      "description": "Papers to return",
+      "maximum": 25,
+      "minimum": 1,
+      "title": "Limit",
+      "type": "integer"
+     },
+     "offset": {
+      "default": 0,
+      "description": "First paper (0-based)",
+      "minimum": 0,
+      "title": "Offset",
+      "type": "integer"
+     },
+     "sample_id": {
+      "description": "Saved sample ID (file name without .json)",
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Sample Id",
+      "type": "string"
+     },
+     "time_limit_seconds": {
+      "default": 45,
+      "description": "Seconds after which no new Europe PMC request starts",
+      "maximum": 600,
+      "minimum": 5,
+      "title": "Time Limit Seconds",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "sample_id"
+    ],
+    "title": "get_adoption_evidenceArguments",
+    "type": "object"
+   },
+   "name": "get_adoption_evidence",
+   "title": "Show a saved hand-check sample"
+  },
+  {
+   "description": "Lists USAspending.gov contract and grant awards (FY2019 to now, by date signed) whose description names a Registry row with Product Type = Instrument: link, signed date, recipient, agency, the description quoted exactly, an automatic class (instrument only / bundled / service / accessory / consumable / unclear), laser configuration when stated, flags, and the award total (total obligation) for non-service records. Award totals are not prices; nothing is summed, averaged or ranked. Sibling models are excluded and counted. Lists not fetched within the time limit are unavailable, never 0.",
+   "input_schema": {
+    "properties": {
+     "product": {
+      "description": "Registry product name or name variant (exact)",
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Product",
+      "type": "string"
+     },
+     "time_limit_seconds": {
+      "default": 45,
+      "description": "Seconds after which no new USAspending request starts",
+      "maximum": 600,
+      "minimum": 5,
+      "title": "Time Limit Seconds",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "product"
+    ],
+    "title": "get_price_evidenceArguments",
+    "type": "object"
+   },
+   "name": "get_price_evidence",
+   "title": "Show USAspending award records for an instrument"
+  },
+  {
+   "description": "Finds a product in the instrument Registry by exact name or name variant (case and TM/R symbols ignored). Returns 'not in Registry', 'in Registry, not yet checked', 'in Registry, not included' (Product Type is not Instrument), the product, or every matching row when more than one matches.",
+   "input_schema": {
+    "properties": {
+     "name": {
+      "description": "Registry product name or name variant (exact)",
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "title": "lookup_registry_productArguments",
+    "type": "object"
+   },
+   "name": "lookup_registry_product",
+   "title": "Look up a Registry product"
+  }
+ ]
+}
