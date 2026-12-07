@@ -47,7 +47,8 @@ ACCURACY_NOTE_ONE_QUERY = ("Hand-checked samples, per set. STRICT and BROAD are 
                            "Separate checks are listed separately and never pooled.")
 FAMILY_ACCURACY_NOTE = "A real use here means any model of this family (members: {members})."
 # For the model reading a result: appended to the server instructions and returned as
-# "reporting_rules" by count_platform_adoption, compare_platforms and get_price_evidence.
+# "reporting_rules" by count_platform_adoption, compare_platforms and get_price_evidence (and
+# by lookup_registry_product when the publisher is contactable); see reporting_rules().
 REPORTING_RULES = (
     "Report figures one by one, exactly as given. Do not compute or state ranges ('from X to "
     "Y', 'about X-Y'), minimum or maximum, averages or medians, totals or sums, differences, "
@@ -64,6 +65,17 @@ REPORTING_RULES = (
 # contact are both set (the not-covered messages then end with the contact sentence).
 CONTACT_RULE = ("When a tool message gives a contact for reporting a missing or wrong "
                 "product, give that contact to the user as written.")
+# Appended after REPORTING_RULES (reporting_rules in output and the server instructions)
+# only when the publisher name and contact are both set.
+TELL_USER_RULE = "If a result has a tell_user field, give that text to the user word for word."
+
+
+def reporting_rules(publisher: Publisher) -> str:
+    """REPORTING_RULES, plus TELL_USER_RULE as the last rule when the publisher is
+    contactable."""
+    if publisher.contactable:
+        return f"{REPORTING_RULES} {TELL_USER_RULE}"
+    return REPORTING_RULES
 PRE_LAUNCH_NOT_SEARCHED = "not checked: no year before launch was searched"
 PRE_LAUNCH_NO_LAUNCH_YEAR = "not checked: launch year empty"
 MAX_COMPARE = 4
@@ -86,10 +98,10 @@ class InputError(ValueError):
 
 class NotCovered(InputError):
     """A product that is not covered, in publisher wording. sentence: the message without
-    the contact sentence (compare_platforms gives that sentence once for all products)."""
+    the contact and relay sentences (compare_platforms gives those once for all products)."""
 
     def __init__(self, publisher: Publisher, sentence: str):
-        super().__init__(f"{sentence} {publisher.contact_sentence()}")
+        super().__init__(f"{sentence} {publisher.refusal_ending()}")
         self.sentence = sentence
 
 
@@ -209,6 +221,10 @@ def lookup_registry_product(deps: Deps, name: str) -> dict:
             f"not available: {ENV_SAMPLES_DIR} is not set or its folder does not exist")
     if load.warnings:
         out["registry_warnings"] = load.warnings
+    if deps.publisher.contactable:
+        out["reporting_rules"] = reporting_rules(deps.publisher)
+        if r.status in _NOT_COVERED:
+            out["tell_user"] = message  # last key: the text the model is to pass on
     return out
 
 
@@ -400,7 +416,7 @@ def count_platform_adoption(deps: Deps, product: str, start_year: int | None,
     load = _load(deps)
     p = resolve_ready(load, product, deps.publisher)
     out = _count_one(deps, p, load, start_year, end_year, budget, detail, _families(load))
-    out["reporting_rules"] = REPORTING_RULES
+    out["reporting_rules"] = reporting_rules(deps.publisher)
     out["time_limit_seconds"] = budget.seconds
     if not out["complete"]:
         out["next_step"] = _incomplete_hint(deps)
@@ -421,9 +437,9 @@ def compare_platforms(deps: Deps, products: list[str], start_year: int | None,
         except InputError as exc:
             errors.append(exc)
     if errors and any(isinstance(e, NotCovered) for e in errors):
-        # one contact sentence for all products, after their own sentences
+        # one contact sentence and one relay request for all products, after their own
         raise InputError(" ".join(e.sentence if isinstance(e, NotCovered) else str(e)
-                                  for e in errors) + " " + deps.publisher.contact_sentence())
+                                  for e in errors) + " " + deps.publisher.refusal_ending())
     if errors:
         raise InputError("; ".join(str(e) for e in errors))
     rows = [p.row_number for p in resolved]
@@ -446,7 +462,7 @@ def compare_platforms(deps: Deps, products: list[str], start_year: int | None,
     out = {
         "never_combine": NEVER_COMBINE,
         "never_add": NEVER_ADD,
-        "reporting_rules": REPORTING_RULES,
+        "reporting_rules": reporting_rules(deps.publisher),
         "complete": all(r["complete"] for r in results),
         "time_limit_seconds": budget.seconds,
         "notes": notes,

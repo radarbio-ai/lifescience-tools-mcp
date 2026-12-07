@@ -232,13 +232,24 @@ every output is exactly as described elsewhere in this README.
   missing or wrong product, contact RadarBio (support@example.org)." The end of
   the first sentence depends on the tool: "it is not counted" (count, compare),
   "it is not covered" (lookup), "no price evidence is given" (price), "this
-  sample's sentences cannot be searched" (evidence). `compare_platforms` gives
-  the contact sentence once, after every product's sentence.
-  `lookup_registry_product` keeps `status` and the row numbers in `matches`.
+  sample's sentences cannot be searched" (evidence).
+  When the tool refuses the product (count, compare, evidence, price: an MCP
+  error), one more sentence follows the contact sentence and ends the text:
+  "Please give the user this contact as written: <name> (<contact>)."
+  `compare_platforms` gives the contact sentence and this request once, after
+  every product's sentence.
+  `lookup_registry_product` does not refuse: its `message` is as above, and
+  for not in the list, not yet checked and not included the result ends with
+  a `tell_user` field (the last key) holding the same text. A ready product
+  and the several-rows result have no `tell_user`. Every lookup result also
+  gains `reporting_rules`, before `tell_user`. It keeps `status` and the row
+  numbers in `matches`.
   The server instructions gain one sentence, before the reporting rules: "When
   a tool message gives a contact for reporting a missing or wrong product,
-  give that contact to the user as written." (`reporting_rules` in tool output
-  is unchanged.)
+  give that contact to the user as written." The reporting rules gain a last
+  rule, both in the server instructions and in `reporting_rules` of every
+  tool that returns it:
+  "If a result has a tell_user field, give that text to the user word for word."
   Unchanged: "in Registry more than once" (several rows), the price result's
   `names_status` label ("names not yet checked"), tool descriptions, and row
   numbers in notes.

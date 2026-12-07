@@ -2,8 +2,10 @@
 
 With the name set, hand-check text reads "hand-checked by <name>" (the cores take it as
 checked_by). With name and contact set, a product that is not covered gets a message
-without row numbers or "Registry", ending with the contact sentence. With neither set,
-nothing here is used and every message is as before.
+without row numbers or "Registry", ending with the contact sentence. Such a refusal (an MCP
+error) then ends with the relay request; lookup, which does not refuse, returns the
+message as tell_user. With neither set, nothing here is used and every message is as
+before.
 """
 
 from __future__ import annotations
@@ -32,6 +34,14 @@ class Publisher:
 
     def contact_sentence(self) -> str:
         return f"To report a missing or wrong product, contact {self.name} ({self.contact})."
+
+    def relay_sentence(self) -> str:
+        """The last sentence of a refusal that gives the contact: a request to the model."""
+        return f"Please give the user this contact as written: {self.name} ({self.contact})."
+
+    def refusal_ending(self) -> str:
+        """What ends a refusal of a product not covered: contact, then the relay request."""
+        return f"{self.contact_sentence()} {self.relay_sentence()}"
 
     def not_covered(self, query: str, status: str, tail: str, product_type: str = "") -> str:
         """One sentence, without the contact sentence. status: NOT_IN_REGISTRY,

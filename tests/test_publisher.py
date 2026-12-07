@@ -31,6 +31,8 @@ from .test_product_type import ROW, typed_dirs  # noqa: F401
 NAME = "RadarBio"
 CONTACT = "support@example.org"
 C = f"To report a missing or wrong product, contact {NAME} ({CONTACT})."
+RELAY = f"Please give the user this contact as written: {NAME} ({CONTACT})."
+TELL_USER_RULE = "If a result has a tell_user field, give that text to the user word for word."
 NOT_IN = "is not in RadarBio's checked product list"
 NOT_YET = "is in RadarBio's product list, but its names have not been checked yet"
 NOT_INSTRUMENT = "is in RadarBio's product list, but it is not listed as an instrument"
@@ -56,9 +58,13 @@ def msg(result) -> str:
     return re.sub(r"^Error executing tool \w+: ", "", text(result))
 
 
-def assert_clean(message: str) -> None:
+def assert_clean(message: str, relay: bool = True) -> None:
+    """relay: a refusal (MCP error), which ends with the relay request after the contact;
+    False for lookup's message, which ends with the contact sentence."""
     assert "row " not in message and "Registry" not in message, message
-    assert message.endswith(C) and message.count(C) == 1, message
+    end = f"{C} {RELAY}" if relay else C
+    assert message.endswith(end) and message.count(C) == 1, message
+    assert message.count(RELAY) == (1 if relay else 0), message
 
 
 # ---- config -----------------------------------------------------------------------------
@@ -164,8 +170,8 @@ async def test_price_class_accuracy_attribution(tmp_path, contact):
 async def test_count_not_covered_messages(env_dirs):
     deps = publisher(make_deps(env_dirs))
     cases = {
-        "Nope": f"'Nope' {NOT_IN}, so it is not counted. {C}",
-        "ID7000": f"'ID7000' {NOT_YET}, so it is not counted. {C}",
+        "Nope": f"'Nope' {NOT_IN}, so it is not counted. {C} {RELAY}",
+        "ID7000": f"'ID7000' {NOT_YET}, so it is not counted. {C} {RELAY}",
     }
     for name, want in cases.items():
         r = await call(deps, "count_platform_adoption", {"product": name})
@@ -177,9 +183,9 @@ async def test_count_not_included_messages(typed_dirs):
     typed = publisher(make_deps(typed_dirs))
     cases = {
         "PT Add-on Module": (f"'PT Add-on Module' {as_type('Module')}; only instruments are "
-                             f"covered, so it is not counted. {C}"),
+                             f"covered, so it is not counted. {C} {RELAY}"),
         "PT Blank Type": (f"'PT Blank Type' {NOT_INSTRUMENT}; only instruments are covered, "
-                          f"so it is not counted. {C}"),
+                          f"so it is not counted. {C} {RELAY}"),
     }
     for name, want in cases.items():
         r = await call(typed, "count_platform_adoption",
@@ -208,7 +214,7 @@ async def test_compare_gives_the_contact_sentence_once(env_dirs):
                    {"products": ["Aurora", "ID7000", "Nope"]})
     assert r.is_error
     assert msg(r) == (f"'ID7000' {NOT_YET}, so it is not counted. "
-                       f"'Nope' {NOT_IN}, so it is not counted. {C}")
+                       f"'Nope' {NOT_IN}, so it is not counted. {C} {RELAY}")
     assert_clean(msg(r))
 
 
@@ -230,7 +236,7 @@ async def test_lookup_messages_and_rows_kept(env_dirs):
     assert (out["status"], out["message"]) == (
         "not_yet_checked", f"'ID7000' {NOT_YET}, so it is not covered. {C}")
     assert out["matches"][0]["row"] == 6
-    assert_clean(out["message"])
+    assert_clean(out["message"], relay=False)
 
 
 async def test_lookup_not_included_message_and_rows_kept(typed_dirs):
@@ -260,7 +266,7 @@ async def test_evidence_not_in_registry_message(env_dirs):
                    {"sample_id": "Ghost_strict_seed1"})
     assert r.is_error and msg(r) == (
         f"saved sample 'Ghost_strict_seed1': 'Ghost' {NOT_IN}, so this sample's sentences "
-        f"cannot be searched. {C}")
+        f"cannot be searched. {C} {RELAY}")
     assert_clean(msg(r))
 
 
@@ -269,7 +275,7 @@ async def test_evidence_not_included_message(typed_dirs):
                    {"sample_id": "PT_Bead_Box_strict_seed1"})
     assert r.is_error and msg(r) == (
         f"saved sample 'PT_Bead_Box_strict_seed1': 'PT Bead Box' {as_type('Bead reader')}; "
-        f"only instruments are covered, so this sample's sentences cannot be searched. {C}")
+        f"only instruments are covered, so this sample's sentences cannot be searched. {C} {RELAY}")
     assert_clean(msg(r))
 
 
@@ -279,11 +285,11 @@ async def test_price_not_covered_messages(tmp_path):
     deps, fake = price_t.make_deps(tmp_path)
     deps = publisher(deps)
     cases = {
-        "Zorblax": f"'Zorblax' {NOT_IN}, so no price evidence is given. {C}",
+        "Zorblax": f"'Zorblax' {NOT_IN}, so no price evidence is given. {C} {RELAY}",
         "Cytek Reagents": (f"'Cytek Reagents' {as_type('Consumable')}; only instruments are "
-                           f"covered, so no price evidence is given. {C}"),
+                           f"covered, so no price evidence is given. {C} {RELAY}"),
         "Untyped Thing": (f"'Untyped Thing' {NOT_INSTRUMENT}; only instruments are covered, "
-                          f"so no price evidence is given. {C}"),
+                          f"so no price evidence is given. {C} {RELAY}"),
     }
     for name, want in cases.items():
         r = await price_t.call(deps, {"product": name})
@@ -324,8 +330,10 @@ def test_instructions_carry_the_contact_rule_only_when_contactable(env_dirs):
         assert RULE not in plain
     with_rule = build_server(publisher(base)).instructions
     assert with_rule.count(RULE) == 1
-    assert with_rule.startswith(SERVER_TEXT) and with_rule.endswith(tools.REPORTING_RULES)
-    assert with_rule == plain.replace(tools.REPORTING_RULES, RULE + " " + tools.REPORTING_RULES)
+    assert with_rule.startswith(SERVER_TEXT)
+    assert with_rule.endswith(tools.REPORTING_RULES + " " + TELL_USER_RULE)
+    assert with_rule == plain.replace(tools.REPORTING_RULES, RULE + " " + tools.REPORTING_RULES
+                                      + " " + TELL_USER_RULE)
 
 
 async def test_contact_rule_reaches_the_client(env_dirs):

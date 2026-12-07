@@ -70,7 +70,7 @@ def get_price_evidence(deps: Deps, product: str, budget: Budget) -> dict:
         p.name, deps.price_handcheck_dir, current_method=price_settings.METHOD_VERSION,
         current_records={g: out[g].get("records") for g in ("contracts", "grants") if g in out},
         checked_by=deps.publisher_name)
-    out["reporting_rules"] = tools.REPORTING_RULES
+    out["reporting_rules"] = tools.reporting_rules(deps.publisher)
     out["time_limit_seconds"] = budget.seconds
     if budget.calls_skipped:
         out["notes"].insert(0, f"{budget.calls_skipped} USAspending call(s) not attempted: "

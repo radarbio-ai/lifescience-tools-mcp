@@ -72,7 +72,7 @@ def build_server(deps: Deps) -> MCPServer:
                       "section, per year, from Europe PMC, with coverage and hand-check "
                       "accuracy; and USAspending.gov award records naming a Registry "
                       "instrument, with award totals (total obligation), never prices. "
-                      + contact_rule + tools.REPORTING_RULES),
+                      + contact_rule + tools.reporting_rules(deps.publisher)),
     )
 
     async def run(ctx: Context, seconds: int, work: Callable[[Budget], dict],
