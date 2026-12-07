@@ -34,6 +34,7 @@ from .test_publisher import (
     NAME,
     NOT_IN,
     NOT_YET,
+    PUBLIC_SERVER_TEXT,
     RULE,
     as_type,
     msg,
@@ -126,7 +127,7 @@ async def test_no_relay_sentence_where_no_contact_is_given(env_dirs):
 # ---- 2 and 3. lookup: tell_user (last key) and reporting_rules --------------------------
 
 LOOKUP_NOT_COVERED = [
-    ("env", "Aurora C", "not_in_registry", f"'Aurora C' {NOT_IN}, so it is not covered. {C}"),
+    ("env", "Aurora C", "not_in_list", f"'Aurora C' {NOT_IN}, so it is not covered. {C}"),
     ("env", "ID7000", "not_yet_checked", f"'ID7000' {NOT_YET}, so it is not covered. {C}"),
     ("typed", "PT Add-on Module", "not_included",
      f"'PT Add-on Module' {as_type('Module')}; only instruments are covered, so it is not "
@@ -210,9 +211,7 @@ def test_instructions_carry_the_tell_user_rule_only_when_contactable(env_dirs):
     with_rules = build_server(publisher(base)).instructions
     assert with_rules.count(TELL_USER_RULE) == 1
     assert with_rules.endswith(RULES_WITH_TELL)
-    assert with_rules == plain.replace(tools.REPORTING_RULES,
-                                       RULE + " " + tools.REPORTING_RULES + " "
-                                       + TELL_USER_RULE)
+    assert with_rules == PUBLIC_SERVER_TEXT + " " + RULE + " " + RULES_WITH_TELL
 
 
 async def test_tell_user_rule_reaches_the_client(env_dirs):

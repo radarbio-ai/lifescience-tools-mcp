@@ -11,6 +11,7 @@ products, ranks them or describes a trend.
 
 from __future__ import annotations
 
+import logging
 import re
 from pathlib import Path
 
@@ -125,6 +126,63 @@ def _scrub_paths(text: str) -> str:
     return "".join(out)
 
 
+# ---- publisher contactable: no Registry details -----------------------------------------
+# With the publisher name and contact set, output shows no Registry file or counts, row
+# numbers, Checked-by initials or As-of dates, and no "Registry" or "row" in text or keys.
+# Registry warnings go to the log (stderr) instead.
+
+log = logging.getLogger(__name__)
+PUBLIC_STATUS = {"not_in_registry": "not_in_list", "several_rows": "several_matches"}
+# Fixed core texts that say "row", reworded (exact substrings).
+_PUBLIC_TEXT = (
+    ("Ambiguous row with no 'Must appear with'", "Ambiguous name with no 'Must appear with'"),
+    (" family row", " family"),          # hand-check problem: "...allowed for the X family row"
+)
+
+
+def _public_text(text: str) -> str:
+    for old, new in _PUBLIC_TEXT:
+        text = text.replace(old, new)
+    return text
+
+
+def _public_notes(product_name: str, notes: list[str]) -> list[str]:
+    """Notes with the hand-written ones replaced by their public variant, the rest reworded."""
+    swap = dict(zip(settings.product_notes(product_name),
+                    settings.product_notes(product_name, public=True)))
+    return [_public_text(swap.get(n, n)) for n in notes]
+
+
+def _public_matches(matches: list[dict]) -> list[dict]:
+    return [{k: v for k, v in m.items() if k != "row"} for m in matches]
+
+
+def _replace_key(d: dict, old: str, new: str, value) -> dict:
+    """d with key old replaced, in place, by new = value; old is dropped when value is
+    None."""
+    out = {}
+    for k, v in d.items():
+        if k != old:
+            out[k] = v
+        elif value is not None:
+            out[new] = value
+    return out
+
+
+def _log_registry_warnings(warnings: list[str]) -> None:
+    for w in warnings:
+        log.warning("Registry: %s", w)
+
+
+def _public_accuracy(block: dict) -> dict:
+    for entries in block.values():
+        if isinstance(entries, list):
+            for e in entries:
+                if isinstance(e.get("text"), str):
+                    e["text"] = _public_text(e["text"])
+    return block
+
+
 # ---- Registry ---------------------------------------------------------------------------
 
 def _load(deps: Deps) -> RegistryLoad:
@@ -149,18 +207,30 @@ def _families(load: RegistryLoad) -> list[families.FamilyLink]:
 
 
 def _product_dict(p: Product, product_type: bool = False,
-                  links: list[families.FamilyLink] | None = None) -> dict:
+                  links: list[families.FamilyLink] | None = None,
+                  publisher: Publisher | None = None) -> dict:
+    """With a contactable publisher: no registry_row, checked_by or as_of_date; "checked"
+    ("names checked by <name>") when the Checked by cell is filled; notes and family
+    without rows."""
     links = links or []
+    public = publisher is not None and publisher.contactable
     out = {
         "name": p.name, "label": settings.DISPLAY_LABELS.get(p.name, p.name),
         "company": p.company, "subcategory": p.subcategory,
         "technology_type": p.technology_type, "variants": list(p.variants),
         "ambiguous": p.ambiguous, "must_appear_with": list(p.must_appear_with),
-        "launch_year": p.launch_year, "registry_row": p.row_number,
-        "checked_by": p.checked_by, "as_of_date": p.as_of_date,
-        "notes": [*settings.PRODUCT_NOTES.get(p.name, ()), *families.family_notes(p, links)],
-        "family": families.family_dict(p.row_number, links),
+        "launch_year": p.launch_year,
     }
+    if public:
+        checked = publisher.names_checked(p.checked_by)
+        if checked:
+            out["checked"] = checked
+    else:
+        out.update(registry_row=p.row_number, checked_by=p.checked_by,
+                   as_of_date=p.as_of_date)
+    out["notes"] = [*settings.product_notes(p.name, public=public),
+                    *families.family_notes(p, links, rows=not public)]
+    out["family"] = families.family_dict(p.row_number, links, rows=not public)
     if product_type:
         out["product_type"] = p.product_type
     return out
@@ -169,15 +239,19 @@ def _product_dict(p: Product, product_type: bool = False,
 def resolve_ready(load: RegistryLoad, name: str, publisher: Publisher | None = None) -> Product:
     """The Ready product with exactly this name or variant, or InputError. When the
     Registry has a Product Type column, a row that is not Instrument is refused. With a
-    contactable publisher, a product not covered raises NotCovered (no row, no "Registry")."""
+    contactable publisher, a product not covered raises NotCovered and several matches name
+    the products only (no row, no "Registry")."""
     if not name or not name.strip():
         raise InputError("product name is empty")
     r = _lookup(load, name)
     if r.status == "ready" and r.product is not None:
         return r.product
-    if publisher is not None and publisher.contactable and r.status in _NOT_COVERED:
-        raise NotCovered(publisher, publisher.not_covered(
-            name, r.status, pub.NOT_COUNTED, _matched_type(r)))
+    if publisher is not None and publisher.contactable:
+        if r.status in _NOT_COVERED:
+            raise NotCovered(publisher, publisher.not_covered(
+                name, r.status, pub.NOT_COUNTED, _matched_type(r)))
+        raise InputError(publisher.several_matches(
+            name, [m["name"] for m in r.matches], pub.NOT_COUNTED))
     where = load.info.label if load.info else "Registry"
     if r.status == "not_in_registry":
         raise InputError(f"{name!r}: not in Registry ({where}). Names must match a product "
@@ -205,23 +279,33 @@ def lookup_registry_product(deps: Deps, name: str) -> dict:
         raise InputError("name is empty")
     load = _load(deps)
     r = _lookup(load, name)
+    publisher = deps.publisher
+    public = publisher.contactable
     message = r.message
-    if deps.publisher.contactable and r.status in _NOT_COVERED:
-        message = deps.publisher.message(name, r.status, pub.NOT_COVERED, _matched_type(r))
-    out = {
-        "query": name, "status": r.status, "message": message,
-        "registry": load.info.to_dict() if load.info else None,
-        "product": (_product_dict(r.product, load.has_product_type, _families(load))
-                    if r.product else None),
-        "matches": r.matches,
-    }
+    if public:
+        if r.status in _NOT_COVERED:
+            message = publisher.message(name, r.status, pub.NOT_COVERED, _matched_type(r))
+        elif r.status == "ready":
+            message = publisher.ready_message(name)
+        else:  # several_rows
+            message = publisher.several_matches(name, [m["name"] for m in r.matches])
+    out = {"query": name, "status": PUBLIC_STATUS.get(r.status, r.status) if public
+           else r.status, "message": message}
+    if not public:
+        out["registry"] = load.info.to_dict() if load.info else None
+    out["product"] = (_product_dict(r.product, load.has_product_type, _families(load),
+                                    publisher) if r.product else None)
+    out["matches"] = _public_matches(r.matches) if public else r.matches
     if r.product is not None:
         ids = _sample_ids(deps, r.product.name)
         out["saved_sample_ids"] = ids if ids is not None else (
             f"not available: {ENV_SAMPLES_DIR} is not set or its folder does not exist")
     if load.warnings:
-        out["registry_warnings"] = load.warnings
-    if deps.publisher.contactable:
+        if public:
+            _log_registry_warnings(load.warnings)
+        else:
+            out["registry_warnings"] = load.warnings
+    if public:
         out["reporting_rules"] = reporting_rules(deps.publisher)
         if r.status in _NOT_COVERED:
             out["tell_user"] = message  # last key: the text the model is to pass on
@@ -327,10 +411,11 @@ def _pre_launch(product: Product, res) -> dict:
 def _count_one(deps: Deps, product: Product, load: RegistryLoad, start_year: int | None,
                end_year: int | None, budget: Budget, detail: bool,
                links: list[families.FamilyLink]) -> dict:
+    public = deps.publisher.contactable
     skipped_before = budget.calls_skipped
     res = count_adoption(product, deps.epmc, today=deps.today, start_year=start_year,
                          end_year=end_year, before_call=budget.before_call,
-                         family_notes=families.family_notes(product, links))
+                         family_notes=families.family_notes(product, links, rows=not public))
     years = [yc.year for yc in res.years]
     cov: CoverageResult = coverage_by_year(
         deps.epmc, years, check_year=_last_complete_year(deps),
@@ -371,11 +456,16 @@ def _count_one(deps: Deps, product: Product, load: RegistryLoad, start_year: int
         notes.insert(0, f"{skipped} Europe PMC call(s) not attempted: {budget.reason}. "
                         "Those counts are unavailable (None), not 0.")
     notes.extend(f"hand-check: {p}" for p in acc_problems)
-    notes.extend(f"Registry: {w}" for w in load.warnings)
+    if public:
+        notes = _public_notes(product.name, notes)
+        _public_accuracy(acc)
+        _log_registry_warnings(load.warnings)
+    else:
+        notes.extend(f"Registry: {w}" for w in load.warnings)
     out = {
         "product": res.product, "label": res.label, "company": res.company,
         "launch_year": res.launch_year,
-        "family": families.family_dict(product.row_number, links),
+        "family": families.family_dict(product.row_number, links, rows=not public),
         "complete": skipped == 0,
         "never_add": NEVER_ADD,
         "coverage_wording": COVERAGE_WORDING,
@@ -400,6 +490,9 @@ def _count_one(deps: Deps, product: Product, load: RegistryLoad, start_year: int
     }
     if res.strict_equals_broad:
         out["strict_equals_broad"] = True
+    if public:
+        out = _replace_key(out, "registry", "checked",
+                           deps.publisher.names_checked(product.checked_by))
     return out
 
 
@@ -436,16 +529,18 @@ def compare_platforms(deps: Deps, products: list[str], start_year: int | None,
             resolved.append(resolve_ready(load, name, deps.publisher))
         except InputError as exc:
             errors.append(exc)
+    public = deps.publisher.contactable
     if errors and any(isinstance(e, NotCovered) for e in errors):
         # one contact sentence and one relay request for all products, after their own
         raise InputError(" ".join(e.sentence if isinstance(e, NotCovered) else str(e)
                                   for e in errors) + " " + deps.publisher.refusal_ending())
-    if errors:
-        raise InputError("; ".join(str(e) for e in errors))
+    if errors:  # with the publisher contactable every message is whole sentences
+        raise InputError((" " if public else "; ").join(str(e) for e in errors))
     rows = [p.row_number for p in resolved]
     dupes = sorted({p.name for p in resolved if rows.count(p.row_number) > 1})
     if dupes:
-        raise InputError(f"the same Registry row was asked for twice: {dupes}")
+        what = "product" if public else "Registry row"
+        raise InputError(f"the same {what} was asked for twice: {dupes}")
 
     notes: list[str] = []
     names = {p.name for p in resolved}
@@ -454,9 +549,9 @@ def compare_platforms(deps: Deps, products: list[str], start_year: int | None,
             if family in names and member in names:
                 label = settings.DISPLAY_LABELS.get(family, family)
                 notes.append(f"{label} already includes {member} papers; never add the "
-                             f"{family} and {member} rows.")
+                             f"{family} and {member} {'counts' if public else 'rows'}.")
     links = _families(load)
-    notes.extend(families.compare_notes(resolved, links))
+    notes.extend(families.compare_notes(resolved, links, rows=not public))
     results = [_count_one(deps, p, load, start_year, end_year, budget, detail, links)
                for p in resolved]
     out = {
@@ -485,6 +580,9 @@ def _sample_path(deps: Deps, sample_id: str) -> Path:
                          "the saved sample's file name without .json)")
     known = {p.stem: p for p in deps.samples_dir.glob("*.json")}
     if sample_id not in known:
+        if deps.publisher.contactable:  # IDs of other products are not listed
+            raise InputError(f"no saved sample with ID {sample_id!r}; take the sample ID from "
+                             "the lookup or count result for that product.")
         shown = sorted(known)[:20]
         raise InputError(f"no saved sample with ID {sample_id!r}; saved samples: {shown}")
     return known[sample_id]
@@ -507,6 +605,10 @@ def get_adoption_evidence(deps: Deps, sample_id: str, offset: int, limit: int,
             raise NotCovered(deps.publisher, f"saved sample {sample_id!r}: " + (
                 deps.publisher.not_covered(saved.product, r.status,
                                            pub.SENTENCES_NOT_SEARCHED, _matched_type(r))))
+        if deps.publisher.contactable:  # several matches
+            raise InputError(f"saved sample {sample_id!r}: " + deps.publisher.several_matches(
+                saved.product, [m["name"] for m in r.matches], pub.SENTENCES_NOT_SEARCHED,
+                full_name=False))
         raise InputError(f"saved sample {sample_id!r} is of {saved.product!r}, which is "
                          f"{r.message} ({load.info.label if load.info else 'Registry'}); "
                          "its sentences cannot be searched")
@@ -536,6 +638,8 @@ def get_adoption_evidence(deps: Deps, sample_id: str, offset: int, limit: int,
     check = accuracy.hand_checks(saved.product, deps.samples_dir, deps.verdicts_dir,
                                  checked_by=deps.publisher_name)
     mine = [e.text for e in check.by_set.get(saved.which, []) if e.sample_id == sample_id]
+    if deps.publisher.contactable:
+        mine = [_public_text(t) for t in mine]
     out = {
         "sample_id": sample_id, "product": saved.product,
         "label": settings.DISPLAY_LABELS.get(saved.product, saved.product),

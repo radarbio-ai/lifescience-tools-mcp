@@ -4,7 +4,8 @@
    (adoption and price class accuracy).
 2. With name and contact set, the message for a product that is not covered (not in the
    Registry, not yet checked, not included by Product Type) names no row and no
-   "Registry", and ends with one contact sentence. Structured fields keep row numbers.
+   "Registry", and ends with one contact sentence (a refusal: then the relay request,
+   test_publisher_relay). No row numbers or Registry details anywhere: test_publisher_hide.
 With both unset every output is as before (the existing tests and the golden file).
 The values come only from Deps (filled by from_env); the cores never read the environment.
 """
@@ -26,13 +27,19 @@ from . import test_price_tool as price_t
 from .aurora_golden import GOLDEN, capture
 from .test_mcp_server import call, env_dirs, make_deps, save_sample_json, text  # noqa: F401
 from .test_price_class_accuracy import CURRENT, real_shape_rows, write_folder
-from .test_product_type import ROW, typed_dirs  # noqa: F401
+from .test_product_type import typed_dirs  # noqa: F401
 
 NAME = "RadarBio"
 CONTACT = "support@example.org"
 C = f"To report a missing or wrong product, contact {NAME} ({CONTACT})."
 RELAY = f"Please give the user this contact as written: {NAME} ({CONTACT})."
 TELL_USER_RULE = "If a result has a tell_user field, give that text to the user word for word."
+# The first sentence of the server instructions with the publisher contactable.
+PUBLIC_SERVER_TEXT = (
+    "Counts of papers naming an instrument from RadarBio's checked product list in their "
+    "Methods section, per year, from Europe PMC, with coverage and hand-check accuracy; and "
+    "USAspending.gov award records naming an instrument in RadarBio's product list, with "
+    "award totals (total obligation), never prices.")
 NOT_IN = "is not in RadarBio's checked product list"
 NOT_YET = "is in RadarBio's product list, but its names have not been checked yet"
 NOT_INSTRUMENT = "is in RadarBio's product list, but it is not listed as an instrument"
@@ -194,10 +201,12 @@ async def test_count_not_included_messages(typed_dirs):
         assert_clean(msg(r))
 
 
-async def test_count_several_rows_unchanged_with_publisher(env_dirs):
+async def test_count_several_matches_message_without_contact(env_dirs):
     r = await call(publisher(make_deps(env_dirs)), "count_platform_adoption",
                    {"product": "Twin"})
-    assert r.is_error and "in Registry more than once (row 7 (Twin A" in text(r)
+    assert r.is_error and msg(r) == (
+        "'Twin' matches more than one product in RadarBio's product list (Twin A, Twin B), "
+        "so it is not counted. Give the full name.")
     assert C not in text(r)
 
 
@@ -226,34 +235,37 @@ async def test_compare_unset_still_joins_with_semicolons(env_dirs):
 
 # ---- 2. not covered: lookup -------------------------------------------------------------
 
-async def test_lookup_messages_and_rows_kept(env_dirs):
+async def test_lookup_messages_and_matches_without_rows(env_dirs):
     deps = publisher(make_deps(env_dirs))
     out = (await call(deps, "lookup_registry_product", {"name": "Aurora C"})).structured_content
     assert (out["status"], out["message"]) == (
-        "not_in_registry", f"'Aurora C' {NOT_IN}, so it is not covered. {C}")
+        "not_in_list", f"'Aurora C' {NOT_IN}, so it is not covered. {C}")
     assert out["matches"] == []
     out = (await call(deps, "lookup_registry_product", {"name": "ID7000"})).structured_content
     assert (out["status"], out["message"]) == (
         "not_yet_checked", f"'ID7000' {NOT_YET}, so it is not covered. {C}")
-    assert out["matches"][0]["row"] == 6
+    assert out["matches"] == [{"name": "ID7000", "matched_on": "name", "ready": False}]
     assert_clean(out["message"], relay=False)
 
 
-async def test_lookup_not_included_message_and_rows_kept(typed_dirs):
+async def test_lookup_not_included_message_and_matches_without_rows(typed_dirs):
     out = (await call(publisher(make_deps(typed_dirs)), "lookup_registry_product",
                       {"name": "PT Add-on Module"})).structured_content
     assert out["status"] == "not_included"
     assert out["message"] == (f"'PT Add-on Module' {as_type('Module')}; only instruments are "
                               f"covered, so it is not covered. {C}")
-    assert out["matches"][0]["row"] == ROW["PT Add-on Module"]
+    assert "row" not in out["matches"][0]
+    assert out["matches"][0]["name"] == "PT Add-on Module"
     assert out["matches"][0]["product_type"] == "Module"
 
 
-async def test_lookup_ready_and_several_rows_unchanged(env_dirs):
+async def test_lookup_ready_and_several_matches_messages(env_dirs):
     deps = publisher(make_deps(env_dirs))
-    for name, status, message in (("Aurora", "ready", "in Registry, checked"),
-                                  ("Twin", "several_rows",
-                                   "in Registry more than once; not choosing one")):
+    for name, status, message in (("Aurora", "ready",
+                                   "'Aurora' is in RadarBio's checked product list."),
+                                  ("Twin", "several_matches",
+                                   "'Twin' matches more than one product in RadarBio's product "
+                                   "list (Twin A, Twin B). Give the full name.")):
         out = (await call(deps, "lookup_registry_product", {"name": name})).structured_content
         assert (out["status"], out["message"]) == (status, message)
 
@@ -302,7 +314,7 @@ async def test_price_names_not_yet_checked_stays_a_label(tmp_path):
     deps, _ = price_t.make_deps(tmp_path)
     out = (await price_t.call(publisher(deps), {"product": "ID7000"})).structured_content
     assert out["names_status"] == "names not yet checked"
-    assert out["registry_row"] == 4
+    assert "registry_row" not in out
     assert "To report a missing" not in json.dumps(out)
 
 
@@ -330,10 +342,10 @@ def test_instructions_carry_the_contact_rule_only_when_contactable(env_dirs):
         assert RULE not in plain
     with_rule = build_server(publisher(base)).instructions
     assert with_rule.count(RULE) == 1
-    assert with_rule.startswith(SERVER_TEXT)
+    assert plain.startswith(SERVER_TEXT)
     assert with_rule.endswith(tools.REPORTING_RULES + " " + TELL_USER_RULE)
-    assert with_rule == plain.replace(tools.REPORTING_RULES, RULE + " " + tools.REPORTING_RULES
-                                      + " " + TELL_USER_RULE)
+    assert with_rule == (PUBLIC_SERVER_TEXT + " " + RULE + " " + tools.REPORTING_RULES + " "
+                         + TELL_USER_RULE)
 
 
 async def test_contact_rule_reaches_the_client(env_dirs):

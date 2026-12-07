@@ -241,18 +241,60 @@ every output is exactly as described elsewhere in this README.
   `lookup_registry_product` does not refuse: its `message` is as above, and
   for not in the list, not yet checked and not included the result ends with
   a `tell_user` field (the last key) holding the same text. A ready product
-  and the several-rows result have no `tell_user`. Every lookup result also
-  gains `reporting_rules`, before `tell_user`. It keeps `status` and the row
-  numbers in `matches`.
+  and the several-matches result have no `tell_user`. Every lookup result also
+  gains `reporting_rules`, before `tell_user`.
   The server instructions gain one sentence, before the reporting rules: "When
   a tool message gives a contact for reporting a missing or wrong product,
   give that contact to the user as written." The reporting rules gain a last
   rule, both in the server instructions and in `reporting_rules` of every
   tool that returns it:
   "If a result has a tell_user field, give that text to the user word for word."
-  Unchanged: "in Registry more than once" (several rows), the price result's
-  `names_status` label ("names not yet checked"), tool descriptions, and row
-  numbers in notes.
+
+  With both set, no Registry detail reaches the user either. The words
+  "Registry" (except in the tool name `lookup_registry_product`) and "row"
+  appear nowhere in the output, tools/list or instructions, in text or key names:
+  - No `registry` block (file name, `is_sample`, product and Ready row counts,
+    label) in lookup, count, compare or price, and no message quotes it.
+  - No row numbers. Lookup no longer keeps the row numbers in `matches` (it
+    keeps `name`, `matched_on`, `ready` and `product_type`) and has no
+    `product.registry_row`. A product's `family` lists members and
+    `member_of` by name, and `basis` gives `family_name`, `member_name`,
+    `family_term` and `member_term`. Price has no `registry_row`; `siblings`
+    give name and product type; sibling labels are bare names ("Aurora CS");
+    a bundled record's reason reads "another listed product named: ID7000";
+    `rows_without_id` is `records_without_id` and its reason says "record(s)".
+  - No Checked-by initials or As-of dates. Lookup's product, count and each
+    compared product show `checked`: "names checked by <name>" only when the
+    row's Checked by cell is filled. Price `names_status` reads "names checked
+    by <name>" (Checked by filled), "names checked" (empty) or "names not yet
+    checked" (Ready = N, no attribution).
+  - Status codes: `not_in_list` (was `not_in_registry`) and `several_matches`
+    (was `several_rows`); `ready`, `not_yet_checked` and `not_included` as before.
+  - Messages: a ready lookup reads "'Aurora' is in <name>'s checked product
+    list."; several matches read "'Twin' matches more than one product in
+    <name>'s product list (Twin A, Twin B). Give the full name." (count,
+    compare and price add ", so it is not counted" or the tool's own ending;
+    evidence does not ask for the full name). compare_platforms: "the same
+    product was asked for twice"; with several refusals the sentences are
+    joined by spaces. Price on a Registry without a Product Type column:
+    "<name>'s product list cannot show which products are instruments, so no
+    price evidence is given." (no contact sentence: it is a setup fault).
+    get_adoption_evidence with an unknown ID lists no IDs: "take the sample ID
+    from the lookup or count result for that product."
+  - Family notes and the Aurora notes say "is also counted on its own" and
+    "the Aurora family"; compare notes "never add the X and Y counts". The count
+    note "Ambiguous row with no 'Must appear with'" reads "Ambiguous name ...".
+  - Registry warnings are not returned (lookup `registry_warnings`, count and
+    price notes) but written to the server log (stderr).
+  - tools/list and instructions say "<name>'s product list" or "<name>'s
+    checked product list"; the lookup description lists the status codes, the
+    Product field reads "Instrument model name or name variant, e.g. "Aurora"
+    or "ID7000". Must match an entry in <name>'s product list exactly (case
+    ignored).", the compare example is ["Aurora", "CytoFLEX"], and the
+    evidence `sample_id` field reads "Saved sample ID, as listed in a lookup or
+    count result." Tool names do not change.
+  - Kept: the queries (templates, and per count with `detail`), the evidence
+    `query`, and price `terms_searched`.
 
 ## Reporting rules
 

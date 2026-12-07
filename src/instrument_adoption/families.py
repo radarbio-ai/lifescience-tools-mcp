@@ -90,12 +90,22 @@ def derive_families(products: list[Product], *, product_types: bool) -> list[Fam
     return links
 
 
-def family_dict(row: int, links: list[FamilyLink]) -> dict | None:
-    """The "family" field of a product: None when the row is in no family."""
+def family_dict(row: int, links: list[FamilyLink], *, rows: bool = True) -> dict | None:
+    """The "family" field of a product: None when the row is in no family. rows=False:
+    names instead of row numbers (members and member_of by name; basis with family_name and
+    member_name in place of family_row and member_row)."""
     members = [l for l in links if l.family_row == row]
     member_of = [l for l in links if l.member_row == row]
     if not members and not member_of:
         return None
+    if not rows:
+        return {
+            "members": [{"name": l.member_name} for l in members],
+            "member_of": [{"name": l.family_name} for l in member_of],
+            "basis": [{"family_name": l.family_name, "member_name": l.member_name,
+                       "family_term": l.family_term, "member_term": l.member_term}
+                      for l in members + member_of],
+        }
     return {
         "members": [{"row": l.member_row, "name": l.member_name} for l in members],
         "member_of": [{"row": l.family_row, "name": l.family_name} for l in member_of],
@@ -108,12 +118,21 @@ def _hand_written(name: str) -> bool:
         name in members for members in settings.FAMILY_MEMBERS.values())
 
 
-def family_notes(product: Product, links: list[FamilyLink]) -> list[str]:
+def family_notes(product: Product, links: list[FamilyLink], *, rows: bool = True) -> list[str]:
     """Never-add notes for this row, as family row and as member; none for rows with
-    hand-written notes (settings.FAMILY_MEMBERS)."""
+    hand-written notes (settings.FAMILY_MEMBERS). rows=False: the same notes without row
+    numbers or the words "Registry" and "row"."""
     if _hand_written(product.name):
         return []
     row = product.row_number
+    if not rows:
+        out = [f"Some {l.member_name} papers are also counted here: \"{l.family_term}\" also "
+               f"matches \"{l.member_term}\". {l.member_name} is also counted on its own; never "
+               "add the two." for l in links if l.family_row == row]
+        out += [f"Some {l.member_name} papers are also counted in {l.family_name}: "
+                f"\"{l.family_term}\" also matches \"{l.member_term}\". Never add the two."
+                for l in links if l.member_row == row]
+        return out
     out = [f"Some {l.member_name} papers are also counted here: \"{l.family_term}\" also "
            f"matches \"{l.member_term}\". {l.member_name} has its own Registry row (row "
            f"{l.member_row}); never add the two." for l in links if l.family_row == row]
@@ -131,12 +150,15 @@ def member_names(product: Product, links: list[FamilyLink]) -> list[str]:
     return [l.member_name for l in links if l.family_row == product.row_number]
 
 
-def compare_notes(products: list[Product], links: list[FamilyLink]) -> list[str]:
+def compare_notes(products: list[Product], links: list[FamilyLink], *,
+                  rows: bool = True) -> list[str]:
     """A note for each family row and member row both compared; pairs listed in
-    settings.FAMILY_MEMBERS get the hand-written note instead (not from here)."""
-    rows = {p.row_number for p in products}
+    settings.FAMILY_MEMBERS get the hand-written note instead (not from here). rows=False:
+    "never add the X and Y counts" in place of "... rows"."""
+    compared = {p.row_number for p in products}
+    what = "rows" if rows else "counts"
     return [f"Some {l.member_name} papers are also counted in {l.family_name}; never add the "
-            f"{l.family_name} and {l.member_name} rows."
+            f"{l.family_name} and {l.member_name} {what}."
             for l in links
-            if l.family_row in rows and l.member_row in rows
+            if l.family_row in compared and l.member_row in compared
             and l.member_name not in settings.FAMILY_MEMBERS.get(l.family_name, ())]

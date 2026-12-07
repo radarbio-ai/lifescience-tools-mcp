@@ -45,6 +45,39 @@ PRODUCT_NOTES: dict[str, tuple[str, ...]] = {
         "2026 were not checked.",
     ),
 }
+# The same notes without "Registry" or "row", for output with the publisher name and contact
+# set (adoption_mcp shows these in place of the PRODUCT_NOTES entry at the same position).
+# Products not listed here keep their PRODUCT_NOTES text.
+PUBLIC_PRODUCT_NOTES: dict[str, tuple[str, ...]] = {
+    "Aurora": (
+        "Counts include Aurora CS papers (\"Cytek Aurora\" also matches \"Cytek Aurora CS\"). "
+        "Aurora CS is also counted on its own; never add the two.",
+        "Counts include Aurora Evo papers (\"Cytek Aurora\" also matches \"Cytek Aurora "
+        "Evo\"). Aurora Evo is also counted on its own; never add the two.",
+    ),
+    "Aurora CS": (f"Aurora CS papers are also counted in the Aurora family "
+                  f"(\"{_AURORA_FAMILY}\"); never add the two.",),
+    "Aurora Evo": (f"Aurora Evo papers are also counted in the Aurora family "
+                   f"(\"{_AURORA_FAMILY}\"); never add the two.",),
+    # Must equal PRODUCT_NOTES["Borealis"] with "are counted in the Aurora row" replaced by
+    # "are counted under Aurora" (a test checks this): update both when the facts change.
+    "Borealis": (
+        "BROAD for Borealis also matches papers that write 'Cytek Aurora Borealis', a name some "
+        "labs use for the Cytek Aurora; those are Aurora papers and are counted under Aurora. "
+        "Checked by hand on 2 Dec 2026: 2 of the BROAD papers from 2024 (before Borealis "
+        "launched in 2026) were read, and both were Aurora papers. BROAD papers from 2025 and "
+        "2026 were not checked.",
+    ),
+}
+
+
+def product_notes(name: str, *, public: bool = False) -> tuple[str, ...]:
+    """The hand-written notes for a product; public=True: PUBLIC_PRODUCT_NOTES where given."""
+    if public and name in PUBLIC_PRODUCT_NOTES:
+        return PUBLIC_PRODUCT_NOTES[name]
+    return PRODUCT_NOTES.get(name, ())
+
+
 # Family row -> member rows whose papers it already counts. Never add them.
 FAMILY_MEMBERS = {"Aurora": ("Aurora CS", "Aurora Evo")}
 # Hand-check verdict labels meaning "real use of a family member", per family row:

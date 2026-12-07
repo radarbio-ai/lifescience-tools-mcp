@@ -4,8 +4,10 @@ With the name set, hand-check text reads "hand-checked by <name>" (the cores tak
 checked_by). With name and contact set, a product that is not covered gets a message
 without row numbers or "Registry", ending with the contact sentence. Such a refusal (an MCP
 error) then ends with the relay request; lookup, which does not refuse, returns the
-message as tell_user. With neither set, nothing here is used and every message is as
-before.
+message as tell_user. With name and contact set, no Registry detail reaches the user
+either: no Registry file or counts, row numbers, Checked-by initials or As-of dates, and no
+"Registry" or "row" in the wording (tools.py and price_tools.py apply this). With neither
+set, nothing here is used and every message is as before.
 """
 
 from __future__ import annotations
@@ -64,3 +66,31 @@ class Publisher:
         """not_covered plus the contact sentence."""
         return (f"{self.not_covered(query, status, tail, product_type)} "
                 f"{self.contact_sentence()}")
+
+    # ---- wording that hides the Registry (contactable only) ------------------------------
+
+    @property
+    def product_list(self) -> str:
+        return f"{self.name}'s product list"
+
+    @property
+    def checked_list(self) -> str:
+        return f"{self.name}'s checked product list"
+
+    def ready_message(self, query: str) -> str:
+        return f"{query!r} is in {self.checked_list}."
+
+    def several_matches(self, query: str, names: list[str], tail: str | None = None,
+                        full_name: bool = True) -> str:
+        """The name matches more than one product. tail: why nothing is returned (None for
+        lookup, which returns them all); full_name: ask for the full name (not when the
+        name cannot be changed, as for a saved sample)."""
+        text = (f"{query!r} matches more than one product in {self.product_list} "
+                f"({', '.join(names)})")
+        if tail is not None:
+            text += f", so {tail}"
+        return text + (". Give the full name." if full_name else ".")
+
+    def names_checked(self, checked_by: str) -> str | None:
+        """"names checked by <name>" when the row's Checked by cell is filled, else None."""
+        return f"names checked by {self.name}" if checked_by else None
