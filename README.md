@@ -249,6 +249,14 @@ real uses (K unclear excluded), seed, method, set size, years, drawn, judged":
   minus STRICT, so there is no single BROAD figure).
 - Checks are never pooled.
 - A check drawn under method 1.0 says so.
+- When the count covers years the sample was not drawn from, the check's text ends with,
+  for example, "Accuracy was measured on 2024–2025 papers only; this count also covers
+  2019–2023 and 2026, which were not sampled." A pre_launch check is compared only with
+  the counted years before the launch year. A sample of all years gets no such note.
+- When STRICT and BROAD are the same query, BROAD shows the strict check again (no
+  broad_only line) and the note says the STRICT check is also the BROAD check.
+- For a family row derived from the Registry, the note adds "A real use here means any model of this family (members: ...)",
+  naming the member rows. Aurora keeps its hand-written wording.
 
 Labels: `Y`/`y` real, `N`/`n` not real, `?` unclear (excluded). `CS` is a
 real use for the Aurora family row, shown as "(incl. N Aurora CS)". Any other

@@ -48,6 +48,14 @@ def test_readme_price_class_accuracy_section():
     assert "(automatic, rules, not hand-checked)" not in README
 
 
+def test_readme_accuracy_years_one_query_and_family_notes():
+    for phrase in ("Accuracy was measured on 2024–2025 papers only",
+                   "which were not sampled",
+                   "STRICT check is also the BROAD check",
+                   "A real use here means any model of this family"):
+        assert phrase in README, phrase
+
+
 def test_env_example_has_price_handcheck_dir():
     env_example = (ROOT / ".env.example").read_text("utf-8")
     assert "\nPRICE_HANDCHECK_DIR=\n" in env_example

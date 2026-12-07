@@ -36,6 +36,10 @@ NEVER_COMBINE = ("Each product's numbers stand alone, with its own method, cover
 ACCURACY_NOTE = ("Hand-checked samples, per set. BROAD has no single accuracy figure: the "
                  "broad_only set is BROAD minus STRICT, not all of BROAD. Separate checks are "
                  "listed separately and never pooled.")
+ACCURACY_NOTE_ONE_QUERY = ("Hand-checked samples, per set. STRICT and BROAD are the same query "
+                           "for this product, so the STRICT check is also the BROAD check. "
+                           "Separate checks are listed separately and never pooled.")
+FAMILY_ACCURACY_NOTE = "A real use here means any model of this family (members: {members})."
 # For the model reading a result: appended to the server instructions and returned as
 # "reporting_rules" by count_platform_adoption, compare_platforms and get_price_evidence.
 REPORTING_RULES = (
@@ -213,13 +217,40 @@ def _check_years(deps: Deps, start_year: int | None, end_year: int | None) -> No
         raise InputError(str(exc)) from exc
 
 
-def _accuracy_block(deps: Deps, product: str) -> tuple[dict, list[str]]:
-    report = accuracy.hand_checks(product, deps.samples_dir, deps.verdicts_dir)
+def _with_years_note(entries: list[dict], counted: list[int]) -> list[dict]:
+    """Each measured entry whose sample did not cover every counted year gets the note at
+    the end of its text."""
+    for e in entries:
+        note = (accuracy.years_note(e.get("years_searched"), counted)
+                if e.get("status") == "measured" else None)
+        if note:
+            e["text"] = f"{e['text']}. {note}"
+    return entries
+
+
+def _accuracy_block(deps: Deps, product: Product, counted: list[int], one_query: bool,
+                    links: list[families.FamilyLink]) -> tuple[dict, list[str]]:
+    """Accuracy per set. counted: the years this count covers (pre_launch entries are
+    compared with the ones before the launch year only). one_query: STRICT = BROAD, so
+    BROAD shows the strict check and no broad_only line."""
+    report = accuracy.hand_checks(product.name, deps.samples_dir, deps.verdicts_dir)
+    pre = ([y for y in counted if y < product.launch_year]
+           if product.launch_year is not None else [])
+
+    def strict() -> list[dict]:
+        return _with_years_note(report.for_set("strict"), counted)
+
+    broad = strict() if one_query else strict() + _with_years_note(
+        report.for_set("broad_only"), counted)
+    note = ACCURACY_NOTE_ONE_QUERY if one_query else ACCURACY_NOTE
+    members = families.member_names(product, links)
+    if members:
+        note += " " + FAMILY_ACCURACY_NOTE.format(members=", ".join(members))
     return {
-        "STRICT": report.for_set("strict"),
-        "BROAD": report.for_set("strict") + report.for_set("broad_only"),
-        "pre_launch": report.for_set("pre_launch"),
-        "note": ACCURACY_NOTE,
+        "STRICT": strict(),
+        "BROAD": broad,
+        "pre_launch": _with_years_note(report.for_set("pre_launch"), pre),
+        "note": note,
     }, report.problems
 
 
@@ -255,7 +286,7 @@ def _count_one(deps: Deps, product: Product, load: RegistryLoad, start_year: int
         partial_years={yc.year for yc in res.years if yc.partial},
         before_call=budget.before_call)
     cov_by_year = {c.year: c for c in cov.years}
-    acc, acc_problems = _accuracy_block(deps, product.name)
+    acc, acc_problems = _accuracy_block(deps, product, years, res.strict_equals_broad, links)
 
     rows = []
     for yc in res.years:

@@ -123,6 +123,14 @@ def family_notes(product: Product, links: list[FamilyLink]) -> list[str]:
     return out
 
 
+def member_names(product: Product, links: list[FamilyLink]) -> list[str]:
+    """Names of this row's derived members, in Registry order; none for rows with
+    hand-written notes (settings.FAMILY_MEMBERS) or rows that are not a family row."""
+    if _hand_written(product.name):
+        return []
+    return [l.member_name for l in links if l.family_row == product.row_number]
+
+
 def compare_notes(products: list[Product], links: list[FamilyLink]) -> list[str]:
     """A note for each family row and member row both compared; pairs listed in
     settings.FAMILY_MEMBERS get the hand-written note instead (not from here)."""

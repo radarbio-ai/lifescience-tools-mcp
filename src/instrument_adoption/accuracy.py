@@ -209,6 +209,31 @@ def describe(real: int, checked: int, unclear: int, members: dict[str, int], s: 
             f"drawn {s.drawn}, judged {judged or 'date unknown'}")
 
 
+def _year_runs(years: list[int]) -> str:
+    """2019, 2020, 2021, 2026 -> "2019–2021 and 2026"."""
+    runs: list[list[int]] = []
+    for y in sorted(set(years)):
+        if runs and y == runs[-1][1] + 1:
+            runs[-1][1] = y
+        else:
+            runs.append([y, y])
+    parts = [str(a) if a == b else f"{a}–{b}" for a, b in runs]
+    return parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + " and " + parts[-1]
+
+
+def years_note(sampled: list[int] | None, counted: list[int]) -> str | None:
+    """The note for a check whose sample did not cover every counted year; None when the
+    sample covers them all or was drawn from all years (sampled is None)."""
+    if not sampled:
+        return None
+    outside = [y for y in counted if y not in sampled]
+    if not outside:
+        return None
+    verb = "was" if len(set(outside)) == 1 else "were"
+    return (f"Accuracy was measured on {_year_runs(sampled)} papers only; this count also "
+            f"covers {_year_runs(outside)}, which {verb} not sampled.")
+
+
 def _entry(s: SampleInfo, vf: VerdictFile, product: str, current_method: str) -> CheckEntry:
     base = dict(set=s.set, measures=SET_MEANING.get(s.set, s.set), sample_id=s.sample_id,
                 verdict_file=vf.name, seed=s.seed, method_version=s.method_version,
