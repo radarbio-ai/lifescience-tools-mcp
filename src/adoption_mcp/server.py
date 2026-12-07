@@ -64,6 +64,7 @@ def _internal(exc: Exception) -> ToolError:
 
 
 def build_server(deps: Deps) -> MCPServer:
+    contact_rule = (tools.CONTACT_RULE + " ") if deps.publisher.contactable else ""
     server = MCPServer(
         "instrument-adoption",
         title="Instrument adoption (Europe PMC Methods counts) and price evidence (USAspending)",
@@ -71,7 +72,7 @@ def build_server(deps: Deps) -> MCPServer:
                       "section, per year, from Europe PMC, with coverage and hand-check "
                       "accuracy; and USAspending.gov award records naming a Registry "
                       "instrument, with award totals (total obligation), never prices. "
-                      + tools.REPORTING_RULES),
+                      + contact_rule + tools.REPORTING_RULES),
     )
 
     async def run(ctx: Context, seconds: int, work: Callable[[Budget], dict],

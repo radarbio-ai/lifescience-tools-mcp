@@ -60,6 +60,10 @@ REPORTING_RULES = (
     "counts or amounts: do not apply it to kept_by_class or to award totals (no 'about N "
     "real purchases'), and do not restate it as a percentage. If asked for a range, total, "
     "average or trend, say the tool does not give one and list the figures.")
+# Added to the server instructions, before REPORTING_RULES, only when the publisher name and
+# contact are both set (the not-covered messages then end with the contact sentence).
+CONTACT_RULE = ("When a tool message gives a contact for reporting a missing or wrong "
+                "product, give that contact to the user as written.")
 PRE_LAUNCH_NOT_SEARCHED = "not checked: no year before launch was searched"
 PRE_LAUNCH_NO_LAUNCH_YEAR = "not checked: launch year empty"
 MAX_COMPARE = 4

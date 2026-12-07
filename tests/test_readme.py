@@ -108,5 +108,7 @@ def test_env_example_and_readme_have_publisher_vars():
         assert f"\n{var}=\n" in env_example, var
         assert f"`{var}`" in README, var
     for phrase in ("hand-checked by <name>",
-                   "To report a missing or wrong product, contact <name> (<contact>)."):
+                   "To report a missing or wrong product, contact <name> (<contact>).",
+                   "give that contact to the user as written",
+                   "Unchanged: server instructions,"):
         assert phrase in README, phrase

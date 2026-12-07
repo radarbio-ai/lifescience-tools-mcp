@@ -221,6 +221,8 @@ every output is exactly as described elsewhere in this README.
   `count_platform_adoption`, `compare_platforms` and `get_adoption_evidence`) or
   "N of M hand-checked by <name> were correct ..." (price `class_accuracy`).
   The server logs one warning at start-up that the contact is not set.
+  Unchanged: server instructions, and the message for a product that is not
+  covered.
 - `LSTOOLS_PUBLISHER_NAME` and `LSTOOLS_PUBLISHER_CONTACT`: in addition, the
   message for a product that is not covered (not in the Registry; in the
   Registry but Ready = N; in the Registry but not included by Product Type)
@@ -233,6 +235,10 @@ every output is exactly as described elsewhere in this README.
   sample's sentences cannot be searched" (evidence). `compare_platforms` gives
   the contact sentence once, after every product's sentence.
   `lookup_registry_product` keeps `status` and the row numbers in `matches`.
+  The server instructions gain one sentence, before the reporting rules: "When
+  a tool message gives a contact for reporting a missing or wrong product,
+  give that contact to the user as written." (`reporting_rules` in tool output
+  is unchanged.)
   Unchanged: "in Registry more than once" (several rows), the price result's
   `names_status` label ("names not yet checked"), tool descriptions, and row
   numbers in notes.

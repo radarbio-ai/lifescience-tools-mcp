@@ -298,3 +298,41 @@ async def test_price_names_not_yet_checked_stays_a_label(tmp_path):
     assert out["names_status"] == "names not yet checked"
     assert out["registry_row"] == 4
     assert "To report a missing" not in json.dumps(out)
+
+
+# ---- 3. server instructions: contact rule only when contactable -------------------------
+
+RULE = ("When a tool message gives a contact for reporting a missing or wrong product, "
+        "give that contact to the user as written.")
+
+
+def test_contact_rule_wording():
+    from adoption_mcp import tools
+    assert tools.CONTACT_RULE == RULE
+    assert RULE not in tools.REPORTING_RULES
+
+
+def test_instructions_carry_the_contact_rule_only_when_contactable(env_dirs):
+    from adoption_mcp import tools
+    from adoption_mcp.server import build_server
+
+    from .test_reporting_2b import SERVER_TEXT
+    base = make_deps(env_dirs)
+    plain = build_server(base).instructions
+    for d in (base, publisher(base, contact=None), publisher(base, name=None)):
+        assert build_server(d).instructions == plain
+        assert RULE not in plain
+    with_rule = build_server(publisher(base)).instructions
+    assert with_rule.count(RULE) == 1
+    assert with_rule.startswith(SERVER_TEXT) and with_rule.endswith(tools.REPORTING_RULES)
+    assert with_rule == plain.replace(tools.REPORTING_RULES, RULE + " " + tools.REPORTING_RULES)
+
+
+async def test_contact_rule_reaches_the_client(env_dirs):
+    from mcp import Client
+
+    from adoption_mcp.server import build_server
+    async with Client(build_server(publisher(make_deps(env_dirs)))) as c:
+        assert RULE in c.instructions
+    async with Client(build_server(publisher(make_deps(env_dirs), contact=None))) as c:
+        assert RULE not in c.instructions
