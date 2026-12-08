@@ -21,6 +21,7 @@ def test_only_server_imports_mcp():
 
 
 def test_cores_do_not_import_the_wrapper():
-    files = [p for pkg in ("price_evidence", "instrument_adoption", "lstools_common")
+    files = [p for pkg in ("price_evidence", "instrument_adoption", "lstools_common",
+                           "company_results")
              for p in (SRC / pkg).rglob("*.py")]
     assert files and offenders(WRAPPER_IMPORT, files) == []

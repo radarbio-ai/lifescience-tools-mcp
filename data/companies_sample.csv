@@ -1,0 +1,6 @@
+Company,Parent company,Ticker,Exchange,Public / Private / Subsidiary,SEC CIK (of the filer),Files with SEC? - formula,CIK 10-digit - formula,HQ country,Investor relations URL,Newsroom / press release URL,"Name variants (old names, abbreviations)",Legal entity names (as on government awards),Ambiguous name? (Y/N),On watchlist? (Y/N),Priority (1-3),Source URL for this row,As-of date,Checked by,Ready for server 3? - formula,Notes / doubts,Filer covers this business from,SEC filer name
+you fill in,you fill in,you fill in,you fill in,you fill in,you fill in,formula - do not edit,formula - do not edit,you fill in,you fill in,you fill in,you fill in,NEW - you fill in,you fill in,you fill in,you fill in,you fill in,you fill in,you fill in,formula - do not edit,you fill in,,
+Cytek Biosciences,,,,,1831915,,,,,,Cytek,,,,,,,,Y,,,"Cytek Biosciences, Inc."
+Beckman Coulter,Danaher,,,,313616,,,,,,Beckman,,,,,,,,Y,,,DANAHER CORP /DE/
+Miltenyi Biotec,,,,,,,,,,,Miltenyi,,,,,,,,Y,,,
+Bio-Rad Laboratories,,,,,12208,,,,,,Bio-Rad,,,,,,,,N,,,"BIO-RAD LABORATORIES, INC."
