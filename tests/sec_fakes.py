@@ -1,8 +1,20 @@
-"""Offline SEC for tests (company reported results, Part 2).
+"""Offline SEC for tests (company reported results, Parts 2-3).
 
 Submissions and filing indexes come from tests/fixtures/sec (copied byte-for-byte from the
 2026-12-07 probe; no headers, meta or report files). A filing index without a fixture is a
-small made-up page with one EX-99.1 row. Every exhibit is a short made-up HTML body.
+small made-up page with one EX-99.1 row. FakeSEC serves every exhibit as a short made-up HTML
+body (EXHIBIT_BODY).
+
+EX-99.1 fixtures (Part 3): tests/fixtures/sec/exhibit_<accession>.htm, read directly by
+test_sec_extract (FakeSEC does not serve them). Copied from the 2026-12-07 probe byte-for-byte,
+except that each email address (written with "@" or "&#64;") is replaced by the text
+"[address removed]" (decided 2026-12-08). SHA-256 of the original probe files:
+  0001193125-26-447300 Cytek     47e7029c124a4dd992a5a5291d4cab9c2a10570dbfaff00436d4bc70ac58cb36  2 replaced
+  0001090872-26-000082 Agilent   ac6999e8932f26a3c4dc509f32f21ea42d9abc394f40406955de996ec6006a7b  2 replaced
+  0001193125-26-444400 Waters    54c200a510542943fcc5cf07cd9e3a5372477e7f4a6bca774dbf12a212c9ef13  none (as is)
+  0000313616-26-000201 Danaher   123e4648d7f18472b3a04cde3627ef42a0e05e26ea3935d4a82d6ae20a3aa16f  2 replaced
+  0000012208-26-000057 Bio-Rad   9412f23d280b4ef5d24668432ea6f7223af0edc38b6e683926524f150d835bf7  2 replaced
+  0000097745-26-000173 Thermo    ce808e6348901f968e88682f641349b1f14fce0cd398e5cfe034a9e392ef44e7  2 replaced
 """
 
 from __future__ import annotations
@@ -40,6 +52,21 @@ CYTEK_JAN = "0001193125-26-011748"    # 5th: filed 2026-01-13
 DANAHER_JAN = "0000313616-26-000002"  # 5th: filed 2026-01-12
 
 CYTEK_EX991_URL = f"{ARCHIVES}/1831915/000119312526447300/d186499dex991.htm"
+
+# EX-99.1 fixtures: company -> (accession, SEC "name" from the probe's submissions answer)
+EXHIBITS = {
+    "cytek": ("0001193125-26-447300", "Cytek Biosciences, Inc."),
+    "agilent": ("0001090872-26-000082", "AGILENT TECHNOLOGIES, INC."),
+    "waters": ("0001193125-26-444400", "WATERS CORP /DE/"),
+    "danaher": ("0000313616-26-000201", "DANAHER CORP /DE/"),
+    "biorad": ("0000012208-26-000057", "BIO-RAD LABORATORIES, INC."),
+    "thermo": ("0000097745-26-000173", "THERMO FISHER SCIENTIFIC INC."),
+}
+WATERS_ORIGINAL_SHA256 = "54c200a510542943fcc5cf07cd9e3a5372477e7f4a6bca774dbf12a212c9ef13"
+
+
+def fixture_exhibit(company: str) -> str:
+    return (FIXTURES / f"exhibit_{EXHIBITS[company][0]}.htm").read_text("utf-8")
 
 
 def index_url(cik: str, accession: str) -> str:
