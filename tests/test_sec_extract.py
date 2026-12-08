@@ -161,6 +161,48 @@ def test_excludes_cost_expense_deferred_proceeds():
     assert not any(s.startswith("Sales and marketing expenses") for s in cytek)
 
 
+# Live run 2026-12-08 (Cytek 8-K filed 2026-02-26): returned as "unclear" figures because "sales"
+# ("sales commission", "sales and use tax") counted as a revenue term. As quoted by the operator:
+GA_AS_QUOTED = [
+    "General and administrative expenses were $16.4 million ... sales commission ...",
+    "General and administrative expenses were $58.9 million ...",
+]
+# The same two sentences in full, as in the live exhibit (public SEC text).
+GA_LIVE = [
+    "General and administrative expenses were $16.4 million for the fourth quarter of 2025, "
+    "increasing $7.3 million compared to the fourth quarter of 2024 due primarily to increased "
+    "headcount, sales commission, and litigation-related expenses, and a non-recurring benefit "
+    "of $2.6 million in the prior-year quarter related to a change in estimate of an adjustment "
+    "to a license and royalty settlement liability.",
+    "General and administrative expenses were $58.9 million for the year ended December 31, "
+    "2025, increasing 36.7% compared to the year ended December 31, 2024, due primarily to "
+    "higher patent litigation expenses, higher compensation, sales and use tax, and software "
+    "expenses and a lower benefit related to the change in estimate of an adjustment to a "
+    "license and royalty settlement liability.",
+]
+EXPENSE_SUBJECT = [
+    "Research and development expenses decreased $1.2 million on lower sales volume.",
+    "Operating expenses for the third quarter of 2026 were $40.1 million, reflecting sales "
+    "commission.",
+    "Total operating expenses increased to $45.0 million, driven by sales headcount.",
+    "Cost of goods sold was $3 million on revenue of $9 million.",
+    "In the fourth quarter, operating expenses were $12 million as sales grew.",
+]
+REVENUE_SUBJECT = [
+    "Total revenue was $53.2 million, while operating expenses were $40 million.",
+    "Revenue grew to $9 million while operating expenses were flat.",
+]
+
+
+@pytest.mark.parametrize("sentence", GA_AS_QUOTED + GA_LIVE + EXPENSE_SUBJECT)
+def test_excludes_a_sentence_whose_subject_is_an_expense(sentence):
+    assert figures(page(sentence)) == []
+
+
+def test_expense_later_in_a_revenue_sentence_is_kept():
+    html = page(*GA_LIVE, *EXPENSE_SUBJECT, *REVENUE_SUBJECT)
+    assert [s for s, _, _ in figures(html)] == REVENUE_SUBJECT
+
 def test_excludes_about_company_lines():
     thermo = " ".join(f.sentence for f in company("thermo").figures)
     agilent = " ".join(f.sentence for f in company("agilent").figures)
@@ -457,6 +499,47 @@ def test_no_page_split_warning_after_full_stop_or_in_tables():
             "</body></html>")
     assert extract_figures(html, "ACME CORP").warnings == []
 
+
+# Live run 2026-12-08: the press-contact block gave page-split warnings quoting a phone number and
+# an email address. Made up here; the address is built in memory (no address in the repo).
+AT = chr(64)
+MADE_UP_ADDRESS = f"jordan.example{AT}example.invalid"
+GENUINE_SPLIT = ("<div>Revenue rose compared to the</div><div>same period in 2025.</div>")
+
+
+def contact_page(*blocks: str) -> str:
+    return ("<html><body>" + GENUINE_SPLIT + "".join(f"<div>{b}</div>" for b in blocks)
+            + "</body></html>")
+
+
+def test_no_page_split_warning_for_a_contact_block():
+    html = contact_page("Media Contact:", "Jordan Example", "Example Biosciences",
+                        "(555) 010-0100", MADE_UP_ADDRESS,
+                        "Investor Contact:", "Example Biosciences",
+                        "investors&#64;example.invalid")
+    warnings = extract_figures(html, "ACME CORP").warnings
+    assert len(warnings) == 1 and "compared to the" in warnings[0]
+    assert not any(AT in w or "example.invalid" in w or "010-0100" in w for w in warnings)
+
+
+@pytest.mark.parametrize("phone", ["(555) 010-0100", "555-010-0100", "555.010.0100",
+                                   "+1 555 010 0100", "+1 (555) 010-0100"])
+def test_no_page_split_warning_when_an_excerpt_has_a_phone_number(phone):
+    html = contact_page(f"Example Biosciences {phone}", "media relations team")
+    assert len(extract_figures(html, "ACME CORP").warnings) == 1
+
+
+@pytest.mark.parametrize("address", [MADE_UP_ADDRESS, "press&#64;example.invalid",
+                                     "press&#x40;example.invalid"])
+def test_no_page_split_warning_when_an_excerpt_has_an_email_address(address):
+    html = contact_page("Example Biosciences", address)
+    assert len(extract_figures(html, "ACME CORP").warnings) == 1
+
+
+def test_numbers_that_are_not_phone_numbers_keep_the_warning():
+    html = contact_page("Revenue of $208 million to $211 million in fiscal 2025-2026 and",
+                        "expectations for 2027 remain unchanged.")
+    assert len(extract_figures(html, "ACME CORP").warnings) == 2
 
 @pytest.mark.parametrize("key, count", [("cytek", 2), ("agilent", 2), ("waters", 1),
                                         ("danaher", 1), ("biorad", 1), ("thermo", 0)])

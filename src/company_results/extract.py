@@ -9,14 +9,18 @@ Rules (decided 2026-12-07/08):
   growth rate are not figures.
 - Excluded: cost of revenue/sales, expenses ("Sales and marketing expenses ..."), deferred
   revenue, proceeds from sales, non-GAAP definitions, forward-looking boilerplate and "about the
-  company" lines.
+  company" lines. A sentence whose subject is an expense ("General and administrative expenses
+  were ...", "Operating expenses for the quarter increased ...", "Cost of ...") is excluded
+  whatever words follow (decided 2026-12-08: "sales commission" is not a revenue term).
 - Covers: "segment: <name as written>" | "company total (<SEC filer name>)" | "unclear".
   A sentence whose subject is organic revenue is never "company total".
 - Flags as written: core, organic, non-GAAP, constant currency, currency-neutral, prior year
   comparable; then guidance (shown, not dropped).
 - Duplicates kept, in document order. No calculations, sums, growth rates or ranks.
 - A warning when a text block ends mid-sentence and the next begins in lowercase; a block holding
-  only a page number is skipped when finding the next. Sentences are not joined.
+  only a page number is skipped when finding the next. Sentences are not joined. No warning when
+  either excerpt (or the 20 characters beyond it) holds an email address (also written &#64;)
+  or a phone number: a press-contact block is not a page break (decided 2026-12-08).
 """
 
 from __future__ import annotations
@@ -170,6 +174,17 @@ _PERIOD = r"(?:full[- ]year|fiscal year|(?:first|second|third|fourth)[- ]quarter
 _ORGANIC_SUBJECT = re.compile(
     rf"^(?:(?:Including|Excluding|On|In|For|At|As|With)\b[^,]*,\s*)?"
     rf"(?:{_PERIOD}(?: 20\d\d)?\s+)?organic (?:reported )?revenues?\b", re.I)
+# Subject is an expense (excluded whatever follows): optional introductory phrase and period,
+# expense-type words, "expense(s)", an optional "for/in ..." phrase, then a verb; or "Cost(s) of".
+_EXPENSE_WORDS = (r"(?:total|gaap|non-gaap|adjusted|operating|general|and|administrative|research|"
+                  r"development|selling|sales|marketing|r&d|sg&a|other|interest|restructuring|"
+                  r"stock-based|compensation|acquisition-related|amortization)")
+_INTRO = r"(?:(?:In|For|During)\b[^,]*,\s*)?"
+_EXPENSE_SUBJECT = re.compile(
+    rf"^{_INTRO}(?:{_PERIOD}(?: 20\d\d)?\s+)?(?:{_EXPENSE_WORDS}\s+)*expenses?\b"
+    rf"(?:\s+(?:for|in)\b[^,.;$]{{0,60}}?)?\s+(?:were|was|are|is|increased|decreased|rose|fell|"
+    rf"grew|declined|totaled|totalled|amounted)\b"
+    rf"|^{_INTRO}(?:Total\s+)?(?:GAAP\s+|non-GAAP\s+)?Costs? of\b", re.I)
 _NOT_TOTAL = re.compile(r"^Revenues? from\b|\bacquired business\b")
 _TOTAL_START = re.compile(
     rf"^(?:Total\b|Revenues?\b|Net sales\b|The Company\b|"
@@ -197,6 +212,8 @@ def _figure(sentence: str, sec_name: str | None) -> Figure | None:
         return None
     if not _TERM.search(_NOT_REVENUE.sub(" ", sentence)) or _EXCLUDE.search(sentence):
         return None
+    if _EXPENSE_SUBJECT.search(sentence):
+        return None
     flags = tuple(name for name, rx in _QUALIFIERS if rx.search(sentence))
     if _GUIDANCE.search(sentence):
         flags += ("guidance",)
@@ -207,6 +224,16 @@ def _figure(sentence: str, sec_name: str | None) -> Figure | None:
 
 _PAGE_NUMBER = re.compile(r"\d{1,3}")
 _ENDS_SENTENCE = re.compile(r"[.!?:;”\"’)]$")
+_EXCERPT = 60
+_MARGIN = 20  # also look a little past each excerpt, so a cut-off address or number counts
+# &#64; / &#x40; are already "@" in the decoded text; any word character on both sides of "@"
+# counts, so an address cut at the excerpt's edge is still found.
+_EMAIL = re.compile(r"[\w.+-]@[\w-]")
+_PHONE = re.compile(r"(?<!\d)(?:\+?1[\s.-]?)?(?:\(\d{3}\)|\d{3})[\s.-]?\d{3}[\s.-]\d{4}(?!\d)")
+
+
+def _contact_details(text: str) -> bool:
+    return bool(_EMAIL.search(text) or _PHONE.search(text))
 
 
 def _page_split_warnings(prose: list[str]) -> list[str]:
@@ -214,7 +241,10 @@ def _page_split_warnings(prose: list[str]) -> list[str]:
     out = []
     for a, b in zip(blocks, blocks[1:]):
         if not _ENDS_SENTENCE.search(a) and b[:1].islower():
-            out.append(f'{PAGE_SPLIT_WARNING}: "…{a[-60:]}" / "{b[:60]}…"')
+            if _contact_details(a[-(_EXCERPT + _MARGIN):]) or _contact_details(
+                    b[:_EXCERPT + _MARGIN]):
+                continue
+            out.append(f'{PAGE_SPLIT_WARNING}: "…{a[-_EXCERPT:]}" / "{b[:_EXCERPT]}…"')
     return out
 
 
