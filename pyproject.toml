@@ -27,5 +27,5 @@ packages = ["src/lstools_common", "src/instrument_adoption", "src/price_evidence
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 markers = [
-    "live: hits a real API (Europe PMC or USAspending); skipped unless LSTOOLS_LIVE_TESTS=1",
+    "live: hits a real API (Europe PMC, USAspending or SEC); skipped unless LSTOOLS_LIVE_TESTS=1 (the SEC test also needs LSTOOLS_LIVE_SEC_USER_AGENT)",
 ]

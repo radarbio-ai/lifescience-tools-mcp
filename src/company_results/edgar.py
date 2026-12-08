@@ -14,6 +14,9 @@ Endpoints (agreed 2026-12-07):
 - 403: "unavailable (SEC refused)" and no further SEC request from this Edgar (one run).
 - 404 on one document: unavailable for that document only.
 - Failures are never cached; successes are (submissions 6 h, archive documents 30 days).
+- before_call (Part 4, the tool's time limit): asked before each SEC request, never for a cache
+  hit, a local-check rejection or after a refusal; a reason means "unavailable" with that reason
+  and no request.
 
 Fetch outcome status: "fetched" | "unavailable" (the call failed) | "rejected" (a local check
 failed: no request made).
@@ -134,9 +137,14 @@ def document_url(cik: str, accession: str, filename: str) -> str:
 # ---- fetcher ------------------------------------------------------------------------------
 
 class Edgar:
-    def __init__(self, http: HttpClient, cache: Cache | None = None) -> None:
+    """One run. A 403 stops every later request of this Edgar, so the MCP tool builds one per
+    call (sharing the client, so the rate limit holds across calls, and the cache)."""
+
+    def __init__(self, http: HttpClient, cache: Cache | None = None,
+                 before_call: Callable[[str], str | None] | None = None) -> None:
         self.http = http
         self.cache = cache
+        self.before_call = before_call  # url -> None (go ahead) or why the request is skipped
         self.refused = False  # set by the first 403; no SEC request after it
 
     def submissions(self, cik: str) -> Fetch:
@@ -163,6 +171,10 @@ class Edgar:
                 return Fetch(FETCHED, hit, None, None, from_cache=True)
         if self.refused:
             return Fetch(UNAVAILABLE, None, REFUSED_EARLIER)
+        if self.before_call is not None:
+            skipped = self.before_call(url)
+            if skipped is not None:
+                return Fetch(UNAVAILABLE, None, skipped)
         if json:
             r = self.http.get_json_result(url, max_retries=settings.SEC_MAX_RETRIES)
         else:

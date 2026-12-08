@@ -1,5 +1,5 @@
-"""MCP server (stdio) for the instrument-adoption and price-evidence tools. The only
-module that imports mcp.
+"""MCP server (stdio) for the instrument-adoption, price-evidence and company reported results
+tools. The only module that imports mcp.
 
 Run:  uv run --env-file /path/to/.env adoption-mcp
 """
@@ -24,7 +24,7 @@ from pydantic import Field
 from instrument_adoption.registry import RegistryError
 from lstools_common.config import ConfigError
 
-from . import price_tools, tools
+from . import company_tools, price_tools, tools
 from .budget import Budget
 from .deps import Deps, from_env
 from .publisher import Publisher
@@ -48,6 +48,11 @@ Detail = Annotated[bool, Field(description="Include the exact query for every co
 PriceTimeLimit = Annotated[int, Field(ge=5, le=MAX_TIME_LIMIT,
                                       description="Seconds after which no new USAspending "
                                                   "request starts")]
+SecTimeLimit = Annotated[int, Field(ge=5, le=MAX_TIME_LIMIT,
+                                    description=company_tools.TIME_FIELD)]
+
+SERVER_TITLE = ("Instrument adoption (Europe PMC Methods counts), price evidence (USAspending) "
+                "and company reported results (SEC)")
 
 
 def _rejected(exc: Exception) -> ToolError:
@@ -87,6 +92,9 @@ class Texts:
     product_field: str
     products_field: str
     sample_id_field: str
+    company_title: str
+    company: str
+    company_field: str
 
 
 # Publisher not contactable: the wording as it has always been.
@@ -116,6 +124,9 @@ REGISTRY_TEXTS = Texts(
     products_field=(f"JSON list of 2 to {tools.MAX_COMPARE} Registry product names, "
                     "e.g. [\"Aurora\", \"Aurora CS\"]"),
     sample_id_field="Saved sample ID (file name without .json)",
+    company_title=company_tools.TITLE,
+    company=company_tools.description(Publisher()),
+    company_field=company_tools.company_field(Publisher()),
 )
 
 
@@ -152,6 +163,9 @@ def publisher_texts(publisher: Publisher) -> Texts:
         products_field=(f"JSON list of 2 to {tools.MAX_COMPARE} product names from {clist}, "
                         "e.g. [\"Aurora\", \"CytoFLEX\"]"),
         sample_id_field="Saved sample ID, as listed in a lookup or count result.",
+        company_title=company_tools.TITLE,
+        company=company_tools.description(publisher),
+        company_field=company_tools.company_field(publisher),
     )
 
 
@@ -168,8 +182,11 @@ def build_server(deps: Deps) -> MCPServer:
     contact_rule = (tools.CONTACT_RULE + " ") if public else ""
     server = MCPServer(
         "instrument-adoption",
-        title="Instrument adoption (Europe PMC Methods counts) and price evidence (USAspending)",
-        instructions=(texts.server + " " + contact_rule + tools.reporting_rules(deps.publisher)),
+        title=SERVER_TITLE,
+        # the company text goes straight after the server sentence, so the existing text is
+        # unchanged around it and still ends with the price/adoption rules
+        instructions=(texts.server + " " + company_tools.company_text(deps.publisher) + " "
+                      + contact_rule + tools.reporting_rules(deps.publisher)),
     )
     product_t = Annotated[str, Field(min_length=1, max_length=200,
                                      description=texts.product_field)]
@@ -177,6 +194,8 @@ def build_server(deps: Deps) -> MCPServer:
                                                   description=texts.products_field)]
     sample_id_t = Annotated[str, Field(min_length=1, max_length=200,
                                        description=texts.sample_id_field)]
+    company_t = Annotated[str, Field(min_length=1, max_length=200,
+                                     description=texts.company_field)]
 
     async def run(ctx: Context, seconds: int, work: Callable[[Budget], dict],
                   label: str = "Europe PMC request") -> dict:
@@ -255,6 +274,18 @@ def build_server(deps: Deps) -> MCPServer:
                 title="Show USAspending award records for an instrument",
                 description=texts.price, annotations=REMOTE)(
         _annotated(get_price_evidence, product=product_t))
+
+    async def get_company_reported_results(
+        ctx: Context, company: str,
+        time_limit_seconds: SecTimeLimit = DEFAULT_TIME_LIMIT,
+    ) -> dict[str, Any]:
+        return await run(ctx, time_limit_seconds,
+                         lambda b: company_tools.get_company_reported_results(deps, company, b),
+                         label="SEC request")
+
+    server.tool(name=company_tools.TOOL, title=texts.company_title,
+                description=texts.company, annotations=REMOTE)(
+        _annotated(get_company_reported_results, company=company_t))
 
     return server
 

@@ -28,3 +28,24 @@ async def test_all_tools_unset_output_matches_the_golden_file(tmp_path):
     assert sorted(actual["cases"]) == sorted(golden["cases"]), "case names differ"
     for name, want in golden["cases"].items():
         assert actual["cases"][name] == want, f"case differs: {name!r}"
+
+
+# ---- Part 4: the regenerated golden file grows by the company tool only ---------------------
+
+def test_golden_instructions_are_the_old_text_plus_the_company_text():
+    from adoption_mcp import tools
+    from adoption_mcp.server import REGISTRY_TEXTS
+
+    from .company_fakes import COMPANY_TEXT_UNSET
+    golden = json.loads(GOLDEN.read_text(encoding="utf-8"))
+    assert golden["instructions"] == (f"{REGISTRY_TEXTS.server} {COMPANY_TEXT_UNSET} "
+                                      f"{tools.REPORTING_RULES}")
+
+
+def test_golden_lists_the_company_tool_and_no_company_case():
+    golden = json.loads(GOLDEN.read_text(encoding="utf-8"))
+    assert [t["name"] for t in golden["tools_list"]] == [
+        "compare_platforms", "count_platform_adoption", "get_adoption_evidence",
+        "get_company_reported_results", "get_price_evidence", "lookup_registry_product"]
+    assert len(golden["cases"]) == 34
+    assert not any(c["tool"] == "get_company_reported_results" for c in golden["cases"].values())

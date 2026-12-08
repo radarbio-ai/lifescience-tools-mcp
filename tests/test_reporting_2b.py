@@ -11,6 +11,7 @@ from adoption_mcp import tools
 from adoption_mcp.server import build_server
 from instrument_adoption import settings
 
+from .company_fakes import DESCRIPTION_UNSET as COMPANY_DESCRIPTION_UNSET
 from .test_coverage_lookup_saved import coverage_counts
 from .test_mcp_server import Fake, call, env_dirs, make_deps  # noqa: F401 (env_dirs: fixture)
 
@@ -89,6 +90,7 @@ DESCRIPTIONS = {
         "Award totals are not prices; nothing is summed, averaged or ranked. Sibling models "
         "are excluded and counted. Lists not fetched within the time limit are unavailable, "
         "never 0."),
+    "get_company_reported_results": COMPANY_DESCRIPTION_UNSET,
 }
 
 

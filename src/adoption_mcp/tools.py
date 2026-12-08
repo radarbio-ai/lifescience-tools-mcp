@@ -65,7 +65,7 @@ REPORTING_RULES = (
 # Added to the server instructions, before REPORTING_RULES, only when the publisher name and
 # contact are both set (the not-covered messages then end with the contact sentence).
 CONTACT_RULE = ("When a tool message gives a contact for reporting a missing or wrong "
-                "product, give that contact to the user as written.")
+                "product or company, give that contact to the user as written.")
 # Appended after REPORTING_RULES (reporting_rules in output and the server instructions)
 # only when the publisher name and contact are both set.
 TELL_USER_RULE = "If a result has a tell_user field, give that text to the user word for word."
@@ -101,8 +101,8 @@ class NotCovered(InputError):
     """A product that is not covered, in publisher wording. sentence: the message without
     the contact and relay sentences (compare_platforms gives those once for all products)."""
 
-    def __init__(self, publisher: Publisher, sentence: str):
-        super().__init__(f"{sentence} {publisher.refusal_ending()}")
+    def __init__(self, publisher: Publisher, sentence: str, what: str = "product"):
+        super().__init__(f"{sentence} {publisher.refusal_ending(what)}")
         self.sentence = sentence
 
 

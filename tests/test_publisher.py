@@ -24,6 +24,7 @@ from instrument_adoption import accuracy
 from price_evidence.class_accuracy import class_accuracy
 
 from . import test_price_tool as price_t
+from .company_fakes import COMPANY_TEXT_PUBLIC
 from .aurora_golden import GOLDEN, capture
 from .test_mcp_server import call, env_dirs, make_deps, save_sample_json, text  # noqa: F401
 from .test_price_class_accuracy import CURRENT, real_shape_rows, write_folder
@@ -320,8 +321,8 @@ async def test_price_names_not_yet_checked_stays_a_label(tmp_path):
 
 # ---- 3. server instructions: contact rule only when contactable -------------------------
 
-RULE = ("When a tool message gives a contact for reporting a missing or wrong product, "
-        "give that contact to the user as written.")
+RULE = ("When a tool message gives a contact for reporting a missing or wrong product or "
+        "company, give that contact to the user as written.")
 
 
 def test_contact_rule_wording():
@@ -344,8 +345,8 @@ def test_instructions_carry_the_contact_rule_only_when_contactable(env_dirs):
     assert with_rule.count(RULE) == 1
     assert plain.startswith(SERVER_TEXT)
     assert with_rule.endswith(tools.REPORTING_RULES + " " + TELL_USER_RULE)
-    assert with_rule == (PUBLIC_SERVER_TEXT + " " + RULE + " " + tools.REPORTING_RULES + " "
-                         + TELL_USER_RULE)
+    assert with_rule == (PUBLIC_SERVER_TEXT + " " + COMPANY_TEXT_PUBLIC + " " + RULE + " "
+                         + tools.REPORTING_RULES + " " + TELL_USER_RULE)
 
 
 async def test_contact_rule_reaches_the_client(env_dirs):

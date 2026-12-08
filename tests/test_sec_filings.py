@@ -20,6 +20,7 @@ from company_results.filings import (
 )
 from company_results.settings import FILINGS_PER_COMPANY
 
+from .company_fakes import WATERS_FILINGS, filer_mismatch, filer_no_name, waters_submissions
 from .sec_fakes import (
     BIORAD_LATEST, CYTEK_EX991_URL, CYTEK_FOUR, CYTEK_JAN, CYTEK_LATEST, DANAHER_FOUR,
     DANAHER_JAN, DANAHER_LATEST, EXHIBIT_BODY, FIXTURES, SUBMISSIONS, FakeSEC, beckman, cytek,
@@ -322,3 +323,42 @@ def test_submissions_without_filings_unavailable(clock):
         200, json={"name": "Cytek Biosciences, Inc."})})
     r = fetch_company_filings(make_edgar(fake, clock), cytek())
     assert r.status == "unavailable" and r.filings == []
+
+
+# ---- Part 4: filer-name warning wording, first filing after "Filer covers this business from" --
+
+
+def test_filer_name_mismatch_exact_wording():
+    assert filer_name_warning("Cytek Biosciences, Inc.", "Cytek Biosciences") == filer_mismatch(
+        "Cytek Biosciences, Inc.", "Cytek Biosciences")
+
+
+def test_filer_name_missing_at_sec_wording_has_no_none():
+    w = filer_name_warning(None, "Cytek Biosciences, Inc.")
+    assert w == filer_no_name("Cytek Biosciences, Inc.") and "None" not in w
+
+
+def _waters(clock, covers):
+    from company_results.companies import Company
+    fake = FakeSEC({SUBMISSIONS.format("0001000697"): httpx.Response(200,
+                                                                    json=waters_submissions())})
+    company = Company(name="Waters Biosciences (formerly BD Biosciences)",
+                      parent="Waters Corporation", cik="1000697", ready=True, row_number=6,
+                      sec_filer_name="WATERS CORP /DE/", filer_covers_from=covers)
+    return fetch_company_filings(make_edgar(fake, clock), company)
+
+
+@pytest.mark.parametrize("covers,first_after", [
+    ("2026-02-09", WATERS_FILINGS[2][0]),   # filed on the date itself is not "after"
+    ("2026-08-01", WATERS_FILINGS[1][0]),
+    ("2026-05-05", WATERS_FILINGS[1][0]),
+    ("2025-11-01", WATERS_FILINGS[4][0]),   # from the whole recent list, not only the four
+    ("2026-12-01", None),
+    ("9 Feb 2026", None),                   # not YYYY-MM-DD: no filing is "after" it
+    ("", None),
+    (None, None),
+])
+def test_first_filing_after_covers_from_by_date(clock, covers, first_after):
+    r = _waters(clock, covers)
+    assert r.first_filing_after_covers_from == first_after
+    assert [f.filing.accession for f in r.filings] == [a for a, _ in WATERS_FILINGS[:4]]

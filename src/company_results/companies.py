@@ -10,7 +10,7 @@ Loader:
   columns ("Files with SEC?", "CIK 10-digit") are never read.
 - "Checked by" and "As-of date" are optional (a warning when the column is missing).
 - "SEC filer name" and "Filer covers this business from" are optional with no warning:
-  stored on the record, no behaviour yet.
+  stored on the record (used by filings.py and the MCP tool).
 - (TM) and (R) are stripped and spaces collapsed (clean_text, as in the Registry).
 - The path comes from COMPANY_LIST_CSV or the path argument; there is no sample fallback.
 - The load result names its file (source_file: file name only, never the path).
@@ -218,7 +218,7 @@ def parent_note(company: Company) -> str | None:
     if not company.parent:
         return None
     return (f"Figures come from {company.parent}'s SEC filings. Unless a quoted line names "
-            f"{company.name}, none of them is {company.name}'s revenue.")
+            f"{company.name}, none of them is revenue of {company.name}.")
 
 
 def lookup_company(query: str, companies: list[Company]) -> CompanyLookup:

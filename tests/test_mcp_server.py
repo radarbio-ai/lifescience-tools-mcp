@@ -161,7 +161,8 @@ async def test_tools_listed_with_title_and_read_only(env_dirs):
         listed = (await c.list_tools()).tools
     by_name = {t.name: t for t in listed}
     assert set(by_name) == {"lookup_registry_product", "count_platform_adoption",
-                            "get_adoption_evidence", "compare_platforms", "get_price_evidence"}
+                            "get_adoption_evidence", "compare_platforms", "get_price_evidence",
+                            "get_company_reported_results"}
     for t in listed:
         assert len(t.name) <= 64
         assert t.title and t.description

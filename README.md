@@ -49,7 +49,11 @@ its results "sample Registry".
 | `PRICE_HANDCHECK_DIR` | for price class accuracy | Folder holding the price class hand-check (verdict CSV and service sample JSON) |
 | `LSTOOLS_PUBLISHER_NAME` | no | Publisher name: hand-check accuracy reads "N of M hand-checked by <name> were ..." (see "Publisher wording") |
 | `LSTOOLS_PUBLISHER_CONTACT` | no | With the name: contact given in messages about products not covered |
-| `LSTOOLS_LIVE_TESTS` | no | `1` to run the live smoke tests (one Europe PMC, one USAspending) |
+| `COMPANY_LIST_CSV` | for company results | Path to the company list CSV export (see "Company reported results") |
+| `SEC_USER_AGENT` | for company results | User-Agent sent to SEC only: publisher name and a contact address (SEC requires both) |
+| `SEC_RATE_LIMIT` | no | Requests/second to SEC (default 2, at most 10) |
+| `LSTOOLS_LIVE_TESTS` | no | `1` to run the live smoke tests (one Europe PMC, one USAspending, one SEC) |
+| `LSTOOLS_LIVE_SEC_USER_AGENT` | for the live SEC test | User-Agent for the live SEC test (tests clear `SEC_USER_AGENT`); unset = that test is skipped |
 
 Use full paths in `.env`. An MCP client starts the server in a folder you
 don't choose, so a relative path would point somewhere else; the server
@@ -201,7 +205,11 @@ throughout; put in your own full paths).
 
 Local stdio transport. The server refuses to start (exit code 2, reason on
 stderr) without `INSTRUMENT_REGISTRY_CSV`; it never falls back to the sample
-Registry. Every tool is read-only (`readOnlyHint: true`).
+Registry. The company settings never stop it: without `COMPANY_LIST_CSV`,
+with an unreadable company list, or without a usable `SEC_USER_AGENT` /
+`SEC_RATE_LIMIT`, it starts, logs a warning, and only
+`get_company_reported_results` refuses (with a setup message). Every tool is
+read-only (`readOnlyHint: true`).
 
 | Tool | What it returns |
 |---|---|
@@ -210,6 +218,7 @@ Registry. Every tool is read-only (`readOnlyHint: true`).
 | `get_adoption_evidence` | A saved sample by ID (file name without `.json`), 10 papers per call by default (`offset`, `limit` up to 25): links, and the sentence from Europe PMC's full text or "quote unavailable" with the reason. |
 | `compare_platforms` | 2-4 products in the order given, each with its own counts, method, coverage, labels and accuracy. No totals, ranking or trend wording. Notes when a family row and its member row are both shown. |
 | `get_price_evidence` | USAspending.gov contract and grant awards naming one Registry instrument: each record with link, signed date, recipient, agency, the description quoted exactly, an automatic class, laser configuration, flags and the award total (total obligation). See "Price evidence rules". |
+| `get_company_reported_results` | A company from the company list: its 4 most recent SEC Form 8-K earnings filings (Item 2.02), each with filing date, report date, link and the revenue sentences of its EX-99.1 quoted exactly. See "Company reported results". |
 
 ## Publisher wording
 
@@ -244,8 +253,8 @@ every output is exactly as described elsewhere in this README.
   and the several-matches result have no `tell_user`. Every lookup result also
   gains `reporting_rules`, before `tell_user`.
   The server instructions gain one sentence, before the reporting rules: "When
-  a tool message gives a contact for reporting a missing or wrong product,
-  give that contact to the user as written." The reporting rules gain a last
+  a tool message gives a contact for reporting a missing or wrong product or
+  company, give that contact to the user as written." The reporting rules gain a last
   rule, both in the server instructions and in `reporting_rules` of every
   tool that returns it:
   "If a result has a tell_user field, give that text to the user word for word."
@@ -317,7 +326,8 @@ Tool descriptions say only what each tool does. The rules are text for the
 model; no test can make a model follow them.
 
 **Time limit.** `count_platform_adoption`, `compare_platforms`,
-`get_adoption_evidence` and `get_price_evidence` take `time_limit_seconds` (default 45, 5-600).
+`get_adoption_evidence`, `get_price_evidence` and `get_company_reported_results` take
+`time_limit_seconds` (default 45, 5-600).
 No new Europe PMC or USAspending request starts after it; every count not fetched is
 unavailable with "not attempted: time limit of N s reached" (never 0); price
 lists and award totals not fetched are unavailable, not 0; the
@@ -570,3 +580,65 @@ repository. `.mcp.json` and `.claude/settings.local.json` are in `.gitignore`.
   will not help. A cached list that disagrees with the current count is not
   reused. Rows without a `generated_internal_id` are counted and their Award IDs
   listed, never dropped silently.
+
+## Company reported results (`get_company_reported_results`, method "company 1.0")
+
+The company list is a CSV export of the company sheet (`COMPANY_LIST_CSV`; see
+`data/companies_sample.csv` for the columns). SEC is asked with its own
+client: `SEC_USER_AGENT` (publisher name and contact address) is sent to SEC
+only, at `SEC_RATE_LIMIT` requests per second (default 2, at most 10).
+
+- **Lookup.** Exact company name, name variant or parent company (case and
+  TM/R symbols ignored; no partial names). Statuses: `not_in_list`,
+  `several_matches`, `no_sec_filer` (no CIK in the row: "no SEC filer is
+  listed for it"), `not_yet_checked` (Ready = N) and `ready`. Only `ready`
+  asks SEC; every other status is refused (an MCP error) before any SEC
+  request.
+- **Filings.** The 4 most recent Form 8-K filings (never 8-K/A) whose SEC
+  `items` list Item 2.02, by acceptance time, as filed. For each: filing date,
+  `report_date` (the 8-K's date of report, the earliest event reported;
+  not the end of a period), link (the EX-99.1, or the filing index when the
+  exhibit was not fetched) and the figures.
+- **Figures.** Each sentence of the EX-99.1 with a revenue term and a dollar
+  amount, quoted exactly, with what it covers (`company total (<SEC filer
+  name>)`, `segment: <name>` or `unclear`) and its flags (core, organic,
+  non-GAAP, constant currency, currency-neutral, prior year comparable,
+  guidance). Tables are not read. Nothing is calculated, summed, compared or
+  relabelled: a period is named only by the filing's own words.
+- **Parent company.** A row with a parent company gets `parent_note` on every
+  result ("Figures come from <parent>'s SEC filings. Unless a quoted line
+  names <company>, none of them is revenue of <company>.").
+- **"Filer covers this business from".** A filing on or before that date is
+  noted "Filed before <company> was part of <parent>; does not include it.";
+  the first Item 2.02 8-K after it (by filing date, even when it is not among
+  the four) "May cover <company> for part of the period only.". A value that
+  is not a YYYY-MM-DD date gives no notes and a warning.
+- **Filer name.** SEC's filer name is compared with the row's "SEC filer
+  name"; a difference (or no name from SEC) is a warning. The filings shown
+  are always those of the row's CIK.
+- **Time limit and SEC refusals.** No new SEC request starts after
+  `time_limit_seconds`; the filings not fetched are "unavailable", the result
+  is incomplete, and `next_step` says to call again (documents already fetched
+  come back from the cache). A 403 from SEC stops the rest of that call only.
+- **Publisher wording.** With `LSTOOLS_PUBLISHER_NAME` and
+  `LSTOOLS_PUBLISHER_CONTACT` set, results show no company-list details (no
+  file name, row numbers, Ready, Checked by or As-of values; list warnings go
+  to the log); a refusal of a company not in the list, with no SEC filer or
+  not yet checked ends with the contact sentence and the relay request; and a
+  result with a parent note ends with `tell_user` holding it. The contact
+  sentence for companies is:
+  "To report a missing or wrong company, contact <name> (<contact>)."
+  A setup fault (company list or SEC not set up) never gives the contact.
+
+The company results have their own reporting rules, separate from the price
+and adoption rules. They are returned as `reporting_rules` and inserted into
+the server instructions straight after the first sentence:
+
+> For company reported results: report each figure on its own, as its quoted sentence with its filing date and link. Do not calculate anything from the figures: no sums, differences, growth rates, ratios, averages, rankings or trends, and no annual figure from quarterly ones, even approximately; a change stated inside a quoted sentence may be given only as part of that quote. Name a period only in the filing's own words; do not relabel it (for example as a quarter number) and do not treat a filing date or report date as the end of a period. A figure flagged 'guidance' is the company's forecast, not a result. A parent company's figures are not the subsidiary's: when a result has a parent_note, give it with the figures. Do not present a figure as revenue of a product line, technology or market that its sentence does not name; a segment figure is that segment as named. If asked for a total, growth rate, comparison or trend, say the tool does not give one and list the figures.
+
+The contact rule in the server instructions (publisher set) reads:
+
+> When a tool message gives a contact for reporting a missing or wrong product or company, give that contact to the user as written.
+
+Live test: `LSTOOLS_LIVE_TESTS=1` and `LSTOOLS_LIVE_SEC_USER_AGENT` (tests
+clear `SEC_USER_AGENT`) run one SEC request, Cytek's filing list.

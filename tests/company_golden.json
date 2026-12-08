@@ -1,0 +1,1178 @@
+{
+ "cases": {
+  "publisher set: Beckman Coulter (parent Danaher)": {
+   "args": {},
+   "company": "Beckman Coulter",
+   "is_error": false,
+   "setup": "sec",
+   "structured": {
+    "company": "Beckman Coulter",
+    "complete": true,
+    "filings": [
+     {
+      "exhibit": "fetched",
+      "figures": [
+       {
+        "covers": "company total (DANAHER CORP /DE/)",
+        "flags": [],
+        "sentence": "Revenues increased 8.5% year-over-year to $6.6 billion."
+       }
+      ],
+      "filing_date": "2026-10-21",
+      "link": "https://www.sec.gov/Archives/edgar/data/313616/000031361626000201/dhr-20261021xex991.htm",
+      "notes": [
+       "Segment revenue was not found in sentences."
+      ],
+      "report_date": "2026-10-21",
+      "warnings": [
+       "A text block ends mid-sentence and the next begins in lowercase (perhaps a page break); the sentence is not joined: \"…he supplies we use (including commodities) and labor we need\" / \"for our operations, our relationships with and the performan…\""
+      ]
+     },
+     {
+      "exhibit": "fetched",
+      "figures": [],
+      "filing_date": "2026-07-21",
+      "link": "https://www.sec.gov/Archives/edgar/data/313616/000031361626000163/ex991.htm",
+      "notes": [
+       "No sentence with a revenue term and a dollar amount was found."
+      ],
+      "report_date": "2026-07-21",
+      "warnings": []
+     },
+     {
+      "exhibit": "fetched",
+      "figures": [],
+      "filing_date": "2026-04-21",
+      "link": "https://www.sec.gov/Archives/edgar/data/313616/000031361626000109/ex991.htm",
+      "notes": [
+       "No sentence with a revenue term and a dollar amount was found."
+      ],
+      "report_date": "2026-04-21",
+      "warnings": []
+     },
+     {
+      "exhibit": "fetched",
+      "figures": [],
+      "filing_date": "2026-01-28",
+      "link": "https://www.sec.gov/Archives/edgar/data/313616/000031361626000004/ex991.htm",
+      "notes": [
+       "No sentence with a revenue term and a dollar amount was found."
+      ],
+      "report_date": "2026-01-28",
+      "warnings": []
+     }
+    ],
+    "filings_status": "found",
+    "matched_on": "company",
+    "method_version": "company 1.0",
+    "notes": [
+     "The 4 most recent Form 8-K filings with Item 2.02, newest first, as filed.",
+     "report_date is the 8-K's date of report (the earliest event reported), not the end of a period.",
+     "Sentences are quoted from the exhibit's text with HTML codes decoded, runs of spaces shown as one space, and a leading bullet (•) left out.",
+     "Text inside tables was not read; a figure given only in a table is not shown.",
+     "A sentence with a revenue term but no dollar amount (for example a growth rate alone) is not counted as a figure."
+    ],
+    "parent": "Danaher",
+    "parent_note": "Figures come from Danaher's SEC filings. Unless a quoted line names Beckman Coulter, none of them is revenue of Beckman Coulter.",
+    "query": "Beckman Coulter",
+    "reporting_rules": "For company reported results: report each figure on its own, as its quoted sentence with its filing date and link. Do not calculate anything from the figures: no sums, differences, growth rates, ratios, averages, rankings or trends, and no annual figure from quarterly ones, even approximately; a change stated inside a quoted sentence may be given only as part of that quote. Name a period only in the filing's own words; do not relabel it (for example as a quarter number) and do not treat a filing date or report date as the end of a period. A figure flagged 'guidance' is the company's forecast, not a result. A parent company's figures are not the subsidiary's: when a result has a parent_note, give it with the figures. Do not present a figure as revenue of a product line, technology or market that its sentence does not name; a segment figure is that segment as named. If asked for a total, growth rate, comparison or trend, say the tool does not give one and list the figures. If a result has a tell_user field, give that text to the user word for word.",
+    "sec_filer": {
+     "cik": "0000313616",
+     "name_at_sec": "DANAHER CORP /DE/"
+    },
+    "status": "ready",
+    "tell_user": "Figures come from Danaher's SEC filings. Unless a quoted line names Beckman Coulter, none of them is revenue of Beckman Coulter.",
+    "time_limit_seconds": 45,
+    "warnings": []
+   }
+  },
+  "publisher set: Bio-Rad (not yet checked)": {
+   "args": {},
+   "company": "Bio-Rad",
+   "is_error": true,
+   "setup": "sec",
+   "text": "Error executing tool get_company_reported_results: 'Bio-Rad' is in RadarBio's company list, but it has not been checked yet, so no reported results are given. To report a missing or wrong company, contact RadarBio (support@example.org). Please give the user this contact as written: RadarBio (support@example.org)."
+  },
+  "publisher set: Cytek (variant)": {
+   "args": {},
+   "company": "Cytek",
+   "is_error": false,
+   "setup": "sec",
+   "structured": {
+    "company": "Cytek Biosciences",
+    "complete": true,
+    "filings": [
+     {
+      "exhibit": "fetched",
+      "figures": [
+       {
+        "covers": "company total (Cytek Biosciences, Inc.)",
+        "flags": [],
+        "sentence": "Total revenue for the third quarter of 2026 was $53.2 million, a 2% increase compared to the third quarter of 2025."
+       },
+       {
+        "covers": "company total (Cytek Biosciences, Inc.)",
+        "flags": [
+         "guidance"
+        ],
+        "sentence": "Cytek Biosciences is maintaining the midpoint of its revenue outlook for the full year 2026 and narrowing the range to $208 million to $211 million, assuming no change in current foreign currency exchange rates."
+       }
+      ],
+      "filing_date": "2026-11-04",
+      "link": "https://www.sec.gov/Archives/edgar/data/1831915/000119312526447300/d186499dex991.htm",
+      "notes": [
+       "Segment revenue was not found in sentences."
+      ],
+      "report_date": "2026-11-04",
+      "warnings": [
+       "A text block ends mid-sentence and the next begins in lowercase (perhaps a page break); the sentence is not joined: \"…tivity. Cytek’s platform includes: its core FSP instruments,\" / \"the Cytek Aurora™, Northern Lights™, Cytek Aurora™ CS, Cytek…\"",
+       "A text block ends mid-sentence and the next begins in lowercase (perhaps a page break); the sentence is not joined: \"…business strategies, market opportunities, product plans and\" / \"expectations, and continued investment in its products, peop…\""
+      ]
+     },
+     {
+      "exhibit": "fetched",
+      "figures": [],
+      "filing_date": "2026-08-05",
+      "link": "https://www.sec.gov/Archives/edgar/data/1831915/000119312526335212/ex991.htm",
+      "notes": [
+       "No sentence with a revenue term and a dollar amount was found."
+      ],
+      "report_date": "2026-08-05",
+      "warnings": []
+     },
+     {
+      "exhibit": "fetched",
+      "figures": [],
+      "filing_date": "2026-05-07",
+      "link": "https://www.sec.gov/Archives/edgar/data/1831915/000119312526211948/ex991.htm",
+      "notes": [
+       "No sentence with a revenue term and a dollar amount was found."
+      ],
+      "report_date": "2026-05-07",
+      "warnings": []
+     },
+     {
+      "exhibit": "fetched",
+      "figures": [],
+      "filing_date": "2026-02-26",
+      "link": "https://www.sec.gov/Archives/edgar/data/1831915/000119312526076768/ex991.htm",
+      "notes": [
+       "No sentence with a revenue term and a dollar amount was found."
+      ],
+      "report_date": "2026-02-26",
+      "warnings": []
+     }
+    ],
+    "filings_status": "found",
+    "matched_on": "variant 'Cytek'",
+    "method_version": "company 1.0",
+    "notes": [
+     "The 4 most recent Form 8-K filings with Item 2.02, newest first, as filed.",
+     "report_date is the 8-K's date of report (the earliest event reported), not the end of a period.",
+     "Sentences are quoted from the exhibit's text with HTML codes decoded, runs of spaces shown as one space, and a leading bullet (•) left out.",
+     "Text inside tables was not read; a figure given only in a table is not shown.",
+     "A sentence with a revenue term but no dollar amount (for example a growth rate alone) is not counted as a figure."
+    ],
+    "parent": null,
+    "query": "Cytek",
+    "reporting_rules": "For company reported results: report each figure on its own, as its quoted sentence with its filing date and link. Do not calculate anything from the figures: no sums, differences, growth rates, ratios, averages, rankings or trends, and no annual figure from quarterly ones, even approximately; a change stated inside a quoted sentence may be given only as part of that quote. Name a period only in the filing's own words; do not relabel it (for example as a quarter number) and do not treat a filing date or report date as the end of a period. A figure flagged 'guidance' is the company's forecast, not a result. A parent company's figures are not the subsidiary's: when a result has a parent_note, give it with the figures. Do not present a figure as revenue of a product line, technology or market that its sentence does not name; a segment figure is that segment as named. If asked for a total, growth rate, comparison or trend, say the tool does not give one and list the figures. If a result has a tell_user field, give that text to the user word for word.",
+    "sec_filer": {
+     "cik": "0001831915",
+     "name_at_sec": "Cytek Biosciences, Inc."
+    },
+    "status": "ready",
+    "time_limit_seconds": 45,
+    "warnings": []
+   }
+  },
+  "publisher set: Cytek, SEC not set": {
+   "args": {},
+   "company": "Cytek",
+   "is_error": true,
+   "setup": "no_sec",
+   "text": "Error executing tool get_company_reported_results: SEC access is not set up on this server, so no reported results are given."
+  },
+  "publisher set: Cytek, SEC refused (403)": {
+   "args": {},
+   "company": "Cytek",
+   "is_error": false,
+   "setup": "refused",
+   "structured": {
+    "company": "Cytek Biosciences",
+    "complete": false,
+    "filings": [],
+    "filings_status": "unavailable",
+    "matched_on": "variant 'Cytek'",
+    "method_version": "company 1.0",
+    "notes": [
+     "The 4 most recent Form 8-K filings with Item 2.02, newest first, as filed.",
+     "report_date is the 8-K's date of report (the earliest event reported), not the end of a period.",
+     "Sentences are quoted from the exhibit's text with HTML codes decoded, runs of spaces shown as one space, and a leading bullet (•) left out.",
+     "Text inside tables was not read; a figure given only in a table is not shown.",
+     "A sentence with a revenue term but no dollar amount (for example a growth rate alone) is not counted as a figure."
+    ],
+    "parent": null,
+    "query": "Cytek",
+    "reason": "unavailable (SEC refused): http 403; no further SEC request is made in this run",
+    "reporting_rules": "For company reported results: report each figure on its own, as its quoted sentence with its filing date and link. Do not calculate anything from the figures: no sums, differences, growth rates, ratios, averages, rankings or trends, and no annual figure from quarterly ones, even approximately; a change stated inside a quoted sentence may be given only as part of that quote. Name a period only in the filing's own words; do not relabel it (for example as a quarter number) and do not treat a filing date or report date as the end of a period. A figure flagged 'guidance' is the company's forecast, not a result. A parent company's figures are not the subsidiary's: when a result has a parent_note, give it with the figures. Do not present a figure as revenue of a product line, technology or market that its sentence does not name; a segment figure is that segment as named. If asked for a total, growth rate, comparison or trend, say the tool does not give one and list the figures. If a result has a tell_user field, give that text to the user word for word.",
+    "sec_filer": {
+     "cik": "0001831915",
+     "name_at_sec": null
+    },
+    "status": "ready",
+    "time_limit_seconds": 45,
+    "warnings": []
+   }
+  },
+  "publisher set: Cytek, company list not set": {
+   "args": {},
+   "company": "Cytek",
+   "is_error": true,
+   "setup": "no_list",
+   "text": "Error executing tool get_company_reported_results: RadarBio's company list is not available on this server, so no reported results are given."
+  },
+  "publisher set: Cytek, time limit 5 s (cut short)": {
+   "args": {
+    "time_limit_seconds": 5
+   },
+   "company": "Cytek",
+   "is_error": false,
+   "setup": "slow",
+   "structured": {
+    "company": "Cytek Biosciences",
+    "complete": false,
+    "filings": [
+     {
+      "exhibit": "fetched",
+      "figures": [
+       {
+        "covers": "company total (Cytek Biosciences, Inc.)",
+        "flags": [],
+        "sentence": "Total revenue for the third quarter of 2026 was $53.2 million, a 2% increase compared to the third quarter of 2025."
+       },
+       {
+        "covers": "company total (Cytek Biosciences, Inc.)",
+        "flags": [
+         "guidance"
+        ],
+        "sentence": "Cytek Biosciences is maintaining the midpoint of its revenue outlook for the full year 2026 and narrowing the range to $208 million to $211 million, assuming no change in current foreign currency exchange rates."
+       }
+      ],
+      "filing_date": "2026-11-04",
+      "link": "https://www.sec.gov/Archives/edgar/data/1831915/000119312526447300/d186499dex991.htm",
+      "notes": [
+       "Segment revenue was not found in sentences."
+      ],
+      "report_date": "2026-11-04",
+      "warnings": [
+       "A text block ends mid-sentence and the next begins in lowercase (perhaps a page break); the sentence is not joined: \"…tivity. Cytek’s platform includes: its core FSP instruments,\" / \"the Cytek Aurora™, Northern Lights™, Cytek Aurora™ CS, Cytek…\"",
+       "A text block ends mid-sentence and the next begins in lowercase (perhaps a page break); the sentence is not joined: \"…business strategies, market opportunities, product plans and\" / \"expectations, and continued investment in its products, peop…\""
+      ]
+     },
+     {
+      "exhibit": "unavailable",
+      "filing_date": "2026-08-05",
+      "link": "https://www.sec.gov/Archives/edgar/data/1831915/000119312526335212/0001193125-26-335212-index.htm",
+      "notes": [],
+      "reason": "not attempted: time limit of 5 s reached",
+      "report_date": "2026-08-05"
+     },
+     {
+      "exhibit": "unavailable",
+      "filing_date": "2026-05-07",
+      "link": "https://www.sec.gov/Archives/edgar/data/1831915/000119312526211948/0001193125-26-211948-index.htm",
+      "notes": [],
+      "reason": "not attempted: time limit of 5 s reached",
+      "report_date": "2026-05-07"
+     },
+     {
+      "exhibit": "unavailable",
+      "filing_date": "2026-02-26",
+      "link": "https://www.sec.gov/Archives/edgar/data/1831915/000119312526076768/0001193125-26-076768-index.htm",
+      "notes": [],
+      "reason": "not attempted: time limit of 5 s reached",
+      "report_date": "2026-02-26"
+     }
+    ],
+    "filings_status": "found",
+    "matched_on": "variant 'Cytek'",
+    "method_version": "company 1.0",
+    "next_step": "Call again with the same arguments: SEC documents already fetched are kept in memory while this server runs and come back without a new request.",
+    "notes": [
+     "3 SEC request(s) not made: time limit of 5 s reached. Those filings are unavailable, not empty.",
+     "The 4 most recent Form 8-K filings with Item 2.02, newest first, as filed.",
+     "report_date is the 8-K's date of report (the earliest event reported), not the end of a period.",
+     "Sentences are quoted from the exhibit's text with HTML codes decoded, runs of spaces shown as one space, and a leading bullet (•) left out.",
+     "Text inside tables was not read; a figure given only in a table is not shown.",
+     "A sentence with a revenue term but no dollar amount (for example a growth rate alone) is not counted as a figure."
+    ],
+    "parent": null,
+    "query": "Cytek",
+    "reporting_rules": "For company reported results: report each figure on its own, as its quoted sentence with its filing date and link. Do not calculate anything from the figures: no sums, differences, growth rates, ratios, averages, rankings or trends, and no annual figure from quarterly ones, even approximately; a change stated inside a quoted sentence may be given only as part of that quote. Name a period only in the filing's own words; do not relabel it (for example as a quarter number) and do not treat a filing date or report date as the end of a period. A figure flagged 'guidance' is the company's forecast, not a result. A parent company's figures are not the subsidiary's: when a result has a parent_note, give it with the figures. Do not present a figure as revenue of a product line, technology or market that its sentence does not name; a segment figure is that segment as named. If asked for a total, growth rate, comparison or trend, say the tool does not give one and list the figures. If a result has a tell_user field, give that text to the user word for word.",
+    "sec_filer": {
+     "cik": "0001831915",
+     "name_at_sec": "Cytek Biosciences, Inc."
+    },
+    "status": "ready",
+    "time_limit_seconds": 5,
+    "warnings": []
+   }
+  },
+  "publisher set: Danaher (several matches)": {
+   "args": {},
+   "company": "Danaher",
+   "is_error": true,
+   "setup": "sec",
+   "text": "Error executing tool get_company_reported_results: 'Danaher' matches more than one company in RadarBio's company list (Beckman Coulter, Leica Biosystems), so no reported results are given. Give the full name."
+  },
+  "publisher set: Miltenyi Biotec (no SEC filer)": {
+   "args": {},
+   "company": "Miltenyi Biotec",
+   "is_error": true,
+   "setup": "sec",
+   "text": "Error executing tool get_company_reported_results: 'Miltenyi Biotec' is in RadarBio's company list, but no SEC filer is listed for it, so no reported results are given. To report a missing or wrong company, contact RadarBio (support@example.org). Please give the user this contact as written: RadarBio (support@example.org)."
+  },
+  "publisher set: Waters (4 filings, coverage notes)": {
+   "args": {},
+   "company": "Waters Biosciences (formerly BD Biosciences)",
+   "is_error": false,
+   "setup": "sec",
+   "structured": {
+    "company": "Waters Biosciences (formerly BD Biosciences)",
+    "complete": true,
+    "filings": [
+     {
+      "exhibit": "fetched",
+      "figures": [
+       {
+        "covers": "company total (WATERS CORP /DE/)",
+        "flags": [
+         "organic"
+        ],
+        "sentence": "The Company’s reported revenue for the third quarter of 2026 was $1.767 billion, reflecting $871 million of organic revenue and $896 million of revenue from the acquired Biosciences and Diagnostic Solutions businesses."
+       },
+       {
+        "covers": "unclear",
+        "flags": [
+         "organic",
+         "constant currency"
+        ],
+        "sentence": "Organic revenue for the third quarter of 2026 was $871 million, compared to $800 million for the third quarter of 2025, representing an increase of 9% as reported and 10% in constant currency."
+       },
+       {
+        "covers": "unclear",
+        "flags": [
+         "prior year comparable"
+        ],
+        "sentence": "Revenue from Biosciences and Diagnostic Solutions was $896 million for the third quarter of 2026, compared to $885 million on a prior year comparable basis."
+       },
+       {
+        "covers": "unclear",
+        "flags": [
+         "organic",
+         "guidance"
+        ],
+        "sentence": "With improving end market conditions and momentum accelerating across the combined company, we are raising our full year 2026 revenue guidance by $43 million at the midpoint and our fourth quarter guidance calls for double digit growth in both our organic and acquired businesses on a days adjusted basis.”"
+       },
+       {
+        "covers": "segment: Analytical Sciences Division",
+        "flags": [],
+        "sentence": "The Analytical Sciences Division – the former Waters Division, excluding the Clinical Business Unit – delivered reported revenue of $703 million in the quarter, compared to $649 million for the third quarter of 2025."
+       },
+       {
+        "covers": "segment: Biosciences Division",
+        "flags": [
+         "prior year comparable"
+        ],
+        "sentence": "The Biosciences Division – formerly known as BD Biosciences – delivered reported revenue of $396 million in the quarter, compared to $387 million for the prior year comparable period."
+       },
+       {
+        "covers": "segment: Diagnostic Solutions business",
+        "flags": [
+         "prior year comparable"
+        ],
+        "sentence": "The Diagnostic Solutions business delivered reported revenue of $500 million in the quarter, compared to $498 million for the prior year comparable period."
+       },
+       {
+        "covers": "segment: Clinical Business Unit",
+        "flags": [],
+        "sentence": "The Clinical Business Unit delivered reported revenue of $75 million in the quarter, compared to $64 million for the third quarter of 2025."
+       },
+       {
+        "covers": "segment: Materials Sciences Division",
+        "flags": [],
+        "sentence": "The Materials Sciences Division – formerly known as TA Division – delivered reported revenue of $93 million in the quarter, compared to $87 million for the third quarter of 2025."
+       },
+       {
+        "covers": "unclear",
+        "flags": [
+         "organic",
+         "guidance"
+        ],
+        "sentence": "Including the effect of currency translation, full-year 2026 organic reported revenue is expected to be in the range of $3.429 billion to $3.447 billion."
+       },
+       {
+        "covers": "unclear",
+        "flags": [
+         "guidance"
+        ],
+        "sentence": "The Company is raising its acquired business revenue expectation and now expects full-year 2026 acquired business reported revenue of approximately $3.050 billion on an owned-period basis."
+       },
+       {
+        "covers": "company total (WATERS CORP /DE/)",
+        "flags": [
+         "guidance"
+        ],
+        "sentence": "Total Company reported revenue for full-year 2026 is expected to be in the range of $6.479 billion to $6.497 billion."
+       },
+       {
+        "covers": "unclear",
+        "flags": [
+         "organic",
+         "guidance"
+        ],
+        "sentence": "Including the effect of currency translation, fourth quarter 2026 organic reported revenue is expected to be in the range of $984 million to $1.002 billion."
+       },
+       {
+        "covers": "unclear",
+        "flags": [
+         "guidance"
+        ],
+        "sentence": "The Company expects acquired business reported revenue for the fourth quarter of 2026 to be approximately $817 million."
+       },
+       {
+        "covers": "company total (WATERS CORP /DE/)",
+        "flags": [
+         "guidance"
+        ],
+        "sentence": "Total Company reported revenue for the fourth quarter of 2026 is expected to be in the range of $1.801 billion to $1.819 billion."
+       }
+      ],
+      "filing_date": "2026-11-03",
+      "link": "https://www.sec.gov/Archives/edgar/data/1000697/000119312526444400/ex991.htm",
+      "notes": [],
+      "report_date": "2026-11-03",
+      "warnings": [
+       "A text block ends mid-sentence and the next begins in lowercase (perhaps a page break); the sentence is not joined: \"…n challenges, our ability to retain and attract customers in\" / \"various geographies and market segments, our market size and…\""
+      ]
+     },
+     {
+      "exhibit": "fetched",
+      "figures": [],
+      "filing_date": "2026-08-04",
+      "link": "https://www.sec.gov/Archives/edgar/data/1000697/000119312526331413/ex991.htm",
+      "notes": [
+       "No sentence with a revenue term and a dollar amount was found."
+      ],
+      "report_date": "2026-08-04",
+      "warnings": []
+     },
+     {
+      "exhibit": "fetched",
+      "figures": [],
+      "filing_date": "2026-05-05",
+      "link": "https://www.sec.gov/Archives/edgar/data/1000697/000119312526204955/ex991.htm",
+      "notes": [
+       "May cover Waters Biosciences (formerly BD Biosciences) for part of the period only.",
+       "No sentence with a revenue term and a dollar amount was found."
+      ],
+      "report_date": "2026-05-05",
+      "warnings": []
+     },
+     {
+      "exhibit": "fetched",
+      "figures": [],
+      "filing_date": "2026-02-09",
+      "link": "https://www.sec.gov/Archives/edgar/data/1000697/000119312526041897/ex991.htm",
+      "notes": [
+       "Filed before Waters Biosciences (formerly BD Biosciences) was part of Waters Corporation; does not include it.",
+       "No sentence with a revenue term and a dollar amount was found."
+      ],
+      "report_date": "2026-02-09",
+      "warnings": []
+     }
+    ],
+    "filings_status": "found",
+    "matched_on": "company",
+    "method_version": "company 1.0",
+    "notes": [
+     "The 4 most recent Form 8-K filings with Item 2.02, newest first, as filed.",
+     "report_date is the 8-K's date of report (the earliest event reported), not the end of a period.",
+     "Sentences are quoted from the exhibit's text with HTML codes decoded, runs of spaces shown as one space, and a leading bullet (•) left out.",
+     "Text inside tables was not read; a figure given only in a table is not shown.",
+     "A sentence with a revenue term but no dollar amount (for example a growth rate alone) is not counted as a figure."
+    ],
+    "parent": "Waters Corporation",
+    "parent_note": "Figures come from Waters Corporation's SEC filings. Unless a quoted line names Waters Biosciences (formerly BD Biosciences), none of them is revenue of Waters Biosciences (formerly BD Biosciences).",
+    "query": "Waters Biosciences (formerly BD Biosciences)",
+    "reporting_rules": "For company reported results: report each figure on its own, as its quoted sentence with its filing date and link. Do not calculate anything from the figures: no sums, differences, growth rates, ratios, averages, rankings or trends, and no annual figure from quarterly ones, even approximately; a change stated inside a quoted sentence may be given only as part of that quote. Name a period only in the filing's own words; do not relabel it (for example as a quarter number) and do not treat a filing date or report date as the end of a period. A figure flagged 'guidance' is the company's forecast, not a result. A parent company's figures are not the subsidiary's: when a result has a parent_note, give it with the figures. Do not present a figure as revenue of a product line, technology or market that its sentence does not name; a segment figure is that segment as named. If asked for a total, growth rate, comparison or trend, say the tool does not give one and list the figures. If a result has a tell_user field, give that text to the user word for word.",
+    "sec_filer": {
+     "cik": "0001000697",
+     "name_at_sec": "WATERS CORP /DE/"
+    },
+    "status": "ready",
+    "tell_user": "Figures come from Waters Corporation's SEC filings. Unless a quoted line names Waters Biosciences (formerly BD Biosciences), none of them is revenue of Waters Biosciences (formerly BD Biosciences).",
+    "time_limit_seconds": 45,
+    "warnings": []
+   }
+  },
+  "publisher set: Zorblax (not in list)": {
+   "args": {},
+   "company": "Zorblax",
+   "is_error": true,
+   "setup": "sec",
+   "text": "Error executing tool get_company_reported_results: 'Zorblax' is not in RadarBio's company list, so no reported results are given. To report a missing or wrong company, contact RadarBio (support@example.org). Please give the user this contact as written: RadarBio (support@example.org)."
+  },
+  "publisher set: Zorblax, SEC not set": {
+   "args": {},
+   "company": "Zorblax",
+   "is_error": true,
+   "setup": "no_sec",
+   "text": "Error executing tool get_company_reported_results: 'Zorblax' is not in RadarBio's company list, so no reported results are given. To report a missing or wrong company, contact RadarBio (support@example.org). Please give the user this contact as written: RadarBio (support@example.org)."
+  },
+  "publisher set: empty name": {
+   "args": {},
+   "company": " ",
+   "is_error": true,
+   "setup": "sec",
+   "text": "Error executing tool get_company_reported_results: company name is empty"
+  },
+  "unset: Beckman Coulter (parent Danaher)": {
+   "args": {},
+   "company": "Beckman Coulter",
+   "is_error": false,
+   "setup": "sec",
+   "structured": {
+    "company": "Beckman Coulter",
+    "company_list": {
+     "as_of_date": "2026-12-08",
+     "checked_by": "SMP",
+     "file": "companies.csv",
+     "row": 4
+    },
+    "complete": true,
+    "filings": [
+     {
+      "exhibit": "fetched",
+      "figures": [
+       {
+        "covers": "company total (DANAHER CORP /DE/)",
+        "flags": [],
+        "sentence": "Revenues increased 8.5% year-over-year to $6.6 billion."
+       }
+      ],
+      "filing_date": "2026-10-21",
+      "link": "https://www.sec.gov/Archives/edgar/data/313616/000031361626000201/dhr-20261021xex991.htm",
+      "notes": [
+       "Segment revenue was not found in sentences."
+      ],
+      "report_date": "2026-10-21",
+      "warnings": [
+       "A text block ends mid-sentence and the next begins in lowercase (perhaps a page break); the sentence is not joined: \"…he supplies we use (including commodities) and labor we need\" / \"for our operations, our relationships with and the performan…\""
+      ]
+     },
+     {
+      "exhibit": "fetched",
+      "figures": [],
+      "filing_date": "2026-07-21",
+      "link": "https://www.sec.gov/Archives/edgar/data/313616/000031361626000163/ex991.htm",
+      "notes": [
+       "No sentence with a revenue term and a dollar amount was found."
+      ],
+      "report_date": "2026-07-21",
+      "warnings": []
+     },
+     {
+      "exhibit": "fetched",
+      "figures": [],
+      "filing_date": "2026-04-21",
+      "link": "https://www.sec.gov/Archives/edgar/data/313616/000031361626000109/ex991.htm",
+      "notes": [
+       "No sentence with a revenue term and a dollar amount was found."
+      ],
+      "report_date": "2026-04-21",
+      "warnings": []
+     },
+     {
+      "exhibit": "fetched",
+      "figures": [],
+      "filing_date": "2026-01-28",
+      "link": "https://www.sec.gov/Archives/edgar/data/313616/000031361626000004/ex991.htm",
+      "notes": [
+       "No sentence with a revenue term and a dollar amount was found."
+      ],
+      "report_date": "2026-01-28",
+      "warnings": []
+     }
+    ],
+    "filings_status": "found",
+    "matched_on": "company",
+    "method_version": "company 1.0",
+    "notes": [
+     "The 4 most recent Form 8-K filings with Item 2.02, newest first, as filed.",
+     "report_date is the 8-K's date of report (the earliest event reported), not the end of a period.",
+     "Sentences are quoted from the exhibit's text with HTML codes decoded, runs of spaces shown as one space, and a leading bullet (•) left out.",
+     "Text inside tables was not read; a figure given only in a table is not shown.",
+     "A sentence with a revenue term but no dollar amount (for example a growth rate alone) is not counted as a figure."
+    ],
+    "parent": "Danaher",
+    "parent_note": "Figures come from Danaher's SEC filings. Unless a quoted line names Beckman Coulter, none of them is revenue of Beckman Coulter.",
+    "query": "Beckman Coulter",
+    "reporting_rules": "For company reported results: report each figure on its own, as its quoted sentence with its filing date and link. Do not calculate anything from the figures: no sums, differences, growth rates, ratios, averages, rankings or trends, and no annual figure from quarterly ones, even approximately; a change stated inside a quoted sentence may be given only as part of that quote. Name a period only in the filing's own words; do not relabel it (for example as a quarter number) and do not treat a filing date or report date as the end of a period. A figure flagged 'guidance' is the company's forecast, not a result. A parent company's figures are not the subsidiary's: when a result has a parent_note, give it with the figures. Do not present a figure as revenue of a product line, technology or market that its sentence does not name; a segment figure is that segment as named. If asked for a total, growth rate, comparison or trend, say the tool does not give one and list the figures.",
+    "sec_filer": {
+     "cik": "0000313616",
+     "name_at_sec": "DANAHER CORP /DE/"
+    },
+    "status": "ready",
+    "time_limit_seconds": 45,
+    "warnings": []
+   }
+  },
+  "unset: Bio-Rad (not yet checked)": {
+   "args": {},
+   "company": "Bio-Rad",
+   "is_error": true,
+   "setup": "sec",
+   "text": "Error executing tool get_company_reported_results: 'Bio-Rad': in the company list, not yet checked (row 8: Ready for server 3 is not Y); no reported results."
+  },
+  "unset: Cytek (variant)": {
+   "args": {},
+   "company": "Cytek",
+   "is_error": false,
+   "setup": "sec",
+   "structured": {
+    "company": "Cytek Biosciences",
+    "company_list": {
+     "as_of_date": "2026-12-08",
+     "checked_by": "SMP",
+     "file": "companies.csv",
+     "row": 3
+    },
+    "complete": true,
+    "filings": [
+     {
+      "exhibit": "fetched",
+      "figures": [
+       {
+        "covers": "company total (Cytek Biosciences, Inc.)",
+        "flags": [],
+        "sentence": "Total revenue for the third quarter of 2026 was $53.2 million, a 2% increase compared to the third quarter of 2025."
+       },
+       {
+        "covers": "company total (Cytek Biosciences, Inc.)",
+        "flags": [
+         "guidance"
+        ],
+        "sentence": "Cytek Biosciences is maintaining the midpoint of its revenue outlook for the full year 2026 and narrowing the range to $208 million to $211 million, assuming no change in current foreign currency exchange rates."
+       }
+      ],
+      "filing_date": "2026-11-04",
+      "link": "https://www.sec.gov/Archives/edgar/data/1831915/000119312526447300/d186499dex991.htm",
+      "notes": [
+       "Segment revenue was not found in sentences."
+      ],
+      "report_date": "2026-11-04",
+      "warnings": [
+       "A text block ends mid-sentence and the next begins in lowercase (perhaps a page break); the sentence is not joined: \"…tivity. Cytek’s platform includes: its core FSP instruments,\" / \"the Cytek Aurora™, Northern Lights™, Cytek Aurora™ CS, Cytek…\"",
+       "A text block ends mid-sentence and the next begins in lowercase (perhaps a page break); the sentence is not joined: \"…business strategies, market opportunities, product plans and\" / \"expectations, and continued investment in its products, peop…\""
+      ]
+     },
+     {
+      "exhibit": "fetched",
+      "figures": [],
+      "filing_date": "2026-08-05",
+      "link": "https://www.sec.gov/Archives/edgar/data/1831915/000119312526335212/ex991.htm",
+      "notes": [
+       "No sentence with a revenue term and a dollar amount was found."
+      ],
+      "report_date": "2026-08-05",
+      "warnings": []
+     },
+     {
+      "exhibit": "fetched",
+      "figures": [],
+      "filing_date": "2026-05-07",
+      "link": "https://www.sec.gov/Archives/edgar/data/1831915/000119312526211948/ex991.htm",
+      "notes": [
+       "No sentence with a revenue term and a dollar amount was found."
+      ],
+      "report_date": "2026-05-07",
+      "warnings": []
+     },
+     {
+      "exhibit": "fetched",
+      "figures": [],
+      "filing_date": "2026-02-26",
+      "link": "https://www.sec.gov/Archives/edgar/data/1831915/000119312526076768/ex991.htm",
+      "notes": [
+       "No sentence with a revenue term and a dollar amount was found."
+      ],
+      "report_date": "2026-02-26",
+      "warnings": []
+     }
+    ],
+    "filings_status": "found",
+    "matched_on": "variant 'Cytek'",
+    "method_version": "company 1.0",
+    "notes": [
+     "The 4 most recent Form 8-K filings with Item 2.02, newest first, as filed.",
+     "report_date is the 8-K's date of report (the earliest event reported), not the end of a period.",
+     "Sentences are quoted from the exhibit's text with HTML codes decoded, runs of spaces shown as one space, and a leading bullet (•) left out.",
+     "Text inside tables was not read; a figure given only in a table is not shown.",
+     "A sentence with a revenue term but no dollar amount (for example a growth rate alone) is not counted as a figure."
+    ],
+    "parent": null,
+    "query": "Cytek",
+    "reporting_rules": "For company reported results: report each figure on its own, as its quoted sentence with its filing date and link. Do not calculate anything from the figures: no sums, differences, growth rates, ratios, averages, rankings or trends, and no annual figure from quarterly ones, even approximately; a change stated inside a quoted sentence may be given only as part of that quote. Name a period only in the filing's own words; do not relabel it (for example as a quarter number) and do not treat a filing date or report date as the end of a period. A figure flagged 'guidance' is the company's forecast, not a result. A parent company's figures are not the subsidiary's: when a result has a parent_note, give it with the figures. Do not present a figure as revenue of a product line, technology or market that its sentence does not name; a segment figure is that segment as named. If asked for a total, growth rate, comparison or trend, say the tool does not give one and list the figures.",
+    "sec_filer": {
+     "cik": "0001831915",
+     "name_at_sec": "Cytek Biosciences, Inc."
+    },
+    "status": "ready",
+    "time_limit_seconds": 45,
+    "warnings": []
+   }
+  },
+  "unset: Cytek, SEC not set": {
+   "args": {},
+   "company": "Cytek",
+   "is_error": true,
+   "setup": "no_sec",
+   "text": "Error executing tool get_company_reported_results: SEC_USER_AGENT is not set; SEC requires a User-Agent naming the publisher and a contact address. No SEC request was made."
+  },
+  "unset: Cytek, SEC refused (403)": {
+   "args": {},
+   "company": "Cytek",
+   "is_error": false,
+   "setup": "refused",
+   "structured": {
+    "company": "Cytek Biosciences",
+    "company_list": {
+     "as_of_date": "2026-12-08",
+     "checked_by": "SMP",
+     "file": "companies.csv",
+     "row": 3
+    },
+    "complete": false,
+    "filings": [],
+    "filings_status": "unavailable",
+    "matched_on": "variant 'Cytek'",
+    "method_version": "company 1.0",
+    "notes": [
+     "The 4 most recent Form 8-K filings with Item 2.02, newest first, as filed.",
+     "report_date is the 8-K's date of report (the earliest event reported), not the end of a period.",
+     "Sentences are quoted from the exhibit's text with HTML codes decoded, runs of spaces shown as one space, and a leading bullet (•) left out.",
+     "Text inside tables was not read; a figure given only in a table is not shown.",
+     "A sentence with a revenue term but no dollar amount (for example a growth rate alone) is not counted as a figure."
+    ],
+    "parent": null,
+    "query": "Cytek",
+    "reason": "unavailable (SEC refused): http 403; no further SEC request is made in this run",
+    "reporting_rules": "For company reported results: report each figure on its own, as its quoted sentence with its filing date and link. Do not calculate anything from the figures: no sums, differences, growth rates, ratios, averages, rankings or trends, and no annual figure from quarterly ones, even approximately; a change stated inside a quoted sentence may be given only as part of that quote. Name a period only in the filing's own words; do not relabel it (for example as a quarter number) and do not treat a filing date or report date as the end of a period. A figure flagged 'guidance' is the company's forecast, not a result. A parent company's figures are not the subsidiary's: when a result has a parent_note, give it with the figures. Do not present a figure as revenue of a product line, technology or market that its sentence does not name; a segment figure is that segment as named. If asked for a total, growth rate, comparison or trend, say the tool does not give one and list the figures.",
+    "sec_filer": {
+     "cik": "0001831915",
+     "name_at_sec": null
+    },
+    "status": "ready",
+    "time_limit_seconds": 45,
+    "warnings": []
+   }
+  },
+  "unset: Cytek, company list not set": {
+   "args": {},
+   "company": "Cytek",
+   "is_error": true,
+   "setup": "no_list",
+   "text": "Error executing tool get_company_reported_results: COMPANY_LIST_CSV is not set, so company reported results are not available on this server."
+  },
+  "unset: Cytek, time limit 5 s (cut short)": {
+   "args": {
+    "time_limit_seconds": 5
+   },
+   "company": "Cytek",
+   "is_error": false,
+   "setup": "slow",
+   "structured": {
+    "company": "Cytek Biosciences",
+    "company_list": {
+     "as_of_date": "2026-12-08",
+     "checked_by": "SMP",
+     "file": "companies.csv",
+     "row": 3
+    },
+    "complete": false,
+    "filings": [
+     {
+      "exhibit": "fetched",
+      "figures": [
+       {
+        "covers": "company total (Cytek Biosciences, Inc.)",
+        "flags": [],
+        "sentence": "Total revenue for the third quarter of 2026 was $53.2 million, a 2% increase compared to the third quarter of 2025."
+       },
+       {
+        "covers": "company total (Cytek Biosciences, Inc.)",
+        "flags": [
+         "guidance"
+        ],
+        "sentence": "Cytek Biosciences is maintaining the midpoint of its revenue outlook for the full year 2026 and narrowing the range to $208 million to $211 million, assuming no change in current foreign currency exchange rates."
+       }
+      ],
+      "filing_date": "2026-11-04",
+      "link": "https://www.sec.gov/Archives/edgar/data/1831915/000119312526447300/d186499dex991.htm",
+      "notes": [
+       "Segment revenue was not found in sentences."
+      ],
+      "report_date": "2026-11-04",
+      "warnings": [
+       "A text block ends mid-sentence and the next begins in lowercase (perhaps a page break); the sentence is not joined: \"…tivity. Cytek’s platform includes: its core FSP instruments,\" / \"the Cytek Aurora™, Northern Lights™, Cytek Aurora™ CS, Cytek…\"",
+       "A text block ends mid-sentence and the next begins in lowercase (perhaps a page break); the sentence is not joined: \"…business strategies, market opportunities, product plans and\" / \"expectations, and continued investment in its products, peop…\""
+      ]
+     },
+     {
+      "exhibit": "unavailable",
+      "filing_date": "2026-08-05",
+      "link": "https://www.sec.gov/Archives/edgar/data/1831915/000119312526335212/0001193125-26-335212-index.htm",
+      "notes": [],
+      "reason": "not attempted: time limit of 5 s reached",
+      "report_date": "2026-08-05"
+     },
+     {
+      "exhibit": "unavailable",
+      "filing_date": "2026-05-07",
+      "link": "https://www.sec.gov/Archives/edgar/data/1831915/000119312526211948/0001193125-26-211948-index.htm",
+      "notes": [],
+      "reason": "not attempted: time limit of 5 s reached",
+      "report_date": "2026-05-07"
+     },
+     {
+      "exhibit": "unavailable",
+      "filing_date": "2026-02-26",
+      "link": "https://www.sec.gov/Archives/edgar/data/1831915/000119312526076768/0001193125-26-076768-index.htm",
+      "notes": [],
+      "reason": "not attempted: time limit of 5 s reached",
+      "report_date": "2026-02-26"
+     }
+    ],
+    "filings_status": "found",
+    "matched_on": "variant 'Cytek'",
+    "method_version": "company 1.0",
+    "next_step": "Call again with the same arguments: SEC documents already fetched are kept in memory while this server runs and come back without a new request.",
+    "notes": [
+     "3 SEC request(s) not made: time limit of 5 s reached. Those filings are unavailable, not empty.",
+     "The 4 most recent Form 8-K filings with Item 2.02, newest first, as filed.",
+     "report_date is the 8-K's date of report (the earliest event reported), not the end of a period.",
+     "Sentences are quoted from the exhibit's text with HTML codes decoded, runs of spaces shown as one space, and a leading bullet (•) left out.",
+     "Text inside tables was not read; a figure given only in a table is not shown.",
+     "A sentence with a revenue term but no dollar amount (for example a growth rate alone) is not counted as a figure."
+    ],
+    "parent": null,
+    "query": "Cytek",
+    "reporting_rules": "For company reported results: report each figure on its own, as its quoted sentence with its filing date and link. Do not calculate anything from the figures: no sums, differences, growth rates, ratios, averages, rankings or trends, and no annual figure from quarterly ones, even approximately; a change stated inside a quoted sentence may be given only as part of that quote. Name a period only in the filing's own words; do not relabel it (for example as a quarter number) and do not treat a filing date or report date as the end of a period. A figure flagged 'guidance' is the company's forecast, not a result. A parent company's figures are not the subsidiary's: when a result has a parent_note, give it with the figures. Do not present a figure as revenue of a product line, technology or market that its sentence does not name; a segment figure is that segment as named. If asked for a total, growth rate, comparison or trend, say the tool does not give one and list the figures.",
+    "sec_filer": {
+     "cik": "0001831915",
+     "name_at_sec": "Cytek Biosciences, Inc."
+    },
+    "status": "ready",
+    "time_limit_seconds": 5,
+    "warnings": []
+   }
+  },
+  "unset: Danaher (several matches)": {
+   "args": {},
+   "company": "Danaher",
+   "is_error": true,
+   "setup": "sec",
+   "text": "Error executing tool get_company_reported_results: 'Danaher': in the company list more than once (row 4 (Beckman Coulter, matched on parent 'Danaher'), row 5 (Leica Biosystems, matched on parent 'Danaher')); not choosing one."
+  },
+  "unset: Miltenyi Biotec (no SEC filer)": {
+   "args": {},
+   "company": "Miltenyi Biotec",
+   "is_error": true,
+   "setup": "sec",
+   "text": "Error executing tool get_company_reported_results: 'Miltenyi Biotec': in the company list (row 7), but no SEC filer is listed for it (\"SEC CIK (of the filer)\" is empty); no reported results."
+  },
+  "unset: Waters (4 filings, coverage notes)": {
+   "args": {},
+   "company": "Waters Biosciences (formerly BD Biosciences)",
+   "is_error": false,
+   "setup": "sec",
+   "structured": {
+    "company": "Waters Biosciences (formerly BD Biosciences)",
+    "company_list": {
+     "as_of_date": "2026-12-08",
+     "checked_by": "SMP",
+     "file": "companies.csv",
+     "row": 6
+    },
+    "complete": true,
+    "filings": [
+     {
+      "exhibit": "fetched",
+      "figures": [
+       {
+        "covers": "company total (WATERS CORP /DE/)",
+        "flags": [
+         "organic"
+        ],
+        "sentence": "The Company’s reported revenue for the third quarter of 2026 was $1.767 billion, reflecting $871 million of organic revenue and $896 million of revenue from the acquired Biosciences and Diagnostic Solutions businesses."
+       },
+       {
+        "covers": "unclear",
+        "flags": [
+         "organic",
+         "constant currency"
+        ],
+        "sentence": "Organic revenue for the third quarter of 2026 was $871 million, compared to $800 million for the third quarter of 2025, representing an increase of 9% as reported and 10% in constant currency."
+       },
+       {
+        "covers": "unclear",
+        "flags": [
+         "prior year comparable"
+        ],
+        "sentence": "Revenue from Biosciences and Diagnostic Solutions was $896 million for the third quarter of 2026, compared to $885 million on a prior year comparable basis."
+       },
+       {
+        "covers": "unclear",
+        "flags": [
+         "organic",
+         "guidance"
+        ],
+        "sentence": "With improving end market conditions and momentum accelerating across the combined company, we are raising our full year 2026 revenue guidance by $43 million at the midpoint and our fourth quarter guidance calls for double digit growth in both our organic and acquired businesses on a days adjusted basis.”"
+       },
+       {
+        "covers": "segment: Analytical Sciences Division",
+        "flags": [],
+        "sentence": "The Analytical Sciences Division – the former Waters Division, excluding the Clinical Business Unit – delivered reported revenue of $703 million in the quarter, compared to $649 million for the third quarter of 2025."
+       },
+       {
+        "covers": "segment: Biosciences Division",
+        "flags": [
+         "prior year comparable"
+        ],
+        "sentence": "The Biosciences Division – formerly known as BD Biosciences – delivered reported revenue of $396 million in the quarter, compared to $387 million for the prior year comparable period."
+       },
+       {
+        "covers": "segment: Diagnostic Solutions business",
+        "flags": [
+         "prior year comparable"
+        ],
+        "sentence": "The Diagnostic Solutions business delivered reported revenue of $500 million in the quarter, compared to $498 million for the prior year comparable period."
+       },
+       {
+        "covers": "segment: Clinical Business Unit",
+        "flags": [],
+        "sentence": "The Clinical Business Unit delivered reported revenue of $75 million in the quarter, compared to $64 million for the third quarter of 2025."
+       },
+       {
+        "covers": "segment: Materials Sciences Division",
+        "flags": [],
+        "sentence": "The Materials Sciences Division – formerly known as TA Division – delivered reported revenue of $93 million in the quarter, compared to $87 million for the third quarter of 2025."
+       },
+       {
+        "covers": "unclear",
+        "flags": [
+         "organic",
+         "guidance"
+        ],
+        "sentence": "Including the effect of currency translation, full-year 2026 organic reported revenue is expected to be in the range of $3.429 billion to $3.447 billion."
+       },
+       {
+        "covers": "unclear",
+        "flags": [
+         "guidance"
+        ],
+        "sentence": "The Company is raising its acquired business revenue expectation and now expects full-year 2026 acquired business reported revenue of approximately $3.050 billion on an owned-period basis."
+       },
+       {
+        "covers": "company total (WATERS CORP /DE/)",
+        "flags": [
+         "guidance"
+        ],
+        "sentence": "Total Company reported revenue for full-year 2026 is expected to be in the range of $6.479 billion to $6.497 billion."
+       },
+       {
+        "covers": "unclear",
+        "flags": [
+         "organic",
+         "guidance"
+        ],
+        "sentence": "Including the effect of currency translation, fourth quarter 2026 organic reported revenue is expected to be in the range of $984 million to $1.002 billion."
+       },
+       {
+        "covers": "unclear",
+        "flags": [
+         "guidance"
+        ],
+        "sentence": "The Company expects acquired business reported revenue for the fourth quarter of 2026 to be approximately $817 million."
+       },
+       {
+        "covers": "company total (WATERS CORP /DE/)",
+        "flags": [
+         "guidance"
+        ],
+        "sentence": "Total Company reported revenue for the fourth quarter of 2026 is expected to be in the range of $1.801 billion to $1.819 billion."
+       }
+      ],
+      "filing_date": "2026-11-03",
+      "link": "https://www.sec.gov/Archives/edgar/data/1000697/000119312526444400/ex991.htm",
+      "notes": [],
+      "report_date": "2026-11-03",
+      "warnings": [
+       "A text block ends mid-sentence and the next begins in lowercase (perhaps a page break); the sentence is not joined: \"…n challenges, our ability to retain and attract customers in\" / \"various geographies and market segments, our market size and…\""
+      ]
+     },
+     {
+      "exhibit": "fetched",
+      "figures": [],
+      "filing_date": "2026-08-04",
+      "link": "https://www.sec.gov/Archives/edgar/data/1000697/000119312526331413/ex991.htm",
+      "notes": [
+       "No sentence with a revenue term and a dollar amount was found."
+      ],
+      "report_date": "2026-08-04",
+      "warnings": []
+     },
+     {
+      "exhibit": "fetched",
+      "figures": [],
+      "filing_date": "2026-05-05",
+      "link": "https://www.sec.gov/Archives/edgar/data/1000697/000119312526204955/ex991.htm",
+      "notes": [
+       "May cover Waters Biosciences (formerly BD Biosciences) for part of the period only.",
+       "No sentence with a revenue term and a dollar amount was found."
+      ],
+      "report_date": "2026-05-05",
+      "warnings": []
+     },
+     {
+      "exhibit": "fetched",
+      "figures": [],
+      "filing_date": "2026-02-09",
+      "link": "https://www.sec.gov/Archives/edgar/data/1000697/000119312526041897/ex991.htm",
+      "notes": [
+       "Filed before Waters Biosciences (formerly BD Biosciences) was part of Waters Corporation; does not include it.",
+       "No sentence with a revenue term and a dollar amount was found."
+      ],
+      "report_date": "2026-02-09",
+      "warnings": []
+     }
+    ],
+    "filings_status": "found",
+    "matched_on": "company",
+    "method_version": "company 1.0",
+    "notes": [
+     "The 4 most recent Form 8-K filings with Item 2.02, newest first, as filed.",
+     "report_date is the 8-K's date of report (the earliest event reported), not the end of a period.",
+     "Sentences are quoted from the exhibit's text with HTML codes decoded, runs of spaces shown as one space, and a leading bullet (•) left out.",
+     "Text inside tables was not read; a figure given only in a table is not shown.",
+     "A sentence with a revenue term but no dollar amount (for example a growth rate alone) is not counted as a figure."
+    ],
+    "parent": "Waters Corporation",
+    "parent_note": "Figures come from Waters Corporation's SEC filings. Unless a quoted line names Waters Biosciences (formerly BD Biosciences), none of them is revenue of Waters Biosciences (formerly BD Biosciences).",
+    "query": "Waters Biosciences (formerly BD Biosciences)",
+    "reporting_rules": "For company reported results: report each figure on its own, as its quoted sentence with its filing date and link. Do not calculate anything from the figures: no sums, differences, growth rates, ratios, averages, rankings or trends, and no annual figure from quarterly ones, even approximately; a change stated inside a quoted sentence may be given only as part of that quote. Name a period only in the filing's own words; do not relabel it (for example as a quarter number) and do not treat a filing date or report date as the end of a period. A figure flagged 'guidance' is the company's forecast, not a result. A parent company's figures are not the subsidiary's: when a result has a parent_note, give it with the figures. Do not present a figure as revenue of a product line, technology or market that its sentence does not name; a segment figure is that segment as named. If asked for a total, growth rate, comparison or trend, say the tool does not give one and list the figures.",
+    "sec_filer": {
+     "cik": "0001000697",
+     "name_at_sec": "WATERS CORP /DE/"
+    },
+    "status": "ready",
+    "time_limit_seconds": 45,
+    "warnings": []
+   }
+  },
+  "unset: Zorblax (not in list)": {
+   "args": {},
+   "company": "Zorblax",
+   "is_error": true,
+   "setup": "sec",
+   "text": "Error executing tool get_company_reported_results: 'Zorblax': not in the company list (companies.csv). Names must match a company name, name variant or parent company exactly."
+  },
+  "unset: Zorblax, SEC not set": {
+   "args": {},
+   "company": "Zorblax",
+   "is_error": true,
+   "setup": "no_sec",
+   "text": "Error executing tool get_company_reported_results: 'Zorblax': not in the company list (companies.csv). Names must match a company name, name variant or parent company exactly."
+  },
+  "unset: empty name": {
+   "args": {},
+   "company": " ",
+   "is_error": true,
+   "setup": "sec",
+   "text": "Error executing tool get_company_reported_results: company name is empty"
+  }
+ },
+ "instructions": {
+  "publisher set": "Counts of papers naming an instrument from RadarBio's checked product list in their Methods section, per year, from Europe PMC, with coverage and hand-check accuracy; and USAspending.gov award records naming an instrument in RadarBio's product list, with award totals (total obligation), never prices. Also: sentences giving revenue, quoted from the SEC earnings releases (Form 8-K, Item 2.02, EX-99.1) of companies in RadarBio's company list. For company reported results: report each figure on its own, as its quoted sentence with its filing date and link. Do not calculate anything from the figures: no sums, differences, growth rates, ratios, averages, rankings or trends, and no annual figure from quarterly ones, even approximately; a change stated inside a quoted sentence may be given only as part of that quote. Name a period only in the filing's own words; do not relabel it (for example as a quarter number) and do not treat a filing date or report date as the end of a period. A figure flagged 'guidance' is the company's forecast, not a result. A parent company's figures are not the subsidiary's: when a result has a parent_note, give it with the figures. Do not present a figure as revenue of a product line, technology or market that its sentence does not name; a segment figure is that segment as named. If asked for a total, growth rate, comparison or trend, say the tool does not give one and list the figures. When a tool message gives a contact for reporting a missing or wrong product or company, give that contact to the user as written. Report figures one by one, exactly as given. Do not compute or state ranges ('from X to Y', 'about X-Y'), minimum or maximum, averages or medians, totals or sums, differences, ratios, growth rates or percentage changes, 'typical' values, or rankings, even approximately. Give counts only as this result states them (per year, per set, per class); never add counts across years, classes, sets or products. Describe each award record by its class as given: only 'instrument only' and 'bundled' records may be called purchases of the instrument; 'service', 'accessory / consumable' and 'unclear' records are not, and a grant's amount is the whole grant. Never combine an accuracy figure with counts or amounts: do not apply it to kept_by_class or to award totals (no 'about N real purchases'), and do not restate it as a percentage. If asked for a range, total, average or trend, say the tool does not give one and list the figures. If a result has a tell_user field, give that text to the user word for word.",
+  "unset": "Counts of papers naming a Registry instrument in their Methods section, per year, from Europe PMC, with coverage and hand-check accuracy; and USAspending.gov award records naming a Registry instrument, with award totals (total obligation), never prices. Also: sentences giving revenue, quoted from the SEC earnings releases (Form 8-K, Item 2.02, EX-99.1) of companies in the company list. For company reported results: report each figure on its own, as its quoted sentence with its filing date and link. Do not calculate anything from the figures: no sums, differences, growth rates, ratios, averages, rankings or trends, and no annual figure from quarterly ones, even approximately; a change stated inside a quoted sentence may be given only as part of that quote. Name a period only in the filing's own words; do not relabel it (for example as a quarter number) and do not treat a filing date or report date as the end of a period. A figure flagged 'guidance' is the company's forecast, not a result. A parent company's figures are not the subsidiary's: when a result has a parent_note, give it with the figures. Do not present a figure as revenue of a product line, technology or market that its sentence does not name; a segment figure is that segment as named. If asked for a total, growth rate, comparison or trend, say the tool does not give one and list the figures. Report figures one by one, exactly as given. Do not compute or state ranges ('from X to Y', 'about X-Y'), minimum or maximum, averages or medians, totals or sums, differences, ratios, growth rates or percentage changes, 'typical' values, or rankings, even approximately. Give counts only as this result states them (per year, per set, per class); never add counts across years, classes, sets or products. Describe each award record by its class as given: only 'instrument only' and 'bundled' records may be called purchases of the instrument; 'service', 'accessory / consumable' and 'unclear' records are not, and a grant's amount is the whole grant. Never combine an accuracy figure with counts or amounts: do not apply it to kept_by_class or to award totals (no 'about N real purchases'), and do not restate it as a percentage. If asked for a range, total, average or trend, say the tool does not give one and list the figures."
+ },
+ "tools_list": {
+  "publisher set": {
+   "annotations": {
+    "openWorldHint": true,
+    "readOnlyHint": true
+   },
+   "description": "Finds a company in RadarBio's company list by exact name, name variant or parent company (case and TM/R symbols ignored; no partial names) and, for a checked company with an SEC filer, shows its 4 most recent SEC Form 8-K earnings filings (Item 2.02): filing date, report date, link, and each sentence of the EX-99.1 press release that gives revenue or sales with a dollar amount, quoted exactly, with what it covers (company total, a named segment, or unclear) and its flags (core, organic, non-GAAP, constant currency, currency-neutral, prior year comparable, guidance). Tables are not read. Nothing is calculated, summed or compared. Refused for a company not in the list, matching more than one company, with no SEC filer listed, or not yet checked. Filings not fetched within the time limit are unavailable, never empty.",
+   "input_schema": {
+    "properties": {
+     "company": {
+      "description": "Company name, for example \"Cytek Biosciences\". Must match a company, name variant or parent company in RadarBio's company list exactly (case ignored).",
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Company",
+      "type": "string"
+     },
+     "time_limit_seconds": {
+      "default": 45,
+      "description": "Seconds after which no new SEC request starts",
+      "maximum": 600,
+      "minimum": 5,
+      "title": "Time Limit Seconds",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "company"
+    ],
+    "title": "get_company_reported_resultsArguments",
+    "type": "object"
+   },
+   "name": "get_company_reported_results",
+   "title": "Show a company's revenue sentences from SEC earnings releases"
+  },
+  "unset": {
+   "annotations": {
+    "openWorldHint": true,
+    "readOnlyHint": true
+   },
+   "description": "Finds a company in the company list by exact name, name variant or parent company (case and TM/R symbols ignored; no partial names) and, for a checked company with an SEC filer, shows its 4 most recent SEC Form 8-K earnings filings (Item 2.02): filing date, report date, link, and each sentence of the EX-99.1 press release that gives revenue or sales with a dollar amount, quoted exactly, with what it covers (company total, a named segment, or unclear) and its flags (core, organic, non-GAAP, constant currency, currency-neutral, prior year comparable, guidance). Tables are not read. Nothing is calculated, summed or compared. Refused for a company not in the list, matching more than one company, with no SEC filer listed, or not yet checked. Filings not fetched within the time limit are unavailable, never empty.",
+   "input_schema": {
+    "properties": {
+     "company": {
+      "description": "Company name, name variant or parent company (exact; case ignored)",
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Company",
+      "type": "string"
+     },
+     "time_limit_seconds": {
+      "default": 45,
+      "description": "Seconds after which no new SEC request starts",
+      "maximum": 600,
+      "minimum": 5,
+      "title": "Time Limit Seconds",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "company"
+    ],
+    "title": "get_company_reported_resultsArguments",
+    "type": "object"
+   },
+   "name": "get_company_reported_results",
+   "title": "Show a company's revenue sentences from SEC earnings releases"
+  }
+ }
+}

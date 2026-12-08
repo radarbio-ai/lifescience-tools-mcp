@@ -6,9 +6,11 @@ Rules (decided 2026-12-07/08):
   pre-announcement counts like any other). Each result carries filing date and report date.
 - filings.recent only: the overflow files listed in filings.files are not fetched.
 - Exhibit: the EX-99.1 row of the filing index, linked under this filing's own folder.
-- Filer check: SEC's "name" compared exactly with the row's "SEC filer name"; a mismatch is a
-  warning. "" and None in that column are the same: no value, no check.
-- "Filer covers this business from" is carried on the result; nothing else (Part 3).
+- Filer check: SEC's "name" compared exactly with the row's "SEC filer name"; a mismatch (or no
+  name from SEC) is a warning. "" and None in that column are the same: no value, no check.
+- "Filer covers this business from" is carried on the result, with the accession of the first
+  Item 2.02 8-K filed after it (by filing date, from the whole recent list, not only the four
+  chosen; Part 4). A value that is not a YYYY-MM-DD date has no first filing after it.
 
 Company status: "found" | "nothing_found" (SEC answered: no such filing) |
 "unavailable" (the call failed) | "rejected" (local check; no request made).
@@ -16,6 +18,7 @@ Company status: "found" | "nothing_found" (SEC answered: no such filing) |
 
 from __future__ import annotations
 
+import datetime as dt
 import html as html_lib
 import re
 from dataclasses import dataclass, field
@@ -70,6 +73,9 @@ class CompanyFilings:
     sec_name: str | None = None
     warnings: list[str] = field(default_factory=list)
     filer_covers_from: str | None = None
+    # accession of the earliest Item 2.02 8-K filed after filer_covers_from (it may not be
+    # among the chosen filings); None when there is none or the value is not a date
+    first_filing_after_covers_from: str | None = None
     filings: list[FilingResult] = field(default_factory=list)
     # True when every chosen filing was attempted (a 404 on one still counts as attempted);
     # also True for nothing_found. False for unavailable / rejected, and for "found" when
@@ -93,7 +99,9 @@ def _recent(data: object) -> dict[str, list]:
     return cols
 
 
-def earnings_filings(data: dict, *, limit: int = settings.FILINGS_PER_COMPANY) -> list[Filing]:
+def earnings_filings(data: dict, *,
+                     limit: int | None = settings.FILINGS_PER_COMPANY) -> list[Filing]:
+    """The Item 2.02 8-Ks, newest first by acceptance time; the first `limit` (None: all)."""
     # filings.recent only; overflow files (filings.files) not fetched. SEC keeps at least a
     # year of filings in recent, far more than the 4 earnings 8-Ks needed.
     cols = _recent(data)
@@ -156,8 +164,36 @@ def filer_name_warning(sec_name: str | None, row_value: str | None) -> str | Non
         return None
     if sec_name == row_value:
         return None
-    return (f"SEC names this filer {sec_name!r}; the list's \"SEC filer name\" is "
-            f"{row_value!r}. The filings are those of the CIK given.")
+    if not sec_name:
+        return (f"SEC's filing list gives no filer name, so it could not be checked against "
+                f"{row_value!r}. The filings shown are those of the CIK given.")
+    return (f"SEC gives this filer's name as {sec_name!r}, not {row_value!r} as expected. The "
+            "filings shown are those of the CIK given.")
+
+
+# ---- "Filer covers this business from" -----------------------------------------------------------
+
+_ISO_DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
+
+
+def iso_date(value: str | None) -> str | None:
+    """value when it is a real YYYY-MM-DD date, else None."""
+    if not value or not _ISO_DATE.fullmatch(value):
+        return None
+    try:
+        dt.date.fromisoformat(value)
+    except ValueError:
+        return None
+    return value
+
+
+def first_filing_after(filings: list[Filing], covers_from: str | None) -> str | None:
+    """Accession of the earliest filing (by filing date) filed after covers_from."""
+    day = iso_date(covers_from)
+    if day is None:
+        return None
+    after = [f for f in filings if iso_date(f.filing_date) and f.filing_date > day]
+    return min(after, key=lambda f: (f.filing_date, f.accepted)).accession if after else None
 
 
 # ---- one company ------------------------------------------------------------------------------
@@ -186,10 +222,12 @@ def fetch_company_filings(edgar: Edgar, company: Company) -> CompanyFilings:
         out.status, out.reason = sub.status, sub.reason
         return out
     try:
-        chosen = earnings_filings(sub.value)
+        every = earnings_filings(sub.value, limit=None)
     except ValueError as exc:
         out.status, out.reason = UNAVAILABLE, f"unexpected answer from SEC: {exc}"
         return out
+    chosen = every[:settings.FILINGS_PER_COMPANY]
+    out.first_filing_after_covers_from = first_filing_after(every, company.filer_covers_from)
     out.sec_name = sub.value.get("name")
     if (w := filer_name_warning(out.sec_name, company.sec_filer_name)) is not None:
         out.warnings.append(w)

@@ -40,7 +40,7 @@ READY = "Ready for server 3? - formula"
 LEGAL = "Legal entity names (as on government awards)"
 
 BECKMAN_NOTE = ("Figures come from Danaher's SEC filings. Unless a quoted line names Beckman "
-                "Coulter, none of them is Beckman Coulter's revenue.")
+                "Coulter, none of them is revenue of Beckman Coulter.")
 
 
 def row(company, *, parent="", variants="", cik="", ready="Y", **extra):
@@ -436,7 +436,7 @@ def test_parent_note_uses_cells_as_cleaned(tmp_path):
     path = write_csv(tmp_path / "c.csv", [row("Acme™ Bio", parent=" Big  Co ", cik="7")])
     r = lookup_company("acme bio", load_companies(path).companies)
     assert r.parent_note == ("Figures come from Big Co's SEC filings. Unless a quoted line names "
-                             "Acme Bio, none of them is Acme Bio's revenue.")
+                             "Acme Bio, none of them is revenue of Acme Bio.")
 
 
 @pytest.mark.parametrize("cik,ready,status", [("", "Y", "no_sec_filer"),
@@ -446,7 +446,7 @@ def test_parent_note_also_when_not_ready(tmp_path, cik, ready, status):
     r = lookup_company("Big Co", load_companies(path).companies)
     assert r.status == status
     assert r.parent_note == ("Figures come from Big Co's SEC filings. Unless a quoted line names "
-                             "Acme Bio, none of them is Acme Bio's revenue.")
+                             "Acme Bio, none of them is revenue of Acme Bio.")
 
 
 def test_no_parent_note_when_not_in_list():

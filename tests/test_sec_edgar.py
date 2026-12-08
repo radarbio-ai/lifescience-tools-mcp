@@ -225,3 +225,60 @@ def test_bad_accession_or_filename_rejected_without_request(clock, accession, fi
     if filename == "x.htm":
         assert e.index("1831915", accession).status == "rejected"
     assert fake.requests == []
+
+
+# ---- time-limit hook (Part 4): before_call, asked before each SEC request ----------------------
+
+def _edgar_with(fake, clock, before_call, cache=None):
+    from .conftest import make_http
+    http = make_http(fake, clock, rate_per_sec=2.0, max_retries=2, user_agent=UA)
+    return edgar.Edgar(http, cache, before_call=before_call)
+
+
+def test_before_call_reason_means_unavailable_and_no_request(clock):
+    fake = FakeSEC()
+    asked = []
+    e = _edgar_with(fake, clock, lambda what: asked.append(what) or "not attempted: test stop")
+    r = e.submissions(CYTEK_CIK10)
+    assert (r.status, r.value, r.reason) == ("unavailable", None, "not attempted: test stop")
+    assert fake.requests == [] and asked == [SUBMISSIONS.format(CYTEK_CIK10)]
+    assert e.refused is False
+
+
+def test_before_call_none_goes_ahead_once_per_request(clock):
+    fake = FakeSEC()
+    asked = []
+    e = _edgar_with(fake, clock, lambda what: asked.append(what) or None)
+    assert e.submissions(CYTEK_CIK10).status == "fetched"
+    assert e.index("1831915", CYTEK_LATEST).status == "fetched"
+    assert asked == fake.urls and len(asked) == 2
+
+
+def test_before_call_not_asked_for_a_cache_hit(clock, memory_cache):
+    make_edgar(FakeSEC(), clock, memory_cache).submissions(CYTEK_CIK10)
+    asked = []
+    fake = FakeSEC()
+    e = _edgar_with(fake, clock, lambda what: asked.append(what) or "stop", memory_cache)
+    r = e.submissions(CYTEK_CIK10)
+    assert r.status == "fetched" and r.from_cache and asked == [] and fake.requests == []
+
+
+def test_before_call_not_asked_after_sec_refused(clock):
+    fake = FakeSEC({SUBMISSIONS.format(CYTEK_CIK10): httpx.Response(403, text="made-up")})
+    asked = []
+    e = _edgar_with(fake, clock, lambda what: asked.append(what) or None)
+    e.submissions(CYTEK_CIK10)
+    r = e.index("1831915", CYTEK_LATEST)
+    assert r.reason == edgar.REFUSED_EARLIER and len(asked) == 1
+
+
+def test_before_call_not_asked_for_a_rejected_request(clock):
+    asked = []
+    e = _edgar_with(FakeSEC(), clock, lambda what: asked.append(what) or None)
+    assert e.submissions("CIK123").status == "rejected" and asked == []
+
+
+def test_edgar_without_before_call_unchanged(clock):
+    fake = FakeSEC()
+    e = edgar.Edgar(make_edgar(fake, clock).http)
+    assert e.submissions(CYTEK_CIK10).status == "fetched"

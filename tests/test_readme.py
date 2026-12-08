@@ -112,3 +112,17 @@ def test_env_example_and_readme_have_publisher_vars():
                    "give that contact to the user as written",
                    "Unchanged: server instructions,"):
         assert phrase in README, phrase
+
+
+def test_readme_company_results_section():
+    """Part 4: get_company_reported_results is described, with its settings and rules."""
+    from .company_fakes import COMPANY_RULES, CONTACT_RULE_NEW
+    assert "## Company reported results" in README
+    for phrase in ("`get_company_reported_results`", 'method "company 1.0"',
+                   "`COMPANY_LIST_CSV`", "`SEC_USER_AGENT`", "`SEC_RATE_LIMIT`",
+                   "`LSTOOLS_LIVE_SEC_USER_AGENT`", "Item 2.02", "EX-99.1", "`report_date`",
+                   "not the end of a period", "`parent_note`",
+                   "To report a missing or wrong company, contact <name> (<contact>).",
+                   COMPANY_RULES, CONTACT_RULE_NEW):
+        assert phrase in README, phrase
+    assert "flow cytometry revenue" not in README.lower()

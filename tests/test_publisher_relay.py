@@ -26,6 +26,7 @@ from adoption_mcp import tools
 from adoption_mcp.server import build_server
 
 from . import test_price_tool as price_t
+from .company_fakes import COMPANY_TEXT_PUBLIC
 from .test_mcp_server import call, env_dirs, make_deps, save_sample_json, text  # noqa: F401
 from .test_product_type import typed_dirs  # noqa: F401
 from .test_publisher import (
@@ -211,7 +212,8 @@ def test_instructions_carry_the_tell_user_rule_only_when_contactable(env_dirs):
     with_rules = build_server(publisher(base)).instructions
     assert with_rules.count(TELL_USER_RULE) == 1
     assert with_rules.endswith(RULES_WITH_TELL)
-    assert with_rules == PUBLIC_SERVER_TEXT + " " + RULE + " " + RULES_WITH_TELL
+    assert with_rules == (PUBLIC_SERVER_TEXT + " " + COMPANY_TEXT_PUBLIC + " " + RULE + " "
+                          + RULES_WITH_TELL)
 
 
 async def test_tell_user_rule_reaches_the_client(env_dirs):

@@ -28,6 +28,8 @@ from adoption_mcp.server import build_server
 from instrument_adoption import settings
 
 from . import test_price_tool as price_t
+from .company_fakes import DESCRIPTION_PUBLIC as COMPANY_DESCRIPTION_PUBLIC
+from .company_fakes import TITLE as COMPANY_TITLE
 from .conftest import FakeUSAspending, detail_body, search_row
 from .test_mcp_server import (  # noqa: F401 (env_dirs: fixture)
     call,
@@ -386,6 +388,7 @@ DESCRIPTIONS = {
         "and the award total (total obligation) for non-service records. Award totals are not "
         "prices; nothing is summed, averaged or ranked. Sibling models are excluded and "
         "counted. Lists not fetched within the time limit are unavailable, never 0."),
+    "get_company_reported_results": COMPANY_DESCRIPTION_PUBLIC,
 }
 TITLES = {
     "lookup_registry_product": f"Look up a product in {PLIST}",
@@ -393,6 +396,7 @@ TITLES = {
     "get_adoption_evidence": "Show a saved hand-check sample",
     "compare_platforms": "Compare platforms side by side",
     "get_price_evidence": "Show USAspending award records for an instrument",
+    "get_company_reported_results": COMPANY_TITLE,
 }
 
 

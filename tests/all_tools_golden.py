@@ -17,6 +17,11 @@ error results as their text (structured content is None).
 Regenerate (only when a change to unset output is intended; without --write it refuses
 and writes nothing):
     uv run python -m tests.all_tools_golden --write
+
+Before regenerating for get_company_reported_results (Part 4), check that the new output only
+ADDS to the golden file (every case identical, tools/list and instructions grown by the
+company tool and text only); prints three results and writes nothing:
+    uv run python -m tests.all_tools_golden --check-additions
 """
 
 from __future__ import annotations
@@ -255,7 +260,38 @@ def _block_sockets() -> None:
     socket.create_connection = blocked
 
 
+COMPANY_TOOL = "get_company_reported_results"
+
+
+def additions_only(old: dict, new: dict, company_text: str) -> dict[str, bool]:
+    """The three checks that new differs from old only by the company tool and its text."""
+    return {
+        "cases identical": new["cases"] == old["cases"],
+        "tools_list without the company tool == old tools_list":
+            [t for t in new["tools_list"] if t["name"] != COMPANY_TOOL] == old["tools_list"],
+        "instructions without the company text == old instructions":
+            new["instructions"].replace(" " + company_text, "", 1) == old["instructions"],
+    }
+
+
+def check_additions() -> int:
+    from .company_fakes import COMPANY_TEXT_UNSET
+
+    _block_sockets()
+    old = json.loads(GOLDEN.read_text(encoding="utf-8"))
+    with tempfile.TemporaryDirectory() as tmp:
+        new = anyio.run(capture, Path(tmp))
+    results = additions_only(old, new, COMPANY_TEXT_UNSET)
+    for check, ok in results.items():
+        print(f"{'PASS' if ok else 'FAIL'}  {check}")
+    print(f"(company tool listed now: {any(t['name'] == COMPANY_TOOL for t in new['tools_list'])};"
+          f" company text in instructions now: {COMPANY_TEXT_UNSET in new['instructions']})")
+    return 0 if all(results.values()) else 1
+
+
 def main(argv: list[str]) -> int:
+    if argv == ["--check-additions"]:
+        return check_additions()
     if argv != ["--write"]:
         print(f"refusing to overwrite {GOLDEN.name}: run with --write (only when a change to "
               "unset output is intended)", file=sys.stderr)

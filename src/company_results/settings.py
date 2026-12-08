@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+# Method of get_company_reported_results (filing choice + extraction rules), shown in results.
+METHOD_VERSION = "company 1.0"
+
 # Path to the CSV exported from the company list sheet. No default, no sample fallback.
 ENV_COMPANIES_CSV = "COMPANY_LIST_CSV"
 
