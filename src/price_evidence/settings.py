@@ -59,8 +59,16 @@ AMOUNT_NOTE = ("Award totals come from the award detail endpoint (total_obligati
                "search's 'Award Amount' and 'base and all options' are not used.")
 NAMES_CHECKED = "names checked"
 NAMES_NOT_CHECKED = "names not yet checked"
-WHY_BARE = ("ambiguous name (Ambiguous = Y): only multi-word terms are searched, as in "
-            "STRICT")
+WHY_BARE = ("ambiguous name: the product name and one-word variants are not searched on "
+            "their own")
+ALL_BARE_REASON = ("rejected (local check): no term to search; every name of this product is "
+                   "an ambiguous name, which is not searched on its own")
+# excluded.must_appear_missing.status (decided 2026-12-07). "applied" only when at least one
+# record reached the check; the row's own reason comes before "no record reached this check".
+MUST_APPEAR_APPLIED = "applied"
+MUST_APPEAR_NOT_AMBIGUOUS = "not applied: the name is not ambiguous"
+MUST_APPEAR_NO_TERM = "not applied: no must-appear term is listed for this ambiguous name"
+MUST_APPEAR_NO_RECORD = "not applied: no record reached this check"
 INSTRUMENT = "Instrument"
 CALL_AGAIN = ("Call again with the same arguments: lists and award totals already fetched "
               "are cached and come back without a new request. A list over the page cap "

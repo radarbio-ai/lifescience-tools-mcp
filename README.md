@@ -447,8 +447,9 @@ repository. `.mcp.json` and `.claude/settings.local.json` are in `.gitignore`.
   term comes first: 0 gives "nothing found" with no search, and more than 1,000
   awards (10 pages of 100) makes the list incomplete with no records.
 - **Terms:** the row's name and variants (TM/R symbols already removed). For
-  `Ambiguous = Y` rows only multi-word terms are sent, as in STRICT; bare names
-  are listed under `terms_not_sent`. A term that contains a shorter term of the
+  `Ambiguous = Y` rows the product name and one-word variants (bare names) are
+  not sent on their own, as in STRICT; they are listed under `terms_not_sent`.
+  A term that contains a shorter term of the
   same row is not sent (`terms_covered`, with `covered_by`).
 - **Local checks:** USAspending matches the last word as a prefix, so each
   record must contain a searched term as whole words, in order, or it is
@@ -456,7 +457,14 @@ repository. `.mcp.json` and `.claude/settings.local.json` are in `.gitignore`.
   digits, so "AURORA CS5-LASER" contains "Cytek Aurora CS" (a term ending in a
   digit still needs a word break: "A5" is not in "A50" or "A5SE").
   `matched_terms` uses the same match. Ambiguous rows also need a "Must appear
-  with" term. Records naming a **sibling** (another Registry row whose name or a
+  with" term. `excluded.must_appear_missing.status` says whether this check ran:
+  "applied" (at least one record reached it; `must_appear_with` is then listed),
+  "not applied: the name is not ambiguous",
+  "not applied: no must-appear term is listed for this ambiguous name", or
+  "not applied: no record reached this check" (nothing found, every record
+  excluded as `prefix_only`, or only rows without an award ID). The row's own
+  reason comes first. `count` and `award_ids` are as before.
+  Records naming a **sibling** (another Registry row whose name or a
   variant contains one of this row's names as whole words, e.g. Aurora CS for
   Aurora) are excluded as
   `sibling_model`, even when they also name this row (a purchase of an Aurora

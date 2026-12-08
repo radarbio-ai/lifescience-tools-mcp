@@ -1,8 +1,9 @@
 """Price evidence for one Registry row: USAspending award records that name it.
 
 Steps, per award group (contracts and grants, separate lists):
-  1. Terms: the row's name and variants. Ambiguous = Y rows send only multi-word terms
-     (bare names are listed as not sent). A term containing a shorter term of the row is
+  1. Terms: the row's name and variants. Ambiguous = Y rows do not send the product name
+     or one-word variants on their own (bare names, listed as not sent). A term containing
+     a shorter term of the row is
      not sent (its records are a subset); it is listed with covered_by.
   2. One count call per term, then the paged search (skipped when the count is 0, or
      over the page cap, which makes the list incomplete with no records).
@@ -12,6 +13,8 @@ Steps, per award group (contracts and grants, separate lists):
      every word of one of the row's terms must be in the title (grant_title: the text
      before the first " - "), else "named_in_abstract_only". Excluded records
      are counted and their award IDs listed; they are never silently dropped.
+     must_appear_missing.status says whether the "Must appear with" check ran (see
+     _must_appear_status); its terms are listed only when it did.
   4. Each kept record is classified (rules; grants on the title only; measured accuracy
      is in class_accuracy, added by the tool wrapper)
      and flagged. Its award total is total_obligation from the award detail, fetched
@@ -109,12 +112,33 @@ def _agency(row: dict) -> str | None:
     return top or sub
 
 
-def _empty_excluded(product: Product) -> dict:
+def _empty_excluded() -> dict:
     return {"sibling_model": {"count": 0, "award_ids": [], "siblings": []},
             "prefix_only": {"count": 0, "award_ids": []},
-            "must_appear_missing": {"count": 0, "award_ids": [],
-                                    "must_appear_with": list(product.must_appear_with)},
+            "must_appear_missing": {"count": 0, "award_ids": []},
             "named_in_abstract_only": {"count": 0, "award_ids": []}}
+
+
+def _must_appear_status(product: Product, reached: int) -> str:
+    """Whether the "Must appear with" check ran (as must_appear_ok applies it): only for an
+    Ambiguous = Y row with terms, and only when at least one record reached the check. The
+    row's own reason comes first."""
+    if not product.ambiguous:
+        return settings.MUST_APPEAR_NOT_AMBIGUOUS
+    if not product.must_appear_with:
+        return settings.MUST_APPEAR_NO_TERM
+    if not reached:
+        return settings.MUST_APPEAR_NO_RECORD
+    return settings.MUST_APPEAR_APPLIED
+
+
+def _must_appear_block(product: Product, block: dict, reached: int) -> dict:
+    """status, count, award_ids, and must_appear_with only when the check was applied."""
+    status = _must_appear_status(product, reached)
+    out = {"status": status, **block}
+    if status == settings.MUST_APPEAR_APPLIED:
+        out["must_appear_with"] = list(product.must_appear_with)
+    return out
 
 
 def _title_terms(product: Product) -> list[str]:
@@ -229,8 +253,9 @@ def _group_list(group: str, term_outcomes: list[ListOutcome], product: Product,
     for o in term_outcomes:
         for row in o.records:
             merged.setdefault(row["generated_internal_id"], row)
-    excluded = _empty_excluded(product)
+    excluded = _empty_excluded()
     records: list[dict] = []
+    reached_must_appear = 0  # records that got as far as the must-appear check
     for row in merged.values():
         desc = row.get("Description") or ""
         aid = row.get("Award ID")
@@ -238,6 +263,7 @@ def _group_list(group: str, term_outcomes: list[ListOutcome], product: Product,
             excluded["prefix_only"]["count"] += 1
             excluded["prefix_only"]["award_ids"].append(aid)
             continue
+        reached_must_appear += 1
         if not must_appear_ok(product, desc):
             excluded["must_appear_missing"]["count"] += 1
             excluded["must_appear_missing"]["award_ids"].append(aid)
@@ -256,6 +282,8 @@ def _group_list(group: str, term_outcomes: list[ListOutcome], product: Product,
             excluded["named_in_abstract_only"]["award_ids"].append(aid)
             continue
         records.append(_record(row, group, product, products, siblings, fetcher, before_call))
+    excluded["must_appear_missing"] = _must_appear_block(
+        product, excluded["must_appear_missing"], reached_must_appear)
     _outlier_flags(records)
 
     reasons = [f"{o.term}: {o.reason}" for o in term_outcomes if not o.complete]
@@ -303,8 +331,7 @@ def price_evidence(product: Product, products: list[Product], fetcher: USAspendi
         "notes": [settings.IDVS_NOTE, settings.AMOUNT_NOTE],
     }
     if not searched:
-        reason = ("rejected (local check): no term to search; every name is a bare ambiguous "
-                  "name (Ambiguous = Y)")
+        reason = settings.ALL_BARE_REASON
         for g in groups:
             out[g] = {"status": "rejected", "api_total": None, "complete": False,
                       "records": None, "kept_by_class": None, "reason": reason,

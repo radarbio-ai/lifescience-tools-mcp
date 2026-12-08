@@ -1570,7 +1570,8 @@
        "count": 0,
        "must_appear_with": [
         "Cytek"
-       ]
+       ],
+       "status": "applied"
       },
       "named_in_abstract_only": {
        "award_ids": [],
@@ -1748,9 +1749,7 @@
       "must_appear_missing": {
        "award_ids": [],
        "count": 0,
-       "must_appear_with": [
-        "Cytek"
-       ]
+       "status": "not applied: no record reached this check"
       },
       "named_in_abstract_only": {
        "award_ids": [],
@@ -1828,7 +1827,7 @@
     "terms_not_sent": [
      {
       "term": "Aurora",
-      "why": "ambiguous name (Ambiguous = Y): only multi-word terms are searched, as in STRICT"
+      "why": "ambiguous name: the product name and one-word variants are not searched on their own"
      }
     ],
     "terms_searched": [
@@ -1908,7 +1907,7 @@
       "must_appear_missing": {
        "award_ids": [],
        "count": 0,
-       "must_appear_with": []
+       "status": "not applied: the name is not ambiguous"
       },
       "named_in_abstract_only": {
        "award_ids": [],
@@ -1982,7 +1981,7 @@
       "must_appear_missing": {
        "award_ids": [],
        "count": 0,
-       "must_appear_with": []
+       "status": "not applied: the name is not ambiguous"
       },
       "named_in_abstract_only": {
        "award_ids": [],
