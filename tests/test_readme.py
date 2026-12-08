@@ -14,7 +14,7 @@ def test_readme_has_no_personal_paths():
 
 
 def test_readme_price_section_is_current():
-    assert 'method "price 1.4"' in README and "price 1.0\")" not in README
+    assert 'method "price 1.5"' in README and "price 1.0\")" not in README
     for phrase in ("named_in_abstract_only", "calling again will not help",
                    "class judged on the title only", "kept_by_class",
                    "middle value of comparable records", "CS5-LASER", "MICRO-SAMPLING",
@@ -41,7 +41,7 @@ def test_readme_price_class_accuracy_section():
     assert "**Class accuracy**" in README and "class_accuracy" in README
     assert "`PRICE_HANDCHECK_DIR`" in README
     for phrase in ("non-service contracts", "random sample", "(incl. K classed unclear)",
-                   "measured on price 1.3; current method price 1.4",
+                   "measured on price 1.3; current method price 1.5",
                    "automatic (rules); see class_accuracy",
                    "never combine an accuracy figure with counts or amounts"):
         assert phrase in README, phrase

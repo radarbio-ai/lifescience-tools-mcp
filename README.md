@@ -441,7 +441,7 @@ Use `--scope local` (this project, only for you; kept outside the repo). Never
 use `--scope project`: it writes a `.mcp.json` with your local paths into the
 repository. `.mcp.json` and `.claude/settings.local.json` are in `.gitignore`.
 
-## Price evidence rules (`get_price_evidence`, method "price 1.4")
+## Price evidence rules (`get_price_evidence`, method "price 1.5")
 
 - **Rows:** any Registry row with `Product Type` = `Instrument` (exact header,
   capital T). Ready = Y rows say "names checked"; Ready = N rows say "names not
@@ -498,8 +498,21 @@ repository. `.mcp.json` and `.claude/settings.local.json` are in `.gitignore`.
   `bundled`, `service`, `accessory / consumable`, `unclear`, with the reasons and
   the laser configuration when the description states it. A service word makes a record
   "service", whatever the number of units, unless the service is an add-on to
-  an instrument ("... A5 SE WITH A5 SERVICE CONTRACT") or a purchase word comes
-  with an instrument word before it. Extras such as a loader, autosampler or
+  an instrument (an instrument word or this row's name, then AND / WITH / ...,
+  then the service: "AURORA FLOW CYTOMETER WITH 1 YEAR WARRANTY") or a purchase
+  word comes with an instrument word before it. A service agreement, contract,
+  plan or visit (or a text ending in SERVICE) after AND / WITH / PLUS is a
+  service ("FACSYMPHONY A5 SE WITH A5 SERVICE CONTRACT"), unless a purchase word
+  and an instrument word come first; a purchase word straight in front of a
+  service agreement, with no join word between, is a service too ("TO PURCHASE
+  SONY SH800 CELL SORTER MAINTENANCE/SERVICE AGREEMENT"). Service words include
+  ASSURANCE (not after a leading catalogue code such as "A29001"), CROSSLAB,
+  SRV, MAINTENANC, INSPECTION, RECERTIFICATION, UNINSTALL, RE-INSTALL and
+  COVERAGE; INSTALLATION is an extra, not a service. Before matching, a literal
+  "\N" becomes a space and "DEPARTMENT OF HEALTH AND HUMAN SERVICES" / "HEALTH
+  AND HUMAN SERVICES" are removed. LASER counts as an instrument word only
+  straight after a digit that does not follow a letter ("5 LASER", "5-LASER";
+  not "A5 LASER"), and LSR not in "LSR FORTESSA". Extras such as a loader, autosampler or
   micro-sampling system ("AURORA 5L WITH AUTOMATED MICRO-SAMPLING SYSTEM";
   the bare abbreviation "AMS" is not read) make an instrument record
   "bundled". So does another Registry row named outside this row's own names:
@@ -540,11 +553,11 @@ repository. `.mcp.json` and `.claude/settings.local.json` are in `.gitignore`.
   together". Each set reads "N of M checked were correct (incl. K classed unclear)
   (Q '?' excluded)", where the "incl." part appears only when K > 0. It then gives
   the method, search end date and judged date; a check made under an older method
-  adds, for example, "measured on price 1.3; current method price 1.4". Each set is
+  adds, for example, "measured on price 1.3; current method price 1.5". Each set is
   compared with the current list by award ID (`changed_under_current`,
   `not_in_current_list`). Only when at least one checked record has a different
   class now or is no longer in the list (either is enough) does the text add a
-  line: "1 of the 3 records in this check has a different class under price 1.4;
+  line: "1 of the 3 records in this check has a different class under price 1.5;
   its verdict was on the price 1.3 class" and/or "1 of the 2 records in this
   check is not in the current list". An incomplete current list says
   "not compared". Verdicts: `Y`/`y` correct, `N`/`n` wrong, `?` unclear

@@ -2,14 +2,30 @@
 measured accuracy (hand-check) is reported in class_accuracy.
 
 Classes: "instrument only", "bundled", "service", "accessory / consumable", "unclear".
+Before matching (price 1.5): a literal "\\N" becomes a space, and the agency names
+"DEPARTMENT OF HEALTH AND HUMAN SERVICES" and "HEALTH AND HUMAN SERVICES" are removed.
+Service words include ASSURANCE (not when the text starts with a catalogue code, A + 5
+digits), CROSSLAB, SRV, MAINTENANC, (PRE-)INSPECTION, RECERTIFICATION, RE-CERT, UNINSTALL,
+RE-INSTALL, REINSTALLATION and COVERAGE; INSTALLATION is an extra, not a service word.
+LASER / LASERS is an instrument word only straight after a digit that does not follow a
+letter ("5 LASER", "5-LASER"; not "A5 LASER", "CS5-LASER"); LSR is not one in "LSR FORTESSA".
+
 Decision order (first that applies):
   1. bundled      - a service word, and the service is an add-on to an instrument: a join
-                    word before the first service word, no service word before the join, and
-                    between the two neither an extra (LOADER, ...) nor this row's model name
-                    ("FACSYMPHONY A5 SE WITH A5 SERVICE CONTRACT")
+                    word before the first service word, an instrument word or this row's name
+                    before the join, no service word before the join, and between the join and
+                    the service word neither an extra (LOADER, ...) nor this row's model name
+                    ("CYTEK AURORA FLOW CYTOMETER WITH 1 YEAR WARRANTY"). When the join is
+                    AND / WITH / PLUS and AGREEMENT / CONTRACT / PLAN / VISIT follows the
+                    service word (or the text ends in SERVICE), it is a service (3) unless
+                    a purchase word followed by an instrument word comes first ("PURCHASE OF
+                    ... CYTOMETER WITH 1 YEAR SERVICE AGREEMENT" stays bundled)
   2. bundled      - a service word, and a purchase word followed by an instrument word before
-                    the first service word ("PURCHASE OF ... CYTOMETER AND 1 YEAR SERVICE")
+                    the first service word ("PURCHASE OF ... CYTOMETER AND 1 YEAR SERVICE"),
+                    except a service agreement bought with no join word between ("TO
+                    PURCHASE SONY SH800 CELL SORTER MAINTENANCE/SERVICE AGREEMENT": service)
   3. service      - any other text with a service word, whatever the number of units
+                    ("FACSYMPHONY A5 SE WITH A5 SERVICE CONTRACT")
   4. bundled      - more than one unit
   5. bundled      - extras (autosampler, loader, micro-sampling system, software, ...) together
                     with an instrument word ("AURORA 5L WITH AUTOMATED MICRO-SAMPLING SYSTEM")
@@ -55,10 +71,19 @@ _GRANT_ABSTRACT = re.compile(r"\s+-\s+(?:PROJECT\s+)?SUMMARY\b(?:\s*/\s*ABSTRACT
                              re.IGNORECASE)
 
 SVC = re.compile(r"\b(SERVIC(?:E|ES|ING)|SVC|MAINTENANCE|MAINT|PM|PREVENTIVE|PREVENTATIVE|REPAIRS?|"
-                 r"WARRANT(?:Y|IES)|SUPPORT PLAN|RENEWAL|SEVERABLE|\d+\s*-?\s*MOS?)\b")
+                 r"WARRANT(?:Y|IES)|SUPPORT PLAN|RENEWAL|SEVERABLE|\d+\s*-?\s*MOS?|"
+                 r"ASSURANCE|CROSSLAB|SRV|MAINTENANC|PRE-INSPECTION|INSPECTION|"
+                 r"RECERTIFICATION|RE-CERT|UNINSTALL|RE-INSTALL|REINSTALLATION|COVERAGE)\b")
+CATALOGUE_FIRST = re.compile(r"^A\d{5}\b")  # "A29001 ATTUNE NXT ... AB ASSURANCE"
+NOT_AFTER_CODE = ("ASSURANCE",)             # service words that do not count after it
+AGREEMENT = re.compile(r"\b(?:AGREEMENT|CONTRACT|PLAN|VISIT)S?\b|\bSERVICE\W*$")
+AGREEMENT_JOINS = ("AND", "WITH", "PLUS")
+HHS_NAMES = ("DEPARTMENT OF HEALTH AND HUMAN SERVICES", "HEALTH AND HUMAN SERVICES")
 BUY = re.compile(r"\b(PURCHASE|PROCURE(?:MENT)?|ACQUIRE|ACQUISITION|BUY|NEW)\b")
-INST = re.compile(r"\b(CYT\w*METERS?|ANALY[SZ]ERS?|SORTERS?|INSTRUMENTS?|SYSTEMS?|LASERS?|"
-                  r"LSR|AFC)\b")
+# LASER(S) only straight after a digit that does not follow a letter ("5 LASER", "5-LASER";
+# not "A5 LASER"); the lookbehinds keep the matched text "LASER". LSR not in "LSR FORTESSA".
+INST = re.compile(r"\b(CYT\w*METERS?|ANALY[SZ]ERS?|SORTERS?|INSTRUMENTS?|SYSTEMS?|"
+                  r"(?<![A-Z]\d[ -])(?<=\d[ -])LASERS?|LSR(?![ -]FORTESSA\b)|AFC)\b")
 NUMBER_WORD = re.compile(r"\b(TWO|THREE|FOUR|FIVE|SIX|SEVEN|EIGHT|NINE|TEN)\b(?![\s-]*LASERS?\b)")
 PAREN_NUMBER = re.compile(r"\((\d+)\)")
 NUMBER_UNITS = re.compile(r"\b(\d+)\s*(?:CELL\s+)?(ANALY[SZ]ERS|CYTOMETERS|SORTERS|UNITS|EACH|"
@@ -126,8 +151,21 @@ def grant_title(description: str) -> str:
 
 def _prep(description: str) -> str:
     _, text = split_dla_prefix(description or "")
-    text = text.replace("™", "").replace("®", "").upper()
+    text = text.replace("\\N", " ").replace("™", "").replace("®", "").upper()
+    text = re.sub(r"\s+", " ", text).strip()
+    for name in HHS_NAMES:  # longest first
+        text = text.replace(name, " ")
     return re.sub(r"\s+", " ", text).strip()
+
+
+def _svc(text: str, pos: int = 0, endpos: int | None = None) -> re.Match | None:
+    """The first service word in text[pos:endpos]; ASSURANCE does not count when the text
+    starts with a catalogue code."""
+    code = CATALOGUE_FIRST.match(text) is not None
+    for m in SVC.finditer(text, pos, len(text) if endpos is None else endpos):
+        if not (code and m.group(0) in NOT_AFTER_CODE):
+            return m
+    return None
 
 
 _NOT_AFTER_DIGIT = r"(?![\s-]*(?:L|LASERS?)\b)"  # "5 L", "5-LASER": not the bare-digit form
@@ -204,17 +242,20 @@ def _quantity(text: str) -> str | None:
 
 def _service_add_on(text: str, svc: re.Match, own_terms: tuple[str, ...]) -> re.Match | None:
     """The join word that makes the service an add-on to an instrument, or None.
-    A join word before the first service word counts when no service word comes before it
-    and the text between it and the service word holds neither an extra (LOADER, ...) nor
-    this row's model name: "A5 SE WITH A5 SERVICE CONTRACT" is an add-on; "AURORA 5 LASER
-    WITH LOADER ... SERVICE AGREEMENT" and "CX7, VEVO 3100, AND CYTEK AURORA 5 PREVENTATIVE
-    MAINTENANCE" are services for what is listed."""
+    A join word before the first service word counts when no service word comes before it,
+    an instrument word or this row's name comes before it ("DIAGNOSIS AND REPAIR OF ATTUNE
+    NXT" is a service), and the text between it and the service word holds neither an extra
+    (LOADER, ...) nor this row's model name: "AURORA FLOW CYTOMETER WITH 1 YEAR WARRANTY" is
+    an add-on; "AURORA 5 LASER WITH LOADER ... SERVICE AGREEMENT" and "CX7, VEVO 3100, AND
+    CYTEK AURORA 5 PREVENTATIVE MAINTENANCE" are services for what is listed."""
     found = None
     for join in JOIN.finditer(text, 0, svc.start()):
-        if SVC.search(text, 0, join.start()):
+        if _svc(text, 0, join.start()):
             break
         between = text[join.end():svc.start()]
-        if not EXTRA.search(between) and not any(phrase_in(t, between) for t in own_terms):
+        before = text[:join.start()]
+        if (not EXTRA.search(between) and not any(phrase_in(t, between) for t in own_terms)
+                and (INST.search(before) or any(phrase_in(t, before) for t in own_terms))):
             found = join
     return found
 
@@ -250,21 +291,28 @@ def classify(description: str, *, own_terms: tuple[str, ...] = (),
     def result(label: str, *reasons: str) -> Classification:
         return Classification(label, tuple(reasons), configuration, laser_count)
 
-    svc = SVC.search(text)
+    svc = _svc(text)
     inst = INST.search(text)
     extra = EXTRA.search(text)
     consumable = CONSUMABLE.search(text)
     join = JOIN.search(text)
 
     if svc:
+        agreement = AGREEMENT.search(text, svc.start()) is not None
         add_on = _service_add_on(text, svc, own_terms)
+        buy = _instrument_purchase(text, svc)
+        bought = (f"instrument + service (purchase word: {buy.group(0)}; "
+                  f"service word: {svc.group(0)})") if buy else ""
+        if add_on and agreement and add_on.group(0) in AGREEMENT_JOINS:
+            # a service agreement after AND / WITH / PLUS: bundled only when bought with it
+            return result(BUNDLED, bought) if buy else result(
+                SERVICE, f"service word: {svc.group(0)}")
         if add_on:
             return result(BUNDLED, f"instrument + service (service as an add-on: "
                                    f"{add_on.group(0)} ... {svc.group(0)})")
-        buy = _instrument_purchase(text, svc)
-        if buy:
-            return result(BUNDLED, f"instrument + service (purchase word: {buy.group(0)}; "
-                                   f"service word: {svc.group(0)})")
+        # a purchase word straight in front of a service agreement (no join word): service
+        if buy and not (agreement and not JOIN.search(text, buy.end(), svc.start())):
+            return result(BUNDLED, bought)
         return result(SERVICE, f"service word: {svc.group(0)}")
     qty = _quantity(text)
     if qty:

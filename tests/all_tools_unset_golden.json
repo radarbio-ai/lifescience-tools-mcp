@@ -1787,7 +1787,7 @@
       }
      ]
     },
-    "method_version": "price 1.4",
+    "method_version": "price 1.5",
     "names_status": "names checked",
     "never": "Each amount is one award's total obligation, not a price. Amounts are listed one by one and are never combined or ranked.",
     "notes": [
@@ -2019,7 +2019,7 @@
       }
      ]
     },
-    "method_version": "price 1.4",
+    "method_version": "price 1.5",
     "names_status": "names not yet checked",
     "never": "Each amount is one award's total obligation, not a price. Amounts are listed one by one and are never combined or ranked.",
     "notes": [

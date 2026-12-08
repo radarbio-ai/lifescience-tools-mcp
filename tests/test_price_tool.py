@@ -130,9 +130,9 @@ async def test_price_tool_class_accuracy_compares_with_current_class(tmp_path):
     out = (await call(deps, {"product": "Aurora"})).structured_content
     ns = out["class_accuracy"]["non_service_contracts"][0]
     assert ns["status"] == "measured" and (ns["correct"], ns["checked"]) == (1, 1)
-    assert "measured on price 1.3; current method price 1.4" in ns["text"]
+    assert "measured on price 1.3; current method price 1.5" in ns["text"]
     assert ns["text"].endswith("; 1 of the 1 records in this check has a different class "
-                               "under price 1.4; its verdict was on the price 1.3 class")
+                               "under price 1.5; its verdict was on the price 1.3 class")
     sv = out["class_accuracy"]["service_contracts"][0]
     assert sv["not_in_current_list"] == 1
     assert sv["text"].endswith("; 1 of the 1 records in this check is not in the current list")

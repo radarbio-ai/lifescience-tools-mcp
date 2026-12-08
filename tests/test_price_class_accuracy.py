@@ -14,7 +14,7 @@ import pytest
 
 from price_evidence.class_accuracy import NOT_HAND_CHECKED, SETS, class_accuracy
 
-CURRENT = "price 1.4"
+CURRENT = "price 1.5"
 COLUMNS = ["row", "product", "group", "award_id", "date_signed", "agency", "recipient",
            "auto_class", "auto_reason", "flags", "lasers", "amount", "link",
            "classified_text", "full_description", "verdict", "correct_class", "notes"]
@@ -142,7 +142,7 @@ def test_aurora_values(folder):
         assert e["method_version"] == "price 1.3" and e["current_method_version"] == CURRENT
         assert e["search_end_date"] == "2026-11-28" and e["judged"] == "2026-11-28"
         assert ("method price 1.3, search end date 2026-11-28, judged 2026-11-28; "
-                "measured on price 1.3; current method price 1.4") in e["text"]
+                "measured on price 1.3; current method price 1.5") in e["text"]
 
 
 def test_aurora_cs_values(folder):
@@ -219,12 +219,12 @@ def test_changed_class_under_current_method(folder):
     ns = only(block, "non_service_contracts")
     assert ns["changed_under_current"] == 1 and ns["not_in_current_list"] == 0
     assert ns["text"].endswith(
-        "; 1 of the 3 records in this check has a different class under price 1.4; "
+        "; 1 of the 3 records in this check has a different class under price 1.5; "
         "its verdict was on the price 1.3 class")
     g = only(block, "grants")
     assert g["changed_under_current"] == 0
     assert "different class" not in g["text"]
-    assert g["text"].endswith("; measured on price 1.3; current method price 1.4")
+    assert g["text"].endswith("; measured on price 1.3; current method price 1.5")
 
 
 def test_record_no_longer_kept_alone_adds_the_line(folder):
@@ -233,7 +233,7 @@ def test_record_no_longer_kept_alone_adds_the_line(folder):
                             current_records=current), "grants")
     assert g["not_in_current_list"] == 1 and g["changed_under_current"] == 0
     assert "different class" not in g["text"]
-    assert g["text"].endswith("; current method price 1.4; 1 of the 2 records in this check "
+    assert g["text"].endswith("; current method price 1.5; 1 of the 2 records in this check "
                               "is not in the current list")
 
 
@@ -260,7 +260,7 @@ def test_changed_and_no_longer_kept_share_the_line(folder):
                              current_records=current), "non_service_contracts")
     assert (ns["changed_under_current"], ns["not_in_current_list"]) == (2, 1)
     assert ns["text"].endswith(
-        "; 2 of the 3 records in this check have a different class under price 1.4; "
+        "; 2 of the 3 records in this check have a different class under price 1.5; "
         "their verdicts were on the price 1.3 classes; 1 of the 3 records in this check "
         "is not in the current list")
 
@@ -272,7 +272,7 @@ def test_no_change_under_newer_method_adds_no_line(folder):
         e = only(block, s)
         assert e["changed_under_current"] == 0
         assert "different class" not in e["text"]
-        assert e["text"].endswith("; measured on price 1.3; current method price 1.4")
+        assert e["text"].endswith("; measured on price 1.3; current method price 1.5")
 
 
 def test_incomplete_current_list_is_not_compared(folder):
@@ -281,7 +281,7 @@ def test_incomplete_current_list_is_not_compared(folder):
     block = class_accuracy("Aurora", folder, current_method=CURRENT, current_records=current)
     ns = only(block, "non_service_contracts")
     assert ns["compared_with_current"] is False
-    assert ns["text"].endswith("; not compared with price 1.4: the current list is incomplete")
+    assert ns["text"].endswith("; not compared with price 1.5: the current list is incomplete")
     assert only(block, "grants")["compared_with_current"] is True
 
 

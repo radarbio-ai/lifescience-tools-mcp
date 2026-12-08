@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-METHOD_VERSION = "price 1.4"
+METHOD_VERSION = "price 1.5"
 SOURCE_NAME = "USAspending.gov"
 
 API = "https://api.usaspending.gov/api/v2"

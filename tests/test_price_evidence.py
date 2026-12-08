@@ -659,7 +659,7 @@ def test_ready_labels():
 
 def test_provenance_and_notes():
     out, _ = run(3, {})
-    assert out["method_version"] == "price 1.4"
+    assert out["method_version"] == "price 1.5"
     assert out["source"] == "USAspending.gov"
     assert out["endpoint"] == "https://api.usaspending.gov/api/v2/search/spending_by_award/"
     assert out["run_started_at"] == "2026-11-27T10:00:00Z"

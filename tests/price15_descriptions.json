@@ -1,0 +1,341 @@
+{
+ "source": "42 real USAspending contract descriptions, judged 2026-12-08 (price 1.5 word-list review). group is the review group, not the award group: all 42 are contracts. expected_class is the class price 1.5 must give; known_gap rows are accepted gaps that come out unclear.",
+ "rows": [
+  {
+   "award_id": "12405B24F0031",
+   "product": "Attune NxT",
+   "group": "1 Thermo plan names",
+   "description": "ATTUNE NXT 3 LASER AB ASSURANCE 1PM\\NATTUNE NXT 3 LASER REINSTATEMENT",
+   "expected_class": "service",
+   "known_gap": false
+  },
+  {
+   "award_id": "36C24926P0491",
+   "product": "Attune NxT",
+   "group": "1 Thermo plan names",
+   "description": "ATTUNE NXT 4 LASER ASSURANCE AGREEMENT 9-13-2026 - 09-12-2027",
+   "expected_class": "service",
+   "known_gap": false
+  },
+  {
+   "award_id": "75N91022F00007",
+   "product": "Attune NxT",
+   "group": "1 Thermo plan names",
+   "description": "ATTUNE NXT 4 LASER SERIAL#-(2AFC224450219) AB ASSURANCE 1PM",
+   "expected_class": "service",
+   "known_gap": false
+  },
+  {
+   "award_id": "75N91022F00089",
+   "product": "Attune NxT",
+   "group": "1 Thermo plan names",
+   "description": "IPP ATTUNE NXT 4 LASER (2AFC215230317) AB ASSURANCE 1PM",
+   "expected_class": "service",
+   "known_gap": false
+  },
+  {
+   "award_id": "75N92B26F90001",
+   "product": "Attune NxT",
+   "group": "1 Thermo plan names",
+   "description": "ATTUNE NXT 4 LASER (SN: 2AFC231410920) AB 0PM POP 12/31/25 TO 12/30/26 CYTKICK MAX (SN: 2AAS402120920) AB ASSURANCE 0PM POP 12/31/25 TO 12/30/26",
+   "expected_class": "service",
+   "known_gap": false
+  },
+  {
+   "award_id": "12305B22P0052",
+   "product": "NovoCyte",
+   "group": "2 Other plan words",
+   "description": "AGILENT CROSSLAB SILVER FOR NOVOCYTE FLOW CYTOMETER",
+   "expected_class": "service",
+   "known_gap": false
+  },
+  {
+   "award_id": "75N94023P00310",
+   "product": "FACSymphony A5",
+   "group": "2 Other plan words",
+   "description": "NICHD - 1 YR SRV AGREEMENT FOR FACSYMPHONY A5 LASERS AND COMPONENTS",
+   "expected_class": "service",
+   "known_gap": false
+  },
+  {
+   "award_id": "75N94020F00072",
+   "product": "BD LSRFortessa",
+   "group": "2 Other plan words",
+   "description": "NICHD - ONE YR SRV AGREEMENT FOR FORTESSA CELL SORTER",
+   "expected_class": "service",
+   "known_gap": false
+  },
+  {
+   "award_id": "75N92C21F00008",
+   "product": "BD FACSAria III",
+   "group": "2 Other plan words",
+   "description": "MAINTENANC FACSARIA III - 5 LASER SYSTEM",
+   "expected_class": "service",
+   "known_gap": false
+  },
+  {
+   "award_id": "75N92C22F00005",
+   "product": "BD FACSAria III",
+   "group": "2 Other plan words",
+   "description": "MAINTENANC FACSARIA III - 5 LASER SYSTEM",
+   "expected_class": "service",
+   "known_gap": false
+  },
+  {
+   "award_id": "75N92C23F00029",
+   "product": "BD FACSAria III",
+   "group": "2 Other plan words",
+   "description": "MAINTENANC FACSARIA III - 5 LASER SYSTEM",
+   "expected_class": "service",
+   "known_gap": false
+  },
+  {
+   "award_id": "75N92C24F00004",
+   "product": "BD FACSAria III",
+   "group": "2 Other plan words",
+   "description": "MAINTENANC FACSARIA III - 5 LASER SYSTEM",
+   "expected_class": "service",
+   "known_gap": false
+  },
+  {
+   "award_id": "75N93020P01376",
+   "product": "FACSymphony A5",
+   "group": "3 Laser add-ons",
+   "description": "BD BIOSCIENCE (AMBIS #2032449) FACSYMPHONY A5 LASER (1W RED)AND INSTALL.",
+   "expected_class": "unclear",
+   "known_gap": true
+  },
+  {
+   "award_id": "75D30119P04630",
+   "product": "BD LSRFortessa",
+   "group": "3 Laser add-ons",
+   "description": "FORTESSA SPECIAL ORDER LASER OPTION",
+   "expected_class": "unclear",
+   "known_gap": true
+  },
+  {
+   "award_id": "75N91023P00593",
+   "product": "BD FACSAria III",
+   "group": "3 Laser add-ons",
+   "description": "LASER UPGRADE FOR GOVERNMENT OWNED BD FACSARIA III",
+   "expected_class": "accessory / consumable",
+   "known_gap": false
+  },
+  {
+   "award_id": "75N91025P00429",
+   "product": "BD LSRFortessa",
+   "group": "4 Inspections and moves",
+   "description": "PRE-CONTRACT INSPECTION OF THE LSRFORTESSA 4B/2R/2UV 3 LASER S/N H5B200003. THE BD LSRFORTESSA INSTRUMENT (DECAL# 01825187) IS ESSENTIAL FOR ROUTINE RESEARCH OF SEVERAL GROUPS BECAUSE THIS INSTRUMENT ALLOWS QUANTITATIVE ANALYSIS OF CELL CYCLE, DNA",
+   "expected_class": "service",
+   "known_gap": false
+  },
+  {
+   "award_id": "75N93022P01223",
+   "product": "BD LSRFortessa",
+   "group": "4 Inspections and moves",
+   "description": "UNINSTALL AND RE-INSTALL BD FLOW CYTOMETER LSRFORTESSA IN NEW LOCATION",
+   "expected_class": "service",
+   "known_gap": false
+  },
+  {
+   "award_id": "75N92025P00027",
+   "product": "BD LSRFortessa",
+   "group": "4 Inspections and moves",
+   "description": "[25-003281] THE LAB REQUIRES UNINSTALL AND RE-INSTALL OF THE FORTESSA CYTOMETER INSTRUMENT IN ORDER TO PERFORM FLOW CYTOMETRY EXPERIMENTS. POP 12/15/2024 - 02/14/2025.",
+   "expected_class": "service",
+   "known_gap": false
+  },
+  {
+   "award_id": "75N93022P00448",
+   "product": "BD LSRFortessa",
+   "group": "4 Inspections and moves",
+   "description": "LSR FORTESSA PRE-CONTRACT INSPECTION AND RECERTIFICATION",
+   "expected_class": "service",
+   "known_gap": false
+  },
+  {
+   "award_id": "75N93023P00974",
+   "product": "BD LSRFortessa",
+   "group": "4 Inspections and moves",
+   "description": "PRE-INSPECTION FOR RE-CERT AND FORTHCOMING SERVICE AGREEMENT ON BD LSRFORTESSA",
+   "expected_class": "service",
+   "known_gap": false
+  },
+  {
+   "award_id": "36C26021P0544",
+   "product": "BD LSRFortessa",
+   "group": "4 Inspections and moves",
+   "description": "BD LSR FORTESSA CELL SORTER UNINSTALL AND REINSTALLATION SERVICE FOR VA PUGET SOUND HEALTH CARE SYSTEM, SEATTLE DIVISION",
+   "expected_class": "service",
+   "known_gap": false
+  },
+  {
+   "award_id": "36C25021F0375",
+   "product": "BD LSRFortessa",
+   "group": "4 Inspections and moves",
+   "description": "COVERAGE INCLUDES THE BD LSR FORTESSA WITH FOUR LASERS AND ONE COMPUTER WORKSTATION (EXCLUDING PRINTERS) FOR LABOR, TRAVEL EXPENSES, AND  PARTS (EXCLUDING CONSUMABLES).",
+   "expected_class": "service",
+   "known_gap": false
+  },
+  {
+   "award_id": "HT942525P0089",
+   "product": "BD FACSLyric",
+   "group": "4 Inspections and moves",
+   "description": "PRE-INSPECTION AND EQUIPMENT MAINTENANCE VISIT FOR A FACSLYRIC FLOW CYTOMETER AND UNIVERSAL LOADER",
+   "expected_class": "service",
+   "known_gap": false
+  },
+  {
+   "award_id": "12305B21P0042",
+   "product": "Attune NxT",
+   "group": "5 AND/WITH/PLUS add-on",
+   "description": "DIAGNOSIS AND REPAIR OF  ATTUNE NXT FLOW CYTOMETER",
+   "expected_class": "service",
+   "known_gap": false
+  },
+  {
+   "award_id": "75N95020P00525",
+   "product": "FACSymphony A5",
+   "group": "5 AND/WITH/PLUS add-on",
+   "description": "THE PURPOSE OF THIS CONTRACT IS TO PROVIDE THE NATIONAL INSTITUTE OF NEUROLOGICAL DISORDERS AND STROKE (NINDS), VIRAL IMMUNOLOGY AND INTRAVITAL IMAGING SECTION (VIIIS) WITH A MAINTENANCE AND SERVICE AGREEMENT FOR THE CUSTOM BD FACSYMPHONY A5 FLOW CY",
+   "expected_class": "service",
+   "known_gap": false
+  },
+  {
+   "award_id": "75N93021P01478",
+   "product": "BD LSRFortessa",
+   "group": "5 AND/WITH/PLUS add-on",
+   "description": "LABOR AND TRAVEL REGULAR (TRAVEL TO TRANSPORT SPECIALIZED EQUIPMENT) TO SERVICE LSRFORTESSA EQUIPMENT",
+   "expected_class": "service",
+   "known_gap": false
+  },
+  {
+   "award_id": "75N94022F00061",
+   "product": "BD LSRFortessa",
+   "group": "5 AND/WITH/PLUS add-on",
+   "description": "NICHD - BASE YEAR PLUS FOUR OPTION YEAR SERVICE AGREEMENT FOR LSRFORTESSA CELL SORTER EQUIPMENT.",
+   "expected_class": "service",
+   "known_gap": false
+  },
+  {
+   "award_id": "75N93022P00521",
+   "product": "BD LSRFortessa",
+   "group": "5 AND/WITH/PLUS add-on",
+   "description": "LSR FORTESSA WITH LASER SYSTEMS, X 3, ANNUAL SERVICE AGREEMENT",
+   "expected_class": "service",
+   "known_gap": false
+  },
+  {
+   "award_id": "75N93025P00881",
+   "product": "BD LSRFortessa",
+   "group": "5 AND/WITH/PLUS add-on",
+   "description": "FY26 UDO INITIATIVE - LSR FORTESSA CYTOMETER AND LASERS SERVICE CONTRACT",
+   "expected_class": "service",
+   "known_gap": false
+  },
+  {
+   "award_id": "36C24626P0895",
+   "product": "BD FACSLyric",
+   "group": "5 AND/WITH/PLUS add-on",
+   "description": "FACSLYRIC AND FACSLOADER SERVICE MAINTENANCE AGREEMENT",
+   "expected_class": "service",
+   "known_gap": false
+  },
+  {
+   "award_id": "75N90024F00013",
+   "product": "BD FACSLyric",
+   "group": "5 AND/WITH/PLUS add-on",
+   "description": "PROVIDE INSTALLATION, TESTING AND MAINTENANCE OF THE BECTON DICKINSON FACSLYRIC",
+   "expected_class": "service",
+   "known_gap": false
+  },
+  {
+   "award_id": "75N90025C00001",
+   "product": "BD FACSLyric",
+   "group": "5 AND/WITH/PLUS add-on",
+   "description": "BD FACSLYRIC FLOW CYTOMETERS AND LYSE/WASH PREVENTATIVE MAINTENANCE SERVICE",
+   "expected_class": "service",
+   "known_gap": false
+  },
+  {
+   "award_id": "75N98026P00696",
+   "product": "BD FACSLyric",
+   "group": "5 AND/WITH/PLUS add-on",
+   "description": "26-003491 BD FACSLYRIC, FACSLOADER, AND FACSDUET SERVICE AGREEMENT POP 08/25/2026 TO 08/24/2027",
+   "expected_class": "service",
+   "known_gap": false
+  },
+  {
+   "award_id": "75N91021P00484",
+   "product": "Attune NxT",
+   "group": "6 Agency name HHS",
+   "description": "ACQUISITION OF ONE (1) LIFE TECHNOLOGIES ATTUNE NXT ACOUSTIC FOCUSING CYTOMETER (AFC) SYSTEM, IN SUPPORT OF U.S. DEPARTMENT OF HEALTH AND HUMAN SERVICES (HHS), NATIONAL INSTITUTES OF HEALTH (NIH), NATIONAL CANCER INSTITUTE (NCI), CENTER FOR CANCER RE",
+   "expected_class": "instrument only",
+   "known_gap": false
+  },
+  {
+   "award_id": "75N91020P00617",
+   "product": "BD FACSLyric",
+   "group": "6 Agency name HHS",
+   "description": "PROCUREMENT OF ONE BECTON DICKINSON FACSLYRIC FLOW CYTOMETER IN SUPPORT OF THE U.S. DEPARTMENT OF HEALTH AND HUMAN SERVICES (DHHS), NATIONAL INSTITUTES OF HEALTH (NIH), NATIONAL CANCER INSTITUTE (NCI), CENTER FOR CANCER RESEARCH (CCR), MOLECULAR IMAG",
+   "expected_class": "instrument only",
+   "known_gap": false
+  },
+  {
+   "award_id": "75N91020P00439",
+   "product": "MA900",
+   "group": "6 Agency name HHS",
+   "description": "PROCUREMENT OF ONE (1) SONY MA900 CELL SORTER IN SUPPORT OF THE U.S. DEPARTMENT OF HEALTH AND HUMAN SERVICES (DHHS), NATIONAL INSTITUTES OF HEALTH (NIH), NATIONAL CANCER INSTITUTE (NCI), CENTER FOR CANCER RESEARCH (CCR), LYMPHOID MALIGNANCIES BRANCH",
+   "expected_class": "instrument only",
+   "known_gap": false
+  },
+  {
+   "award_id": "75N95024P00264",
+   "product": "SH800S Cell Sorter",
+   "group": "7 Purchase word before service",
+   "description": "TO PURCHASE SONY SH800 CELL SORTER MAINTENANCE/SERVICE AGREEMENT",
+   "expected_class": "service",
+   "known_gap": false
+  },
+  {
+   "award_id": "75N91020P00884",
+   "product": "MA900",
+   "group": "7 Purchase word before service",
+   "description": "TO PROCURE SONY SYSTEM MAINTENANCE SERVICE AGREEMENT SN 0711003 FOR MA900 MULTI-APPLICATION CELL SORTER. PERIOD OF PERFORMANCE 09/11/2020 THRU 09/10/2021.",
+   "expected_class": "service",
+   "known_gap": false
+  },
+  {
+   "award_id": "75N93019P00194",
+   "product": "BD LSRFortessa",
+   "group": "8 Stray \\N",
+   "description": "BD BIOSCIENCES (AMBIS #1944756)\\NSERVICE CONTRACT LABORATORY EQUIPMENT LSRFORTESSA",
+   "expected_class": "service",
+   "known_gap": false
+  },
+  {
+   "award_id": "75N93024P01005",
+   "product": "BD LSRFortessa",
+   "group": "9 LSR as instrument word",
+   "description": "BD LSR FORTESSA WORKSTATIONS (AMBIS #2235089)",
+   "expected_class": "unclear",
+   "known_gap": true
+  },
+  {
+   "award_id": "75N93020P00765",
+   "product": "BD LSRFortessa",
+   "group": "10 Question",
+   "description": "LSR FORTESSA",
+   "expected_class": "unclear",
+   "known_gap": true
+  },
+  {
+   "award_id": "12305B22P0142",
+   "product": "Attune NxT",
+   "group": "10 Question",
+   "description": "A29001 ATTUNE NXT AFC BGVR-LASER ZG12SCATT AB ASSURANCE",
+   "expected_class": "instrument only",
+   "known_gap": false
+  }
+ ]
+}
