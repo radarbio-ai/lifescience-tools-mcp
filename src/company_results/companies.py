@@ -13,6 +13,9 @@ Loader:
   stored on the record, no behaviour yet.
 - (TM) and (R) are stripped and spaces collapsed (clean_text, as in the Registry).
 - The path comes from COMPANY_LIST_CSV or the path argument; there is no sample fallback.
+- The load result names its file (source_file: file name only, never the path).
+- "SEC CIK (of the filer)" is kept as written; cik10() checks it is 1-10 ASCII digits and
+  pads it to 10 for SEC.
 
 Lookup: exact match, ignoring case, extra spaces and (TM)/(R), on Company or a name
 variant; "Parent company" is used only when no Company or variant matches. No fuzzy,
@@ -101,6 +104,16 @@ class Company:
 class CompaniesLoad:
     companies: list[Company] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
+    source_file: str = ""  # file name only, never a path (it may be a personal folder)
+
+
+_CIK_DIGITS = re.compile(r"[0-9]{1,10}")  # ASCII only: str.isdigit() also accepts "١٢٣"
+
+
+def cik10(cik: str) -> str | None:
+    """The CIK padded to 10 digits, or None unless it is 1-10 ASCII digits. Company.cik
+    itself is kept as written."""
+    return cik.zfill(10) if _CIK_DIGITS.fullmatch(cik or "") else None
 
 
 @dataclass
@@ -148,7 +161,7 @@ def load_companies(path: str | Path | None = None) -> CompaniesLoad:
         raise CompaniesError(f"Company list CSV not found at the path in {ENV_COMPANIES_CSV} "
                              "(or the path given).")
 
-    result = CompaniesLoad()
+    result = CompaniesLoad(source_file=csv_path.name)
     with csv_path.open(newline="", encoding="utf-8-sig") as fh:
         reader = csv.reader(fh)
         try:

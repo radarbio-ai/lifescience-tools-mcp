@@ -451,3 +451,35 @@ def test_parent_note_also_when_not_ready(tmp_path, cik, ready, status):
 
 def test_no_parent_note_when_not_in_list():
     assert lookup_company("Sysmex", sample()).parent_note is None
+
+
+# ---- Part 2: load names its file; CIK checked and padded by cik10() -----------------------
+# (cik10 is imported inside the tests so the Part 1 tests above still run before it exists)
+
+def test_load_result_names_file_only(tmp_path):
+    assert load_companies(SAMPLE).source_file == "companies_sample.csv"
+    path = write_csv(tmp_path / "my list.csv", [row("Acme Bio", cik="42")])
+    name = load_companies(path).source_file
+    assert name == "my list.csv"
+    assert "/" not in name and "\\" not in name and str(tmp_path) not in name
+
+
+@pytest.mark.parametrize("cik,padded", [("1831915", "0001831915"), ("313616", "0000313616"),
+                                        ("12208", "0000012208"), ("0001831915", "0001831915"),
+                                        ("1234567890", "1234567890")])
+def test_cik10_pads_digits(cik, padded):
+    from company_results.companies import cik10
+    assert cik10(cik) == padded
+
+
+@pytest.mark.parametrize("cik", ["", "12-208", "CIK123", "12 208", "12345678901", "1831915.0",
+                                 "١٢٣"])  # last: Arabic-Indic digits, which str.isdigit accepts
+def test_cik10_rejects_non_digits_and_too_long(cik):
+    from company_results.companies import cik10
+    assert cik10(cik) is None
+
+
+def test_cik10_leaves_company_cik_as_written():
+    from company_results.companies import cik10
+    cytek = by_name(sample(), "Cytek Biosciences")
+    assert cytek.cik == "1831915" and cik10(cytek.cik) == "0001831915"
