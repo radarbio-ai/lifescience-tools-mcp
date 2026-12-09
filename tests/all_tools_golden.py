@@ -138,17 +138,17 @@ A, T, P, NO_TYPE = "adoption", "typed", "price", "price_no_product_type"
 
 CASES = [
     # lookup: every status, name forms, warnings, empty name
-    ("lookup Aurora", A, "lookup_registry_product", {"name": "Aurora"}),
-    ("lookup CytoFLEX (family row)", A, "lookup_registry_product", {"name": "CytoFLEX"}),
-    ("lookup CytoFLEX S (member row)", A, "lookup_registry_product", {"name": "CytoFLEX S"}),
-    ("lookup Smruti (not in Registry)", A, "lookup_registry_product", {"name": "Smruti"}),
-    ("lookup ID7000 (not yet checked)", A, "lookup_registry_product", {"name": "ID7000"}),
-    ("lookup Twin (several rows)", A, "lookup_registry_product", {"name": "Twin"}),
-    ("lookup Cytek Aurora", A, "lookup_registry_product", {"name": "Cytek Aurora"}),
-    ("lookup cytek aurora", A, "lookup_registry_product", {"name": "cytek aurora"}),
-    ("lookup Aurora by Cytek", A, "lookup_registry_product", {"name": "Aurora by Cytek"}),
-    ("lookup empty name", A, "lookup_registry_product", {"name": " "}),
-    ("lookup PT Add-on Module (not included)", T, "lookup_registry_product",
+    ("lookup Aurora", A, "lookup_product", {"name": "Aurora"}),
+    ("lookup CytoFLEX (family row)", A, "lookup_product", {"name": "CytoFLEX"}),
+    ("lookup CytoFLEX S (member row)", A, "lookup_product", {"name": "CytoFLEX S"}),
+    ("lookup Smruti (not in Registry)", A, "lookup_product", {"name": "Smruti"}),
+    ("lookup ID7000 (not yet checked)", A, "lookup_product", {"name": "ID7000"}),
+    ("lookup Twin (several rows)", A, "lookup_product", {"name": "Twin"}),
+    ("lookup Cytek Aurora", A, "lookup_product", {"name": "Cytek Aurora"}),
+    ("lookup cytek aurora", A, "lookup_product", {"name": "cytek aurora"}),
+    ("lookup Aurora by Cytek", A, "lookup_product", {"name": "Aurora by Cytek"}),
+    ("lookup empty name", A, "lookup_product", {"name": " "}),
+    ("lookup PT Add-on Module (not included)", T, "lookup_product",
      {"name": "PT Add-on Module"}),
     # count: refusals, then results with and without detail, family rows
     ("count Smruti (not in Registry)", A, "count_platform_adoption", {"product": "Smruti"}),

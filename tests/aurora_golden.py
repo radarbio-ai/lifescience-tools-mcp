@@ -56,8 +56,8 @@ def scrub(value):
 
 
 CALLS = [
-    ("lookup Aurora", "lookup_registry_product", {"name": "Aurora"}),
-    ("lookup Aurora CS", "lookup_registry_product", {"name": "Aurora CS"}),
+    ("lookup Aurora", "lookup_product", {"name": "Aurora"}),
+    ("lookup Aurora CS", "lookup_product", {"name": "Aurora CS"}),
     ("count Aurora", "count_platform_adoption",
      {"product": "Aurora", "start_year": 2024, "end_year": 2024}),
     ("count Aurora CS", "count_platform_adoption",

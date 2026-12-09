@@ -62,7 +62,7 @@ async def test_instructions_reach_the_client(env_dirs):
 
 
 DESCRIPTIONS = {
-    "lookup_registry_product": (
+    "lookup_product": (
         "Finds a product in the instrument Registry by exact name or name variant (case and "
         "TM/R symbols ignored). Returns 'not in Registry', 'in Registry, not yet checked', 'in "
         "Registry, not included' (Product Type is not Instrument), the product, or every "
@@ -197,7 +197,7 @@ def test_settings_label_notes_and_family():
 
 async def test_lookup_and_count_show_both_never_add_notes(env_dirs):
     deps = make_deps(env_dirs)
-    look = (await call(deps, "lookup_registry_product", {"name": "Aurora"})).structured_content
+    look = (await call(deps, "lookup_product", {"name": "Aurora"})).structured_content
     assert look["product"]["label"] == NEW_LABEL
     assert look["product"]["notes"] == list(settings.PRODUCT_NOTES["Aurora"])
     out = await count(env_dirs, "Aurora", 2024, 2024)

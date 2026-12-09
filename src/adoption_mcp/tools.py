@@ -24,7 +24,7 @@ from instrument_adoption.coverage import (
 )
 from instrument_adoption.europepmc import METHOD_VERSION
 from instrument_adoption.handcheck import plain_title
-from instrument_adoption.lookup import lookup_product
+from instrument_adoption.lookup import lookup_product as match_product
 from instrument_adoption.registry import Product, RegistryLoad, load_registry
 from instrument_adoption.sampling import load_paper
 from instrument_adoption.saved_samples import ENV_SAMPLES_DIR, read_sample
@@ -49,7 +49,7 @@ ACCURACY_NOTE_ONE_QUERY = ("Hand-checked samples, per set. STRICT and BROAD are 
 FAMILY_ACCURACY_NOTE = "A real use here means any model of this family (members: {members})."
 # For the model reading a result: appended to the server instructions and returned as
 # "reporting_rules" by count_platform_adoption, compare_platforms and get_price_evidence (and
-# by lookup_registry_product when the publisher is contactable); see reporting_rules().
+# by lookup_product when the publisher is contactable); see reporting_rules().
 REPORTING_RULES = (
     "Report figures one by one, exactly as given. Do not compute or state ranges ('from X to "
     "Y', 'about X-Y'), minimum or maximum, averages or medians, totals or sums, differences, "
@@ -190,8 +190,8 @@ def _load(deps: Deps) -> RegistryLoad:
 
 
 def _lookup(load: RegistryLoad, name: str):
-    """lookup_product, refusing non-Instrument rows when the Registry has Product Type."""
-    return lookup_product(name, load.products, product_types=load.has_product_type)
+    """match_product, refusing non-Instrument rows when the Registry has Product Type."""
+    return match_product(name, load.products, product_types=load.has_product_type)
 
 
 _NOT_COVERED = (pub.NOT_IN_REGISTRY, pub.NOT_YET_CHECKED, pub.NOT_INCLUDED)
@@ -276,7 +276,7 @@ def _sample_ids(deps: Deps, product: str) -> list[str] | None:
     return [s.sample_id for s in samples if s.product.casefold() == product.casefold()]
 
 
-def lookup_registry_product(deps: Deps, name: str) -> dict:
+def lookup_product(deps: Deps, name: str) -> dict:
     if not name or not name.strip():
         raise InputError("name is empty")
     load = _load(deps)

@@ -160,7 +160,7 @@ async def test_tools_listed_with_title_and_read_only(env_dirs):
     async with Client(build_server(make_deps(env_dirs))) as c:
         listed = (await c.list_tools()).tools
     by_name = {t.name: t for t in listed}
-    assert set(by_name) == {"lookup_registry_product", "count_platform_adoption",
+    assert set(by_name) == {"lookup_product", "count_platform_adoption",
                             "get_adoption_evidence", "compare_platforms", "get_price_evidence",
                             "get_company_reported_results"}
     for t in listed:
@@ -168,7 +168,7 @@ async def test_tools_listed_with_title_and_read_only(env_dirs):
         assert t.title and t.description
         wire = t.annotations.model_dump(by_alias=True, exclude_none=True)
         assert wire["readOnlyHint"] is True
-    assert by_name["lookup_registry_product"].annotations.open_world_hint is False
+    assert by_name["lookup_product"].annotations.open_world_hint is False
     assert by_name["count_platform_adoption"].annotations.open_world_hint is True
 
 
@@ -182,7 +182,7 @@ async def test_tools_listed_with_title_and_read_only(env_dirs):
     ("Twin", "several_rows", "in Registry more than once; not choosing one"),
 ])
 async def test_lookup_statuses(env_dirs, name, status, message):
-    r = await call(make_deps(env_dirs), "lookup_registry_product", {"name": name})
+    r = await call(make_deps(env_dirs), "lookup_product", {"name": name})
     assert not r.is_error
     out = r.structured_content
     assert (out["status"], out["message"]) == (status, message)
@@ -199,7 +199,7 @@ async def test_lookup_statuses(env_dirs, name, status, message):
 
 
 async def test_lookup_rejects_empty_name(env_dirs):
-    r = await call(make_deps(env_dirs), "lookup_registry_product", {"name": ""})
+    r = await call(make_deps(env_dirs), "lookup_product", {"name": ""})
     assert r.is_error
 
 
@@ -422,7 +422,7 @@ async def test_no_local_file_names_in_tool_output(env_dirs):
     reg, samples, verdicts = leaky_dirs(env_dirs)
     deps = make_deps(env_dirs)
     calls = [
-        ("lookup_registry_product", {"name": "Aurora"}),
+        ("lookup_product", {"name": "Aurora"}),
         ("count_platform_adoption", {"product": "Aurora", "start_year": 2024, "end_year": 2025}),
         ("compare_platforms", {"products": ["Aurora", "Aurora CS"], "start_year": 2024,
                                "end_year": 2025}),
@@ -482,10 +482,10 @@ async def test_internal_error_never_shows_a_path(env_dirs, monkeypatch):
 
     def boom(*a, **k):
         raise FileNotFoundError(2, "No such file or directory", "/home/someone/local/x.json")
-    monkeypatch.setattr(tools_mod, "lookup_registry_product", boom)
+    monkeypatch.setattr(tools_mod, "lookup_product", boom)
     monkeypatch.setattr(tools_mod, "count_platform_adoption", boom)
     deps = make_deps(env_dirs)
-    for tool, args in (("lookup_registry_product", {"name": "Aurora"}),
+    for tool, args in (("lookup_product", {"name": "Aurora"}),
                        ("count_platform_adoption", {"product": "Aurora"})):
         r = await call(deps, tool, args)
         assert r.is_error, tool

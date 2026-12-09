@@ -1,7 +1,7 @@
 """Product Type in the adoption tools (Part 2, Dec 01 Registry).
 
 Only rows whose Product Type is Instrument (case-insensitive, trimmed) are covered by
-count_platform_adoption, compare_platforms, lookup_registry_product and
+count_platform_adoption, compare_platforms, lookup_product and
 get_adoption_evidence; other rows are refused by name even when Ready = Y. The loader
 warns about unknown values and about Ready rows that are not Instrument. All of this
 applies only when the "Product Type" column exists. Test rows are named for what they
@@ -137,10 +137,10 @@ def test_no_column_no_new_warnings(tmp_path):
     assert not [x for x in load.warnings if "Product Type" in x]
 
 
-# ---- C/D. lookup_registry_product -------------------------------------------------------
+# ---- C/D. lookup_product -------------------------------------------------------
 
 async def test_lookup_instrument_ready_shows_product_type(typed_dirs):
-    out = (await call(make_deps(typed_dirs), "lookup_registry_product",
+    out = (await call(make_deps(typed_dirs), "lookup_product",
                       {"name": "PT Analyzer Spaced"})).structured_content
     assert (out["status"], out["message"]) == ("ready", "in Registry, checked")
     assert out["product"]["product_type"] == "instrument"   # as written, cleaned
@@ -153,7 +153,7 @@ async def test_lookup_instrument_ready_shows_product_type(typed_dirs):
     ("PT Mystery Ready", "gadget"),
 ])
 async def test_lookup_not_instrument_is_not_included(typed_dirs, name, ptype):
-    r = await call(make_deps(typed_dirs), "lookup_registry_product", {"name": name})
+    r = await call(make_deps(typed_dirs), "lookup_product", {"name": name})
     assert not r.is_error, text(r)
     out = r.structured_content
     assert out["status"] == "not_included"
@@ -165,19 +165,19 @@ async def test_lookup_not_instrument_is_not_included(typed_dirs, name, ptype):
 
 
 async def test_lookup_empty_product_type_is_not_included(typed_dirs):
-    out = (await call(make_deps(typed_dirs), "lookup_registry_product",
+    out = (await call(make_deps(typed_dirs), "lookup_product",
                       {"name": "PT Blank Type"})).structured_content
     assert out["status"] == "not_included"
     assert out["message"] == f"in Registry, not included: Product Type is empty; {COVERED}"
 
 
 async def test_lookup_without_column_has_no_product_type(env_dirs):
-    out = (await call(make_deps(env_dirs), "lookup_registry_product",
+    out = (await call(make_deps(env_dirs), "lookup_product",
                       {"name": "Aurora"})).structured_content
     assert out["status"] == "ready"
     assert "product_type" not in out["product"]
     assert all("product_type" not in m for m in out["matches"])
-    out = (await call(make_deps(env_dirs), "lookup_registry_product",
+    out = (await call(make_deps(env_dirs), "lookup_product",
                       {"name": "ID7000"})).structured_content
     assert (out["status"], out["message"]) == ("not_yet_checked", "in Registry, not yet checked")
 

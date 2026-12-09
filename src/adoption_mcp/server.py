@@ -81,7 +81,8 @@ PRICE_DESCRIPTION_TAIL = (
 
 @dataclass(frozen=True)
 class Texts:
-    """What a model reads in tools/list and the instructions (the tool names never change)."""
+    """What a model reads in tools/list and the instructions (the tool names are the same with
+    or without a publisher)."""
 
     server: str
     lookup_title: str
@@ -211,17 +212,17 @@ def build_server(deps: Deps) -> MCPServer:
         except Exception as exc:  # never a bare "Error executing tool"
             raise _internal(exc) from exc
 
-    def lookup_registry_product(name: Product) -> dict[str, Any]:
+    def lookup_product(name: Product) -> dict[str, Any]:
         try:
-            return tools.lookup_registry_product(deps, name)
+            return tools.lookup_product(deps, name)
         except (tools.InputError, ConfigError, RegistryError) as exc:
             raise _rejected(exc) from exc
         except Exception as exc:
             raise _internal(exc) from exc
 
-    server.tool(name="lookup_registry_product", title=texts.lookup_title,
+    server.tool(name="lookup_product", title=texts.lookup_title,
                 description=texts.lookup, annotations=LOCAL)(
-        _annotated(lookup_registry_product, name=product_t))
+        _annotated(lookup_product, name=product_t))
 
     async def count_platform_adoption(
         ctx: Context, product: Product, start_year: Year = None, end_year: Year = None,

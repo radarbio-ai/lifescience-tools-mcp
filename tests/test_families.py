@@ -221,7 +221,7 @@ def test_family_registry_rows_are_at_their_real_numbers(tmp_path):
 
 
 async def test_lookup_family_row(tmp_path):
-    out = (await call(make_deps(family_registry(tmp_path)), "lookup_registry_product",
+    out = (await call(make_deps(family_registry(tmp_path)), "lookup_product",
                       {"name": "CytoFLEX"})).structured_content
     assert out["product"]["family"] == CYTOFLEX_FAMILY
     assert out["product"]["notes"] == CYTOFLEX_NOTES
@@ -229,14 +229,14 @@ async def test_lookup_family_row(tmp_path):
 
 
 async def test_lookup_member_row(tmp_path):
-    out = (await call(make_deps(family_registry(tmp_path)), "lookup_registry_product",
+    out = (await call(make_deps(family_registry(tmp_path)), "lookup_product",
                       {"name": "CytoFLEX S"})).structured_content
     assert out["product"]["family"]["member_of"] == [{"row": 55, "name": CYTOFLEX}]
     assert out["product"]["notes"] == [S_NOTE]
 
 
 async def test_lookup_no_family(tmp_path):
-    out = (await call(make_deps(family_registry(tmp_path)), "lookup_registry_product",
+    out = (await call(make_deps(family_registry(tmp_path)), "lookup_product",
                       {"name": "Borealis"})).structured_content
     assert out["product"]["family"] is None
     assert out["product"]["notes"] == [BOREALIS_NOTE]
@@ -269,7 +269,7 @@ async def test_compare_derived_note(tmp_path):
 
 async def test_aurora_family_is_row_3_to_rows_4_and_84(tmp_path):
     deps = make_deps(family_registry(tmp_path))
-    out = (await call(deps, "lookup_registry_product", {"name": "Aurora"})).structured_content
+    out = (await call(deps, "lookup_product", {"name": "Aurora"})).structured_content
     fam = out["product"]["family"]
     assert fam["members"] == [{"row": 4, "name": "Aurora CS"}, {"row": 84, "name": "Aurora Evo"}]
     assert fam["member_of"] == []
@@ -277,7 +277,7 @@ async def test_aurora_family_is_row_3_to_rows_4_and_84(tmp_path):
     assert out["product"]["notes"] == list(settings.PRODUCT_NOTES["Aurora"])
     assert out["product"]["label"] == "Aurora family (incl. CS, Evo)"
     for name in ("Aurora CS", "Aurora Evo"):
-        m = (await call(deps, "lookup_registry_product", {"name": name})).structured_content
+        m = (await call(deps, "lookup_product", {"name": name})).structured_content
         assert m["product"]["family"]["member_of"] == [{"row": 3, "name": "Aurora"}]
         assert m["product"]["notes"] == list(settings.PRODUCT_NOTES[name])
 
@@ -291,7 +291,7 @@ async def test_aurora_compare_keeps_only_the_hand_written_note(tmp_path):
 
 
 async def test_twin_rows_have_no_family(env_dirs):
-    out = (await call(make_deps(env_dirs), "lookup_registry_product",
+    out = (await call(make_deps(env_dirs), "lookup_product",
                       {"name": "Twin A"})).structured_content
     assert out["product"]["family"] is None
 
@@ -304,7 +304,7 @@ def test_only_these_rows_have_hand_written_notes():
 
 
 async def test_borealis_note_in_lookup_by_variant(tmp_path):
-    out = (await call(make_deps(family_registry(tmp_path)), "lookup_registry_product",
+    out = (await call(make_deps(family_registry(tmp_path)), "lookup_product",
                       {"name": "Cytek Borealis"})).structured_content
     assert out["product"]["name"] == "Borealis"
     assert out["product"]["notes"] == [BOREALIS_NOTE]
@@ -342,7 +342,7 @@ async def test_sample_registry_has_no_families_but_keeps_aurora_notes(tmp_path):
     (tmp_path / "s").mkdir()
     (tmp_path / "v").mkdir()
     out = (await call(make_deps((SAMPLE_REGISTRY, tmp_path / "s", tmp_path / "v")),
-                      "lookup_registry_product", {"name": "Aurora"})).structured_content
+                      "lookup_product", {"name": "Aurora"})).structured_content
     assert out["product"]["family"] is None
     assert out["product"]["notes"] == list(settings.PRODUCT_NOTES["Aurora"])
 
@@ -360,6 +360,6 @@ def test_textmatch_reuses_the_moved_functions():
 
 def test_readme_lists_not_included_and_describes_families():
     from .test_readme import README
-    line = next(l for l in README.splitlines() if l.startswith("| `lookup_registry_product`"))
+    line = next(l for l in README.splitlines() if l.startswith("| `lookup_product`"))
     assert "in Registry, not included" in line
     assert "`family`" in README and "are also counted here" in README

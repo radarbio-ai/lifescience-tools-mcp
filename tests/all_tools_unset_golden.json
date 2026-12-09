@@ -1099,7 +1099,7 @@
     ],
     "status": "ready"
    },
-   "tool": "lookup_registry_product"
+   "tool": "lookup_product"
   },
   "lookup Aurora by Cytek": {
    "args": {
@@ -1120,7 +1120,7 @@
     },
     "status": "not_in_registry"
    },
-   "tool": "lookup_registry_product"
+   "tool": "lookup_product"
   },
   "lookup Cytek Aurora": {
    "args": {
@@ -1190,7 +1190,7 @@
     ],
     "status": "ready"
    },
-   "tool": "lookup_registry_product"
+   "tool": "lookup_product"
   },
   "lookup CytoFLEX (family row)": {
    "args": {
@@ -1252,7 +1252,7 @@
     "saved_sample_ids": [],
     "status": "ready"
    },
-   "tool": "lookup_registry_product"
+   "tool": "lookup_product"
   },
   "lookup CytoFLEX S (member row)": {
    "args": {
@@ -1314,7 +1314,7 @@
     "saved_sample_ids": [],
     "status": "ready"
    },
-   "tool": "lookup_registry_product"
+   "tool": "lookup_product"
   },
   "lookup ID7000 (not yet checked)": {
    "args": {
@@ -1342,7 +1342,7 @@
     },
     "status": "not_yet_checked"
    },
-   "tool": "lookup_registry_product"
+   "tool": "lookup_product"
   },
   "lookup PT Add-on Module (not included)": {
    "args": {
@@ -1379,7 +1379,7 @@
     ],
     "status": "not_included"
    },
-   "tool": "lookup_registry_product"
+   "tool": "lookup_product"
   },
   "lookup Smruti (not in Registry)": {
    "args": {
@@ -1400,7 +1400,7 @@
     },
     "status": "not_in_registry"
    },
-   "tool": "lookup_registry_product"
+   "tool": "lookup_product"
   },
   "lookup Twin (several rows)": {
    "args": {
@@ -1434,7 +1434,7 @@
     },
     "status": "several_rows"
    },
-   "tool": "lookup_registry_product"
+   "tool": "lookup_product"
   },
   "lookup cytek aurora": {
    "args": {
@@ -1504,15 +1504,15 @@
     ],
     "status": "ready"
    },
-   "tool": "lookup_registry_product"
+   "tool": "lookup_product"
   },
   "lookup empty name": {
    "args": {
     "name": " "
    },
    "is_error": true,
-   "text": "Error executing tool lookup_registry_product: name is empty",
-   "tool": "lookup_registry_product"
+   "text": "Error executing tool lookup_product: name is empty",
+   "tool": "lookup_product"
   },
   "price Aurora (sibling and other product named)": {
    "args": {
@@ -2330,10 +2330,10 @@
     "required": [
      "name"
     ],
-    "title": "lookup_registry_productArguments",
+    "title": "lookup_productArguments",
     "type": "object"
    },
-   "name": "lookup_registry_product",
+   "name": "lookup_product",
    "title": "Look up a Registry product"
   }
  ]

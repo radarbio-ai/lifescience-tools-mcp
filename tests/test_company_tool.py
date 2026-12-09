@@ -553,10 +553,9 @@ def _canary_leaks(blob: str, keys: list[str], public: bool) -> list[str]:
                                         ("As-of", CANARY_AS_OF))
              if value in blob and (public or label == "Notes cell")]
     if public:
-        plain = blob.replace("lookup_registry_product", "")
         for label, rx in (("row", ROW_WORD), ("Ready", CAPITAL_READY),
                           ("Registry", REGISTRY_WORD)):
-            if rx.search(plain):
+            if rx.search(blob):
                 found.append(label)
         bad = sorted({k for k in keys if k in HIDDEN_KEYS or ROW_WORD.search(k)})
         if bad:

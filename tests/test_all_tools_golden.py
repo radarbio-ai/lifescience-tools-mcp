@@ -46,6 +46,6 @@ def test_golden_lists_the_company_tool_and_no_company_case():
     golden = json.loads(GOLDEN.read_text(encoding="utf-8"))
     assert [t["name"] for t in golden["tools_list"]] == [
         "compare_platforms", "count_platform_adoption", "get_adoption_evidence",
-        "get_company_reported_results", "get_price_evidence", "lookup_registry_product"]
+        "get_company_reported_results", "get_price_evidence", "lookup_product"]
     assert len(golden["cases"]) == 34
     assert not any(c["tool"] == "get_company_reported_results" for c in golden["cases"].values())

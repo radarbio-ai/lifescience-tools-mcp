@@ -5,7 +5,7 @@ Hidden: the Registry block (file, is_sample, product and Ready row counts, label
 row number (lookup matches and product, family members / member_of / basis, price
 registry_row, siblings, sibling labels, class reasons), Checked-by initials and As-of dates,
 and Registry warnings (logged to stderr instead). The words "row"/"rows" never appear, in
-text or key names; "Registry" (any case) only in the tool name lookup_registry_product.
+text or key names; "Registry" (any case) never.
 Status codes: not_in_list, several_matches. Shown instead: "names checked by <name>" when
 the row's Checked by cell is filled. Kept: queries (templates and per-cell with detail), the
 evidence query, price terms_searched, matches[].ready.
@@ -107,7 +107,7 @@ async def out_of(deps, tool, args):
 # ---- 5. lookup ----------------------------------------------------------------------------
 
 async def test_lookup_ready_hides_registry_details(env_dirs):
-    out = await out_of(publisher(make_deps(env_dirs)), "lookup_registry_product",
+    out = await out_of(publisher(make_deps(env_dirs)), "lookup_product",
                        {"name": "Aurora"})
     assert "registry" not in out and "registry_warnings" not in out
     assert out["status"] == "ready"
@@ -123,16 +123,16 @@ async def test_lookup_ready_hides_registry_details(env_dirs):
 async def test_lookup_hides_ambiguous_and_must_appear_with(env_dirs, name):
     keys = ("ambiguous", "must_appear_with")
     base = make_deps(env_dirs)
-    hidden = (await out_of(publisher(base), "lookup_registry_product",
+    hidden = (await out_of(publisher(base), "lookup_product",
                            {"name": name}))["product"]
     assert [k for k in keys if k in hidden] == [], hidden
     for deps in (base, publisher(base, contact=None)):          # unset, name only
-        shown = (await out_of(deps, "lookup_registry_product", {"name": name}))["product"]
+        shown = (await out_of(deps, "lookup_product", {"name": name}))["product"]
         assert all(k in shown for k in keys), shown
 
 
 async def test_lookup_ready_with_empty_checked_by_has_no_attribution(env_dirs):
-    out = await out_of(publisher(make_deps(env_dirs)), "lookup_registry_product",
+    out = await out_of(publisher(make_deps(env_dirs)), "lookup_product",
                        {"name": "CytoFLEX"})
     assert "checked" not in out["product"] and "checked_by" not in out["product"]
 
@@ -140,7 +140,7 @@ async def test_lookup_ready_with_empty_checked_by_has_no_attribution(env_dirs):
 @pytest.mark.parametrize("typed", ["Cytek® Aurora", "Cytek™ Aurora", "CYTEK  AURORA"])
 async def test_lookup_ignores_tm_r_symbols_case_and_spaces(env_dirs, typed):
     """What the lookup description promises: case and TM/R symbols ignored."""
-    out = await out_of(publisher(make_deps(env_dirs)), "lookup_registry_product",
+    out = await out_of(publisher(make_deps(env_dirs)), "lookup_product",
                        {"name": typed})
     assert out["status"] == "ready" and out["product"]["name"] == "Aurora"
 
@@ -148,7 +148,7 @@ async def test_lookup_ignores_tm_r_symbols_case_and_spaces(env_dirs, typed):
 @pytest.mark.parametrize("name,status", [("Smruti", "not_in_list"),
                                          ("ID7000", "not_yet_checked")])
 async def test_lookup_status_codes_and_matches_without_rows(env_dirs, name, status):
-    out = await out_of(publisher(make_deps(env_dirs)), "lookup_registry_product",
+    out = await out_of(publisher(make_deps(env_dirs)), "lookup_product",
                        {"name": name})
     assert out["status"] == status
     assert all("row" not in m for m in out["matches"])
@@ -157,7 +157,7 @@ async def test_lookup_status_codes_and_matches_without_rows(env_dirs, name, stat
 
 
 async def test_lookup_not_included_matches_without_rows(typed_dirs):
-    out = await out_of(publisher(make_deps(typed_dirs)), "lookup_registry_product",
+    out = await out_of(publisher(make_deps(typed_dirs)), "lookup_product",
                        {"name": "PT Add-on Module"})
     assert out["status"] == "not_included"
     assert out["matches"] == [{"name": "PT Add-on Module", "matched_on": "name",
@@ -165,7 +165,7 @@ async def test_lookup_not_included_matches_without_rows(typed_dirs):
 
 
 async def test_lookup_several_matches(env_dirs):
-    out = await out_of(publisher(make_deps(env_dirs)), "lookup_registry_product",
+    out = await out_of(publisher(make_deps(env_dirs)), "lookup_product",
                        {"name": "Twin"})
     assert out["status"] == "several_matches"
     assert out["message"] == (f"'Twin' matches more than one product in {PLIST} "
@@ -186,7 +186,7 @@ BASIS = [{"family_name": "CytoFLEX", "member_name": "CytoFLEX S",
 
 async def test_family_fields_and_notes_without_rows(fam_dirs):
     deps = publisher(make_deps(fam_dirs))
-    look = await out_of(deps, "lookup_registry_product", {"name": "CytoFLEX"})
+    look = await out_of(deps, "lookup_product", {"name": "CytoFLEX"})
     fam = {"members": [{"name": "CytoFLEX S"}], "member_of": [], "basis": BASIS}
     assert look["product"]["family"] == fam
     assert look["product"]["notes"] == [FAMILY_NOTE]
@@ -316,7 +316,7 @@ async def test_evidence_unknown_sample_lists_no_ids(env_dirs):
 async def test_registry_warnings_logged_not_returned(typed_dirs, tmp_path, caplog):
     deps = publisher(make_deps(typed_dirs))
     with caplog.at_level(logging.WARNING):
-        look = await out_of(deps, "lookup_registry_product", {"name": "PT Analyzer"})
+        look = await out_of(deps, "lookup_product", {"name": "PT Analyzer"})
         count = await out_of(deps, "count_platform_adoption",
                              {"product": "PT Analyzer", "start_year": 2024, "end_year": 2024})
         pdeps = price_deps(tmp_path, registry=typed_dirs[0])
@@ -359,7 +359,7 @@ PRODUCT_FIELD = ("Instrument model name or name variant, e.g. \"Aurora\" or \"ID
                  f"Must match an entry in {PLIST} exactly (case ignored).")
 SAMPLE_ID_FIELD = "Saved sample ID, as listed in a lookup or count result."
 DESCRIPTIONS = {
-    "lookup_registry_product": (
+    "lookup_product": (
         f"Finds a product in {PLIST} by exact name or name variant (case and TM/R symbols "
         "ignored; no partial or reordered names). Status: 'ready' (names checked; the "
         "product is returned), 'not_in_list', 'not_yet_checked' (listed, names not yet "
@@ -391,7 +391,7 @@ DESCRIPTIONS = {
     "get_company_reported_results": COMPANY_DESCRIPTION_PUBLIC,
 }
 TITLES = {
-    "lookup_registry_product": f"Look up a product in {PLIST}",
+    "lookup_product": f"Look up a product in {PLIST}",
     "count_platform_adoption": "Count platform adoption per year",
     "get_adoption_evidence": "Show a saved hand-check sample",
     "compare_platforms": "Compare platforms side by side",
@@ -407,8 +407,8 @@ async def test_tools_list_reworded_when_contactable(env_dirs):
     assert set(tools) == set(DESCRIPTIONS)                       # names unchanged
     assert {n: t.description for n, t in tools.items()} == DESCRIPTIONS
     assert {n: t.title for n, t in tools.items()} == TITLES
-    for n in ("lookup_registry_product", "count_platform_adoption", "get_price_evidence"):
-        field = "name" if n == "lookup_registry_product" else "product"
+    for n in ("lookup_product", "count_platform_adoption", "get_price_evidence"):
+        field = "name" if n == "lookup_product" else "product"
         assert tools[n].input_schema["properties"][field]["description"] == PRODUCT_FIELD
     products = tools["compare_platforms"].input_schema["properties"]["products"]
     assert products["description"] == (f"JSON list of 2 to 4 product names from {CHECKED_LIST}, "
@@ -443,7 +443,6 @@ ROW_OR_READY_COUNT = re.compile(r"(?i)\d+\s+(?:rows?|ready)\b")
 HIDDEN_KEYS = {"registry", "registry_row", "row", "family_row", "member_row", "checked_by",
                "as_of_date", "is_sample", "product_rows", "ready_rows", "registry_warnings",
                "rows_without_id", "file"}
-TOOL_NAME = "lookup_registry_product"
 # What sampling.registry_provenance writes into a saved sample, with the canary values.
 CANARY_PROVENANCE = {"file": CANARY_FILE, "is_sample": False, "product_rows": 12,
                      "ready_rows": 9, "label": f"{CANARY_FILE}: 12 rows, 9 Ready", "row": 3,
@@ -524,7 +523,7 @@ def _canary_price_deps(tmp_path, registry):
 
 YR = {"start_year": 2024, "end_year": 2024}
 CANARY_CASES = [
-    *[("lookup_registry_product", {"name": n}) for n in (
+    *[("lookup_product", {"name": n}) for n in (
         "Aurora", "Cytek Aurora", "aurora", "Aurora CS", "CytoFLEX", "CytoFLEX S", "ID7000",
         "Twin", "Nope", "Add-on Module", "Reagent Kit", "Solo", "Bad Year", " ")],
     *[("count_platform_adoption", {"product": n, **YR}) for n in (
@@ -550,11 +549,10 @@ CANARY_CASES = [
 
 def _leaks(blob: str, keys: list[str]) -> list[str]:
     found = []
-    scrubbed = blob.replace(TOOL_NAME, "")
     for label, hit in (("file", "CANARYREG" in blob), ("initials", INITIALS in blob),
                        ("as-of date", AS_OF in blob),
-                       ("Registry", bool(REGISTRY_WORD.search(scrubbed))),
-                       ("row", bool(ROW_WORD.search(scrubbed))),
+                       ("Registry", bool(REGISTRY_WORD.search(blob))),
+                       ("row", bool(ROW_WORD.search(blob))),
                        ("row/Ready count", bool(ROW_OR_READY_COUNT.search(blob))),
                        ("Ready", bool(CAPITAL_READY.search(blob)))):
         if hit:

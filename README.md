@@ -125,7 +125,7 @@ whenever the client restarts the server.
   messages change wording (see "Publisher wording").
 - **Product Type exclusion:** when the Registry has a `Product Type` column,
   only rows whose Product Type is `Instrument` (any case, trimmed) are covered
-  by `lookup_registry_product`, `count_platform_adoption`, `compare_platforms`
+  by `lookup_product`, `count_platform_adoption`, `compare_platforms`
   and `get_adoption_evidence`. Any other row is refused even if Ready = Y,
   with "in Registry, not included: Product Type is '<value>'; only Instrument
   rows are covered" (this takes precedence over "not yet checked"; an empty
@@ -217,7 +217,7 @@ read-only (`readOnlyHint: true`).
 
 | Tool | What it returns |
 |---|---|
-| `lookup_registry_product` | "not in Registry", "in Registry, not yet checked", "in Registry, not included" (Product Type is not Instrument), the product, or every row when more than one matches. Exact name or variant only. Lists the product's saved sample IDs. |
+| `lookup_product` | "not in Registry", "in Registry, not yet checked", "in Registry, not included" (Product Type is not Instrument), the product, or every row when more than one matches. Exact name or variant only. Lists the product's saved sample IDs. |
 | `count_platform_adoption` | Per year: STRICT, BROAD and baseline side by side (never added), each counted / unavailable (`None` + reason) / rejected (`None` + message); coverage ("papers whose full text Europe PMC holds"); the queries (once, as templates; `detail: true` adds the exact query per count); `method_version`; `fetched_at`; Registry label; hand-check accuracy. |
 | `get_adoption_evidence` | A saved sample by ID (file name without `.json`), 10 papers per call by default (`offset`, `limit` up to 25): links, and the sentence from Europe PMC's full text or "quote unavailable" with the reason. |
 | `compare_platforms` | 2-4 products in the order given, each with its own counts, method, coverage, labels and accuracy. No totals, ranking or trend wording. Notes when a family row and its member row are both shown. |
@@ -251,7 +251,7 @@ every output is exactly as described elsewhere in this README.
   "Please give the user this contact as written: <name> (<contact>)."
   `compare_platforms` gives the contact sentence and this request once, after
   every product's sentence.
-  `lookup_registry_product` does not refuse: its `message` is as above, and
+  `lookup_product` does not refuse: its `message` is as above, and
   for not in the list, not yet checked and not included the result ends with
   a `tell_user` field (the last key) holding the same text. A ready product
   and the several-matches result have no `tell_user`. Every lookup result also
@@ -264,8 +264,7 @@ every output is exactly as described elsewhere in this README.
   "If a result has a tell_user field, give that text to the user word for word."
 
   With both set, no Registry detail reaches the user either. The words
-  "Registry" (except in the tool name `lookup_registry_product`) and "row"
-  appear nowhere in the output, tools/list or instructions, in text or key names:
+  "Registry" and "row" appear nowhere in the output, tools/list or instructions, in text or key names:
   - No `registry` block (file name, `is_sample`, product and Ready row counts,
     label) in lookup, count, compare or price, and no message quotes it.
   - No row numbers. Lookup no longer keeps the row numbers in `matches` (it
@@ -380,7 +379,7 @@ npx @modelcontextprotocol/inspector@latest uv run --directory "$PWD" --env-file 
 
 1. Open the URL it prints. Transport is STDIO and the command is already filled in. Click **Connect**.
 2. **Tools → List Tools**: six tools, each with a title and read-only hint.
-3. `lookup_registry_product` with `name` = `Aurora`, then `Aurora C` ("not in
+3. `lookup_product` with `name` = `Aurora`, then `Aurora C` ("not in
    Registry") and a row whose Ready is N ("in Registry, not yet checked").
 4. `count_platform_adoption` with `product` = `Aurora`, `start_year` = 2024,
    `end_year` = 2025. Check that the label reads "Aurora family (incl. CS, Evo)",

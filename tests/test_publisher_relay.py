@@ -4,10 +4,10 @@ Only when the publisher is contactable (name and contact set):
 1. Every refusal that ends with the contact sentence (count, compare, evidence, price) gets
    one more final sentence, once: "Please give the user this contact as written:
    <name> (<contact>)."
-2. lookup_registry_product: not-in-list, not-yet-checked and not-included results get a
+2. lookup_product: not-in-list, not-yet-checked and not-included results get a
    tell_user field, the last key, equal to "message" (which is unchanged). A ready product
    and the several-rows result get none.
-3. lookup_registry_product: every result gains reporting_rules, before tell_user.
+3. lookup_product: every result gains reporting_rules, before tell_user.
 4. A new last reporting rule, in every tool's reporting_rules and in the server
    instructions: "If a result has a tell_user field, give that text to the user word for
    word."
@@ -140,7 +140,7 @@ LOOKUP_NOT_COVERED = [
                          ids=[c[2] for c in LOOKUP_NOT_COVERED])
 async def test_lookup_not_covered_has_tell_user_last(request, kind, name, status, message):
     dirs = request.getfixturevalue("env_dirs" if kind == "env" else "typed_dirs")
-    r = await call(publisher(make_deps(dirs)), "lookup_registry_product", {"name": name})
+    r = await call(publisher(make_deps(dirs)), "lookup_product", {"name": name})
     assert not r.is_error
     out = r.structured_content
     assert (out["status"], out["message"]) == (status, message)  # message unchanged
@@ -155,7 +155,7 @@ async def test_lookup_not_covered_has_tell_user_last(request, kind, name, status
 
 @pytest.mark.parametrize("name", ["Aurora", "Twin"])
 async def test_lookup_ready_and_several_rows_get_rules_but_no_tell_user(env_dirs, name):
-    out = (await call(publisher(make_deps(env_dirs)), "lookup_registry_product",
+    out = (await call(publisher(make_deps(env_dirs)), "lookup_product",
                       {"name": name})).structured_content
     assert "tell_user" not in out
     assert out["reporting_rules"] == RULES_WITH_TELL
@@ -166,7 +166,7 @@ async def test_lookup_ready_and_several_rows_get_rules_but_no_tell_user(env_dirs
 async def test_lookup_without_contactable_publisher_has_neither(env_dirs, who, name):
     base = make_deps(env_dirs)
     deps = base if who == "unset" else publisher(base, contact=None)
-    out = (await call(deps, "lookup_registry_product", {"name": name})).structured_content
+    out = (await call(deps, "lookup_product", {"name": name})).structured_content
     assert "tell_user" not in out and "reporting_rules" not in out
 
 

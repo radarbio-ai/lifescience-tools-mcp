@@ -238,11 +238,11 @@ async def test_compare_unset_still_joins_with_semicolons(env_dirs):
 
 async def test_lookup_messages_and_matches_without_rows(env_dirs):
     deps = publisher(make_deps(env_dirs))
-    out = (await call(deps, "lookup_registry_product", {"name": "Aurora C"})).structured_content
+    out = (await call(deps, "lookup_product", {"name": "Aurora C"})).structured_content
     assert (out["status"], out["message"]) == (
         "not_in_list", f"'Aurora C' {NOT_IN}, so it is not covered. {C}")
     assert out["matches"] == []
-    out = (await call(deps, "lookup_registry_product", {"name": "ID7000"})).structured_content
+    out = (await call(deps, "lookup_product", {"name": "ID7000"})).structured_content
     assert (out["status"], out["message"]) == (
         "not_yet_checked", f"'ID7000' {NOT_YET}, so it is not covered. {C}")
     assert out["matches"] == [{"name": "ID7000", "matched_on": "name", "ready": False}]
@@ -250,7 +250,7 @@ async def test_lookup_messages_and_matches_without_rows(env_dirs):
 
 
 async def test_lookup_not_included_message_and_matches_without_rows(typed_dirs):
-    out = (await call(publisher(make_deps(typed_dirs)), "lookup_registry_product",
+    out = (await call(publisher(make_deps(typed_dirs)), "lookup_product",
                       {"name": "PT Add-on Module"})).structured_content
     assert out["status"] == "not_included"
     assert out["message"] == (f"'PT Add-on Module' {as_type('Module')}; only instruments are "
@@ -267,7 +267,7 @@ async def test_lookup_ready_and_several_matches_messages(env_dirs):
                                   ("Twin", "several_matches",
                                    "'Twin' matches more than one product in RadarBio's product "
                                    "list (Twin A, Twin B). Give the full name.")):
-        out = (await call(deps, "lookup_registry_product", {"name": name})).structured_content
+        out = (await call(deps, "lookup_product", {"name": name})).structured_content
         assert (out["status"], out["message"]) == (status, message)
 
 
