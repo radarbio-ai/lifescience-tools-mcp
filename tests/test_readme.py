@@ -70,6 +70,11 @@ def test_readme_client_setup_uses_placeholders():
     assert "--scope project" in README  # named only to warn against it
 
 
+def test_readme_says_which_ai_apps_were_tested():
+    assert "## Tested AI apps" in README
+    assert "They have not yet been tested with ChatGPT, Gemini or Perplexity." in README
+
+
 def test_gitignore_keeps_local_client_files_out():
     lines = (ROOT / ".gitignore").read_text("utf-8").splitlines()
     assert ".mcp.json" in lines and ".claude/settings.local.json" in lines

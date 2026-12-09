@@ -444,6 +444,15 @@ Use `--scope local` (this project, only for you; kept outside the repo). Never
 use `--scope project`: it writes a `.mcp.json` with your local paths into the
 repository. `.mcp.json` and `.claude/settings.local.json` are in `.gitignore`.
 
+## Tested AI apps
+
+So far the tools have been tested only with Claude: in Claude Desktop (real
+questions, each in a new incognito chat) and in Claude Code, plus MCP Inspector.
+They have not yet been tested with ChatGPT, Gemini or Perplexity.
+How a model calls the tools and reports their results can differ from model to
+model. The reporting rules travel in the tool output, but each model must be
+tested before we claim the tools work with it.
+
 ## Price evidence rules (`get_price_evidence`, method "price 1.5")
 
 - **Rows:** any Registry row with `Product Type` = `Instrument` (exact header,
