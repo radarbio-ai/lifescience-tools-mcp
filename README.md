@@ -11,7 +11,11 @@ MCP servers for life-science tools market evidence. This repo currently has:
 - `src/price_evidence/`: price evidence from USAspending.gov: award records
   whose description names a Registry instrument, with award totals (total
   obligation), never prices.
-- `src/adoption_mcp/`: the MCP server (stdio) for server 1 and price evidence.
+- `src/company_results/`: company reported results from SEC EDGAR: revenue
+  sentences quoted from the EX-99.1 earnings releases of Form 8-K filings
+  (Item 2.02) of companies in the company list.
+- `src/adoption_mcp/`: the MCP server (stdio) for server 1, price evidence and
+  company reported results.
   It is the only package that imports `mcp` (`mcp==2.3.0`), and only in
   `server.py`.
 
@@ -236,7 +240,7 @@ every output is exactly as described elsewhere in this README.
   message for a product that is not covered (not in the Registry; in the
   Registry but Ready = N; in the Registry but not included by Product Type)
   names no row number and does not say "Registry", and ends with
-  "To report a missing or wrong product, contact <name> (<contact>)." For example: "'Smruti'
+  "To report a missing or wrong product, contact <name> (<contact>)." For example: "'Zorblax'
   is not in RadarBio's checked product list, so it is not counted. To report a
   missing or wrong product, contact RadarBio (support@example.org)." The end of
   the first sentence depends on the tool: "it is not counted" (count, compare),
@@ -375,7 +379,7 @@ npx @modelcontextprotocol/inspector@latest uv run --directory "$PWD" --env-file 
 ```
 
 1. Open the URL it prints. Transport is STDIO and the command is already filled in. Click **Connect**.
-2. **Tools → List Tools**: five tools, each with a title and read-only hint.
+2. **Tools → List Tools**: six tools, each with a title and read-only hint.
 3. `lookup_registry_product` with `name` = `Aurora`, then `Aurora C` ("not in
    Registry") and a row whose Ready is N ("in Registry, not yet checked").
 4. `count_platform_adoption` with `product` = `Aurora`, `start_year` = 2024,
@@ -426,7 +430,7 @@ If a long call times out in Inspector, raise its request timeout under
 
    `<path-to-uv>` is the output of `which uv`; `<repo>` is the full path of this
    repository. The file must stay valid JSON (commas between keys).
-4. Start Claude Desktop again. The five tools should be listed under the
+4. Start Claude Desktop again. The six tools should be listed under the
    server. If it does not start, the server's reason is in its log (it exits
    with code 2 when `INSTRUMENT_REGISTRY_CSV` is missing).
 
@@ -655,3 +659,26 @@ The contact rule in the server instructions (publisher set) reads:
 
 Live test: `LSTOOLS_LIVE_TESTS=1` and `LSTOOLS_LIVE_SEC_USER_AGENT` (tests
 clear `SEC_USER_AGENT`) run one SEC request, Cytek's filing list.
+
+## License
+
+Copyright 2026 SAA Life Sciences Consulting LLC.
+
+The code, tests, documentation and sample files written for this project are licensed
+under the Apache License 2.0 (see `LICENSE`).
+
+Some test files hold data from outside sources. Those data are not covered by the
+Apache License and are used under their sources' own terms:
+- USAspending.gov award records (`tests/price_*.json` and award descriptions quoted in
+  tests and in this README);
+- SEC EDGAR filings: EX-99.1 press releases, filing indexes and submissions data
+  (`tests/fixtures/sec/`, sentences quoted in `tests/test_sec_extract.py` and
+  `tests/company_golden.json`); the press releases belong to the companies that issued
+  them;
+- Europe PMC: no Europe PMC content is stored here; the tools query it at run time and
+  its results are subject to Europe PMC's terms.
+
+See `THIRD_PARTY.md` for the list of files and sources.
+
+Company and product names are trademarks of their owners.
+The license gives no right to use the RadarBio name.

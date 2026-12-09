@@ -1,4 +1,4 @@
-"""Golden output of all five tools with the publisher UNSET, captured from the code before
+"""Golden output of all six tools with the publisher UNSET, captured from the code before
 the publisher change that hides Registry details (file name, row and Ready counts, row
 numbers, Checked by, As-of date). That change must leave every output here unchanged.
 
