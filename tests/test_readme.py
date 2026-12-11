@@ -131,3 +131,41 @@ def test_readme_company_results_section():
                    COMPANY_RULES, CONTACT_RULE_NEW):
         assert phrase in README, phrase
     assert "flow cytometry revenue" not in README.lower()
+
+
+def _section(heading: str) -> str:
+    """The README text from `heading` up to the next '## ' heading."""
+    start = README.index(heading)
+    end = README.find("\n## ", start + len(heading))
+    return README[start:] if end == -1 else README[start:end]
+
+
+def test_readme_hand_check_results_section():
+    assert "## Hand-check results" in README
+    for phrase in (
+        'so a copy of this code run by anyone else shows "not hand-checked"',
+        "These are the results as of 10 Dec 2026.",
+        "| Aurora | broad_only | 47 of 48 (2 unclear excluded) | seed 2, all years | 1.1 | 2026-11-24 |",
+        "| BD FACSLyric | non-service contracts (all) | 7 of 14 (3 '?' excluded) | price 1.5 | 2026-12-09 |",
+        "service contracts (sample: seed-1 draw of 20 from 58 service contracts of Aurora and Aurora CS together)",
+        "descriptions written as catalogue entries classify well, bare model names do not",
+    ):
+        assert phrase in README, phrase
+
+
+def test_readme_what_it_does_not_do_section():
+    assert "## What it does not do" in README
+    for phrase in (
+        "It gives no averages, ranges, rankings or growth rates.",
+        "(for example Sony Biotechnology) is not covered",
+        "covered only through its parent's filings",
+        '(for example "ID 7000" with a space is missed)',
+        "Hand-checks measure false matches only, not missed papers.",
+        "20 of 20 real uses still allows a small rate of false matches.",
+    ):
+        assert phrase in README, phrase
+
+
+def test_readme_hand_check_sections_have_no_percentages():
+    for heading in ("## Hand-check results", "## What it does not do"):
+        assert "%" not in _section(heading), heading

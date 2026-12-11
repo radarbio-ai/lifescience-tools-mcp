@@ -198,6 +198,48 @@ When every verdict is filled in (`Y`, `N` or `?`), save a copy as UTF-8 CSV in
 `INSTRUMENT_VERDICTS_DIR` with `_verdicts_YYYY-MM-DD.csv` at the end of its name;
 the counts then show "N of M" for that row.
 
+## Hand-check results
+
+RadarBio hand-checks samples of the tool's output. The files with these verdicts are private, so a copy of this code run by anyone else shows "not hand-checked". These are the results as of 10 Dec 2026.
+
+Paper counts (adoption), real uses among hand-checked papers:
+
+| Product | Set | Result | Sample | Method | Judged |
+|---|---|---|---|---|---|
+| Aurora | strict | 8 of 8 (2 unclear excluded) | seed 1, all years | 1.0 | 2026-11-23 |
+| Aurora | broad_only | 17 of 19 (1 unclear excluded) | seed 1, all years | 1.0 | 2026-11-23 |
+| Aurora | broad_only | 47 of 48 (2 unclear excluded) | seed 2, all years | 1.1 | 2026-11-24 |
+| ID7000 | strict | 20 of 20 | seed 1, 2024–2025 | 1.1 | 2026-12-04 |
+| CytoFLEX (family) | strict | 20 of 20 | seed 1, 2024–2025 | 1.1 | 2026-12-05 |
+| CytoFLEX S | strict | 18 of 18 (2 unclear excluded) | seed 1, 2024–2025 | 1.1 | 2026-12-06 |
+| Attune NxT | strict | 20 of 20 | seed 1, 2024–2025 | 1.1 | 2026-12-06 |
+| FACSymphony A5 | strict | 20 of 20 | seed 1, 2024–2025 | 1.1 | 2026-12-06 |
+
+Federal award classes (price evidence), correct automatic class among hand-checked records:
+
+| Product | Set | Result | Method | Judged |
+|---|---|---|---|---|
+| Aurora | non-service contracts (all) | 25 of 25 | price 1.3 | 2026-11-28 |
+| Aurora | grants (all) | 6 of 6 | price 1.3 | 2026-11-28 |
+| Aurora | service contracts (sample: seed-1 draw of 20 from 58 service contracts of Aurora and Aurora CS together) | 17 of 17 | price 1.3 | 2026-11-28 |
+| Aurora CS | non-service contracts (all) | 2 of 3 | price 1.3 | 2026-11-28 |
+| Aurora CS | grants (all) | 2 of 2 | price 1.3 | 2026-11-28 |
+| Aurora CS | service contracts (sample: seed-1 draw of 20 from 58 service contracts of Aurora and Aurora CS together) | 3 of 3 | price 1.3 | 2026-11-28 |
+| Attune NxT | non-service contracts (all) | 15 of 16 (1 '?' excluded) | price 1.5 | 2026-12-10 |
+| Attune NxT | service contracts (sample of 10 from 37) | 10 of 10 | price 1.5 | 2026-12-10 |
+| BD FACSLyric | non-service contracts (all) | 7 of 14 (3 '?' excluded) | price 1.5 | 2026-12-09 |
+| BD FACSLyric | service contracts (sample of 10 from 19) | 10 of 10 | price 1.5 | 2026-12-09 |
+
+Class accuracy differs by product: descriptions written as catalogue entries classify well, bare model names do not.
+
+## What it does not do
+
+- It gives no averages, ranges, rankings or growth rates. Federal award records mix laser counts, add-ons, multi-unit orders and whole grants, and the searchable paper database grows every year; the tool gives each year's count beside the baseline instead.
+- Company results cover the 4 most recent SEC earnings releases (Form 8-K, Item 2.02), sentences only; tables are not read. A company with no SEC filer listed in RadarBio's company list (for example Sony Biotechnology) is not covered. A subsidiary such as Beckman Coulter is covered only through its parent's filings, and the figures are labelled as the parent's.
+- Price evidence finds awards whose description spells the instrument as in RadarBio's product list (for example "ID 7000" with a space is missed). Award classes are automatic and are hand-checked per product (see the table above); some are wrong.
+- Hand-checks measure false matches only, not missed papers. Papers that write the instrument another way (for example "ID 7000", or "FACSymphony" without "A5") are not counted, and how many are missed is not measured.
+- Each sample is small (usually 20 papers). 20 of 20 real uses still allows a small rate of false matches.
+
 ## MCP server (server 1)
 
 ```sh
